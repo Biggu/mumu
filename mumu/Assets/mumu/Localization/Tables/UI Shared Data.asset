@@ -563,6 +563,38 @@ MonoBehaviour:
     m_Key: TOAST_KEY
     m_Metadata:
       m_Items: []
+  - m_Id: 2973246228099072
+    m_Key: BONUS_DONE_TITLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2973246261653504
+    m_Key: BONUS_DONE_BODY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803780419584
+    m_Key: TOAST_REWIND_OFF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168320
+    m_Key: TOAST_NO_PATH
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168321
+    m_Key: TOAST_STOP_KEY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168322
+    m_Key: TOAST_STOP_WARP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168323
+    m_Key: TOAST_OBSTRUCT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168324
+    m_Key: TOAST_STUCK
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

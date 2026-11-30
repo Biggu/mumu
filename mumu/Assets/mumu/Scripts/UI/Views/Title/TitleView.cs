@@ -18,15 +18,11 @@ namespace mumu
         /// <summary>見本として表示する経路の割合</summary>
         private const float DemoPathRate = 0.4f;
 
-        /// <summary>背景ステージのブロックの親</summary>
+        /// <summary>背景ステージの生成（ブロックの親）</summary>
         [SerializeField]
-        private GameObject mapRoot = null;
+        private MapGenerateManager generateManager = null;
         /// <summary>背景ステージの親（画面に合わせて拡大）</summary>
-        [SerializeField]
-        private RectTransform mapGroup = null;
-        /// <summary>背景</summary>
-        [SerializeField]
-        private Image bgImage = null;
+        private RectTransform mapGroup => (RectTransform)generateManager.transform;
         /// <summary>冒険ボタン</summary>
         [SerializeField]
         private MumuButton adventureButton = null;
@@ -95,20 +91,20 @@ namespace mumu
         /// </summary>
         private async UniTask setupStageAsync()
         {
-            if (mapRoot == null || mapGroup == null)
+            if (generateManager == null)
             {
                 return;
             }
 
             stageData = TitleStage.CreateRandom();
             var map = new InGameMap();
-            if (!await map.InitAsync(mapRoot, destroyCancellationToken, stageData))
+            if (!await map.InitAsync(generateManager, destroyCancellationToken, stageData))
             {
                 return;
             }
 
             map.ShowDemoPath(DemoPathRate);
-            ThemeBackground.Show(bgImage, map.Sprites);
+            generateManager.ShowBackground(map.Sprites);
             fitStage(map.GetContentBounds());
             AmbientParticles.Create(mapGroup.parent, mapGroup.GetSiblingIndex() + 1, stageData.themeId);
             AmbientCritters.Create(mapGroup.parent, mapGroup.GetSiblingIndex() + 2, stageData.themeId);

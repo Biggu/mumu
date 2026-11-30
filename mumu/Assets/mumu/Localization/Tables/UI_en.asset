@@ -218,7 +218,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 100386715299840
-    m_Localized: The bridge broke! No going back (retry from the menu)
+    m_Localized: The bridge broke! No going back
     m_Metadata:
       m_Items: []
   - m_Id: 100386715299841
@@ -610,6 +610,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 2219295564197888
     m_Localized: Got the key! The gate of the same colour will open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2973246228099072
+    m_Localized: This bonus stage is done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2973246261653504
+    m_Localized: You can only play this bonus stage once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803780419584
+    m_Localized: You can't rewind right now (turn on rewind to go back)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168320
+    m_Localized: You can't get there in one move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168321
+    m_Localized: Stopped here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168322
+    m_Localized: Stopped at the warp entrance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168323
+    m_Localized: You can't pass there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4106803818168324
+    m_Localized: You can't move. Please rewind.
     m_Metadata:
       m_Items: []
   references:

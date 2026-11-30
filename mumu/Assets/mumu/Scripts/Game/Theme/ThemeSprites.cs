@@ -6,7 +6,7 @@ namespace mumu
 {
     /// <summary>
     /// マップのテーマ画像
-    /// Sprites/Themes/theme_{id:000000}/{id:000000}_{番号}: 0 = 未通過, 1 = 通過済み, 2〜5 = 高いデコ（コマ送りのシート）, 6〜7 = 普通のデコ, 8〜9 = 小さいデコ（静止画）, 10 = 水, 11 = 通れないブロック, 12 = 橋, bg = 背景
+    /// Sprites/Themes/theme_{id:000000}/{id:000000}_{番号}: 0 = 未通過, 1 = 通過済み, 2〜5 = 高いデコ（1枚・シェーダーで揺れる）, 6〜9 = 小さい・普通のデコ（1枚）, 10 = 水, 11 = 通れないブロック, 12 = 橋, bg = 背景（コマ送り）
     /// </summary>
     public class ThemeSprites
     {
@@ -14,10 +14,6 @@ namespace mumu
         public const int TouchedIndex = 1;
         public const int DecoStartIndex = 2;
         public const int DecoCount = 8;
-        /// <summary>デコのうち、最初の何個をコマ送りにするか（_2〜_5 の高いデコ）</summary>
-        public const int AnimatedDecoCount = 4;
-        /// <summary>コマ送りの速さ（秒あたりのコマ数）</summary>
-        public const float DecoFps = 6f;
         public const int WaterIndex = 10;
         public const int ObstructIndex = 11;
         public const int BridgeIndex = 12;
@@ -29,10 +25,8 @@ namespace mumu
         public Sprite Touched { get; private set; }
         /// <summary>通れないブロック（デコの土台）</summary>
         public Sprite Obstruct { get; private set; }
-        /// <summary>通れないブロックの上のデコ（コマ送りのデコは1コマ目）</summary>
+        /// <summary>通れないブロックの上のデコ（2〜9 の順。0〜3 が高いデコ、4〜7 が小さい・普通のデコ）</summary>
         public Sprite[] Decos { get; private set; }
-        /// <summary>デコのコマ送りの絵（静止画のデコは null）</summary>
-        public Sprite[][] DecoFrames { get; private set; }
         /// <summary>水</summary>
         public Sprite Water { get; private set; }
         /// <summary>橋</summary>
@@ -45,21 +39,12 @@ namespace mumu
         public Color Tint { get; private set; } = Color.white;
 
         /// <summary>
-        /// デコ画像（コマ送りのデコは1コマ目）
+        /// デコ画像
         /// </summary>
         /// <param name="_index"></param>
         public Sprite GetDeco(int _index)
         {
             return Decos[Mathf.Clamp(_index, 0, DecoCount - 1)];
-        }
-
-        /// <summary>
-        /// デコのコマ送りの絵（静止画なら null）
-        /// </summary>
-        /// <param name="_index"></param>
-        public Sprite[] GetDecoFrames(int _index)
-        {
-            return DecoFrames[Mathf.Clamp(_index, 0, DecoCount - 1)];
         }
 
         /// <summary>
@@ -70,16 +55,15 @@ namespace mumu
         public static async UniTask<ThemeSprites> LoadAsync(int _themeId, CancellationToken _token = default)
         {
             const int fixedCount = 5;
-            int staticCount = DecoCount - AnimatedDecoCount;
-            var loads = new UniTask<Sprite>[fixedCount + staticCount];
+            var loads = new UniTask<Sprite>[fixedCount + DecoCount];
             loads[0] = load(_themeId, UntouchedIndex.ToString(), _token);
             loads[1] = load(_themeId, TouchedIndex.ToString(), _token);
             loads[2] = load(_themeId, ObstructIndex.ToString(), _token);
             loads[3] = load(_themeId, WaterIndex.ToString(), _token);
             loads[4] = load(_themeId, BridgeIndex.ToString(), _token);
-            for (int i = 0; i < staticCount; i++)
+            for (int i = 0; i < DecoCount; i++)
             {
-                loads[fixedCount + i] = load(_themeId, (DecoStartIndex + AnimatedDecoCount + i).ToString(), _token);
+                loads[fixedCount + i] = load(_themeId, (DecoStartIndex + i).ToString(), _token);
             }
 
             Sprite[] results = await UniTask.WhenAll(loads);
@@ -108,21 +92,10 @@ namespace mumu
                 BackgroundFrames = backgroundFrames,
                 Tint = ThemeDefine.GetTint(_themeId),
                 Decos = new Sprite[DecoCount],
-                DecoFrames = new Sprite[DecoCount][],
             };
-            for (int i = 0; i < AnimatedDecoCount; i++)
+            for (int i = 0; i < DecoCount; i++)
             {
-                Sprite[] frames = loadFrames(_themeId, (DecoStartIndex + i).ToString());
-                if (frames == null)
-                {
-                    return null;
-                }
-                sprites.DecoFrames[i] = frames;
-                sprites.Decos[i] = frames[0];
-            }
-            for (int i = 0; i < staticCount; i++)
-            {
-                sprites.Decos[AnimatedDecoCount + i] = results[fixedCount + i];
+                sprites.Decos[i] = results[fixedCount + i];
             }
             return sprites;
         }

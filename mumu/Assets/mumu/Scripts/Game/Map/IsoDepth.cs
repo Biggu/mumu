@@ -14,6 +14,11 @@ namespace mumu
         /// <param name="_block"></param>
         public static void PlaceAfter(Transform _item, Transform _block)
         {
+            // ブロックは行ごとの表示順の親に入っているので、同じ親に入れてから順番を決める（番号は親の中だけで有効）
+            if (_item.parent != _block.parent)
+            {
+                _item.SetParent(_block.parent, false);
+            }
             int blockIndex = _block.GetSiblingIndex();
             int index = _item.GetSiblingIndex();
 

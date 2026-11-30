@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa5f7268782bcbe47928a83262f0b1d7, type: 3}
+  m_Name: UserControlSetting
+  m_EditorClassIdentifier: 
+  DragDelayPerBlock: 0.3
+  DragRewindDelayPerBlock: 0.35
+  NoDragRange: 2
+  DragStepRate: 0.5
+  DragPreviewThickness: 8
+  DragPreviewMinLength: 0.5
+  DragPreviewColor: {r: 1, g: 0.82, b: 0.25, a: 0.9}
+  DefaultZoomRate: 1.5
+  FitRateX: 0.85
+  FitRateY: 0.75
+  MinZoomRate: 0.6
+  MaxZoomRate: 2.5
+  MaxScaleAbsolute: 7
+  PanLimitRate: 0.8
+  FocusDuration: 0.35
+  AutoFocusNearEdge: 1
+  AutoFocusEdgeMarginRate: 0.193
+  AutoFocusCooldown: 0.75
+  ScrollZoomStep: 1.1
+  MaxScrollDelta: 3
+  TapMoveThreshold: 10
+  TapMaxDuration: 0.3
+  DoubleTapInterval: 0.35
+  DoubleTapDistance: 80
+  LongPressTime: 0.1
+  LongPressCancelRange: 2
+  TapSearchRange: 1
+  TapRewindConfirmCount: 3
+  LongPressPanThreshold: 100
+  LongPressPanStep: 120
+  RewindConfirmCount: 10
+  LongRewindNoConfirmCount: 3
+  LongPressRingColor: {r: 1, g: 0.82, b: 0.25, a: 0.9}
+  TargetMarkerColor: {r: 0.35, g: 0.85, b: 0.35, a: 1}
+  RewindTargetMarkerColor: {r: 0.95, g: 0.35, b: 0.35, a: 1}
+  PathColor: {r: 0.43, g: 0.78, b: 0.43, a: 1}
+  BlockedColor: {r: 0.96, g: 0.82, b: 0.24, a: 1}
+  RewindColor: {r: 0.94, g: 0.35, b: 0.35, a: 1}
+  TapHighlightFadeTime: 0.5
+  HintLineColor: {r: 0.55, g: 0.85, b: 1, a: 1}
+  InteractableColor: {r: 0.35, g: 0.85, b: 0.35, a: 1}
+  NextStepColor: {r: 0.96, g: 0.82, b: 0.24, a: 1}
+  NextStepBlockedColor: {r: 0.94, g: 0.35, b: 0.35, a: 1}
+  HintMinRevealCells: 10
+  HintMinHiddenToUse: 10
+  PugBaseSpeed: 8
+  PugCatchUpSpeed: 3
+  PugMaxSpeed: 30
+  TouchPadSize: 250
+  TouchPadMaxDistance: 30
+  TouchPadAlpha: 0.25
+  TouchPadEnabled: 1
+  TouchPadHideNearHead: 120
+  TouchPadKnobSizeRate: 0.5
+  TouchPadKnobAlphaRate: 2

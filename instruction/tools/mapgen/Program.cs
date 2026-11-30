@@ -157,7 +157,7 @@ public static class Program
                 for (int tries = 0; best == null && tries < PatternTries; tries++)
                 {
                     eMapPattern pattern;
-                    do { pattern = pickPattern(themeId, picker); } while (pattern == previous && LandPatterns.Length > 1);
+                    pattern = pickPattern(themeId, picker, previous);
                     for (int attempt = 0; attempt < SeedAttempts; attempt++)
                     {
                         var map = new MapData();
@@ -236,11 +236,30 @@ public static class Program
         Console.WriteLine($"3 stars: {_list.Count - starFail} / {_list.Count}   PERFECT: {_list.Count - perfectFail} / {_list.Count}");
     }
 
-    /// テーマに合う形をひとつ選ぶ
-    static eMapPattern pickPattern(int _themeId, System.Random _picker)
+    /// テーマごとの「くじ箱」。形を全部一回ずつ使い切ってから、また混ぜ直す（同じ形が続けて出にくい）
+    static readonly Dictionary<int, List<eMapPattern>> PatternBags = new Dictionary<int, List<eMapPattern>>();
+
+    /// テーマに合う形をひとつ選ぶ（くじ箱から順に。箱が空の時は混ぜ直し、直前の形を先頭にしない）
+    static eMapPattern pickPattern(int _themeId, System.Random _picker, eMapPattern _avoid)
     {
         eMapPattern[] pool = WaterThemes.Contains(_themeId) ? WaterPatterns : LandPatterns;
-        return pool[_picker.Next(pool.Length)];
+        if (!PatternBags.TryGetValue(_themeId, out List<eMapPattern> bag) || bag.Count == 0)
+        {
+            bag = new List<eMapPattern>(pool);
+            for (int i = bag.Count - 1; i > 0; i--)
+            {
+                int j = _picker.Next(i + 1);
+                (bag[i], bag[j]) = (bag[j], bag[i]);
+            }
+            if (bag.Count > 1 && bag[0] == _avoid)
+            {
+                (bag[0], bag[1]) = (bag[1], bag[0]);
+            }
+            PatternBags[_themeId] = bag;
+        }
+        eMapPattern pick = bag[0];
+        bag.RemoveAt(0);
+        return pick;
     }
 
     /// 覚えたギミックから、ランダムに使うものを選ぶ（覚えたものがあれば、少なくとも1つは選ぶ）
@@ -516,7 +535,7 @@ public static class Program
     {
         for (int attempt = 0; attempt < SeedAttempts; attempt++)
         {
-            eMapPattern pattern = pickPattern(_themeId, _picker);
+            eMapPattern pattern = pickPattern(_themeId, _picker, (eMapPattern)(-1));
             var map = new MapData();
             var result = MapGenerator.Generate(map, _difficulty, pattern, _stage * 100000 + 999 + attempt, false, new GimmickSettings(), BonusSize);
             if (!result.IsSuccess || result.Waypoints < MinFillRate * result.Width * result.Height)

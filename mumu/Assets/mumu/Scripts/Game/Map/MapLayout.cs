@@ -17,6 +17,8 @@ namespace mumu
         public const float HalfTileHeight = TileWidth * 0.25f;
         /// <summary>通れない・通過済みブロックの持ち上げ量</summary>
         public const float RaiseHeight = 6f;
+        /// <summary>判定に使う上面の中心の高さ（ブロック画像の上面の中心を画素から測った値。000001_0.png は 169px＝60units で行 44）</summary>
+        public const float JudgeTopCenterOffsetY = 14.4f;
 
         /// <summary>隣のマスまでの距離（ローカル座標）</summary>
         public static float CellDistance => new Vector2(HalfTileWidth, HalfTileHeight).magnitude;
@@ -54,6 +56,18 @@ namespace mumu
         {
             Vector2 position = BlockPosition(_cell.x, _cell.y);
             position.y += TopFaceOffsetY + (_isRaised ? RaiseHeight : 0f);
+            return position;
+        }
+
+        /// <summary>
+        /// 指の判定に使う上面の中心（mapRoot の座標系）。描画用の TopFacePosition とは 0.6 units だけ違う
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_isRaised"></param>
+        public Vector2 JudgeTopCenter(Vector2Int _cell, bool _isRaised)
+        {
+            Vector2 position = BlockPosition(_cell.x, _cell.y);
+            position.y += JudgeTopCenterOffsetY + (_isRaised ? RaiseHeight : 0f);
             return position;
         }
 

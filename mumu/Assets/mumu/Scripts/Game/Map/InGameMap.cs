@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -10,7 +11,8 @@ namespace mumu
     /// </summary>
     public class InGameMap : IMapCameraTarget
     {
-        private GameObject mapRoot = null;
+        private MapGenerateManager generateManager = null;
+        private GameObject mapRoot => generateManager.gameObject;
         private Block blockPrefab = null;
         private MapData mapData = null;
         private ThemeSprites sprites = null;
@@ -58,12 +60,51 @@ namespace mumu
         private Action onClearedAction = null;
         /// <summary>画面下に出すお知らせの処理（ローカライズのキー）</summary>
         private Action<string> onMessageAction = null;
-        /// <summary>この数より多く戻る時は、先に確認する</summary>
-        public const int RewindConfirmCount = 10;
         /// <summary>確認が必要な巻き戻しの処理（戻すマス）</summary>
         private Action<Vector2Int> onRewindConfirmAction = null;
         /// <summary>確認を済ませた巻き戻しを実行中か</summary>
         private bool isRewindConfirmed = false;
+        /// <summary>長押しで選んだ目標のマス</summary>
+        private Vector2Int longTarget = Vector2Int.zero;
+        /// <summary>長押しの目標までの、進める道（ハイライト中）</summary>
+        private readonly List<Vector2Int> longForward = new List<Vector2Int>();
+        /// <summary>長押しの目標まで戻す時に消える道（赤くハイライト中）</summary>
+        private readonly List<Vector2Int> longRewind = new List<Vector2Int>();
+        /// <summary>長押しの目標までの、進めない道（最初に入れないマスから目標まで。黄色でハイライト）</summary>
+        private readonly List<Vector2Int> longBlocked = new List<Vector2Int>();
+        /// <summary>長押しで線を出したマス（消す時に普通の表示へ戻す）</summary>
+        private readonly List<Vector2Int> previewTouched = new List<Vector2Int>();
+        /// <summary>長押しの道が手前で止まった理由（離した時に案内を出す）</summary>
+        private LongRoute.eStopReason longStopReason = LongRoute.eStopReason.None;
+
+        /// <summary>ハイライトの種類（色は UserControlSetting）</summary>
+        private enum ePreviewKind
+        {
+            /// <summary>進める道・歩いた道（経路の色）</summary>
+            Path,
+            /// <summary>進めない道（黄色）</summary>
+            Blocked,
+            /// <summary>戻すマス（赤）</summary>
+            Rewind,
+        }
+        /// <summary>Long Press での巻き戻しを許可しているか（初期は許可しない）</summary>
+        private bool isRewindAllowed = false;
+        /// <summary>頭が進めない状態か（何も進めない）</summary>
+        private bool isStuck = false;
+        /// <summary>進めなくなった今の状態で、特別に 1 回だけ巻き戻しを使ったか</summary>
+        private bool stuckRewindUsed = false;
+        /// <summary>進めない状態が変わった時の処理（true で知らせを出す）</summary>
+        private Action<bool> onStuckChangedAction = null;
+        /// <summary>前回の経路の長さ（巻き戻しの判定に使う）</summary>
+        private int lastCellCount = -1;
+
+        /// <summary>
+        /// 今、Long Press で戻せるか（許可されている、または進めない時に 1 回だけ）
+        /// </summary>
+        public bool CanRewindNow => isRewindAllowed || (isStuck && !stuckRewindUsed);
+
+        /// <summary>長押しの道が手前で止まった理由（止まらなければ None）</summary>
+        public LongRoute.eStopReason LongStopReason => longStopReason;
 
         /// <summary>マップデータ</summary>
         public MapData MapData => mapData;
@@ -77,14 +118,14 @@ namespace mumu
         /// <summary>
         /// 読み込みとブロック生成
         /// </summary>
-        /// <param name="_mapRoot"></param>
+        /// <param name="_generator"></param>
         /// <param name="_token"></param>
         /// <param name="_mapData"></param>
         /// <param name="_goalCharacter"></param>
         /// <param name="_playerCharacter"></param>
-        public async UniTask<bool> InitAsync(GameObject _mapRoot, CancellationToken _token = default, MapData _mapData = null, CharacterSprites _goalCharacter = null, CharacterSprites _playerCharacter = null)
+        public async UniTask<bool> InitAsync(MapGenerateManager _generator, CancellationToken _token = default, MapData _mapData = null, CharacterSprites _goalCharacter = null, CharacterSprites _playerCharacter = null)
         {
-            mapRoot = _mapRoot;
+            generateManager = _generator;
             viewToken = _token;
 
             // マップデータ未指定なら一覧の先頭のマップ（TODO: ステージ選択の追加後に差し替え）
@@ -167,6 +208,11 @@ namespace mumu
         /// <param name="_cell"></param>
         public void ConfirmRewind(Vector2Int _cell)
         {
+            // 進めない時の特別な 1 回を使った（許可されていない時だけ）
+            if (isStuck && !isRewindAllowed)
+            {
+                stuckRewindUsed = true;
+            }
             int countBefore = path.Cells.Count;
             isRewindConfirmed = true;
             try
@@ -239,6 +285,382 @@ namespace mumu
         /// 指を離してから経路をもどしたか（もどらずクリアのミッション）
         /// </summary>
         public bool HasRewound => hasRewound;
+
+        /// <summary>
+        /// 画面上の位置が盤面の上か（空きマス・盤面の外は false）
+        /// </summary>
+        /// <param name="_screenPosition"></param>
+        /// <param name="_camera"></param>
+        public bool IsOnMap(Vector2 _screenPosition, Camera _camera)
+        {
+            if (!picker.ToLocal(_screenPosition, _camera, out Vector2 local))
+            {
+                return false;
+            }
+            Vector2Int estimate = picker.EstimateCell(local);
+            return mapData.IsInside(estimate.x, estimate.y) && mapData.GetBlockType(estimate.x, estimate.y) != eBlockType.Empty;
+        }
+
+        /// <summary>
+        /// 画面上の位置にあるマス（見えているブロックの上面）
+        /// </summary>
+        /// <param name="_screenPosition"></param>
+        /// <param name="_camera"></param>
+        /// <param name="_cell"></param>
+        public bool TryGetCellAt(Vector2 _screenPosition, Camera _camera, out Vector2Int _cell)
+        {
+            _cell = GridUtility.NoCell;
+            return picker.ToLocal(_screenPosition, _camera, out Vector2 local) && picker.TryGetCell(local, out _cell);
+        }
+
+        /// <summary>
+        /// 長押しの目標にできるマスか（通れる地形）
+        /// </summary>
+        /// <param name="_cell"></param>
+        public bool CanLongTarget(Vector2Int _cell)
+        {
+            return mapData.IsInside(_cell.x, _cell.y) && BlockTypeUtility.IsWalkable(mapData.GetBlockType(_cell.x, _cell.y));
+        }
+
+        /// <summary>
+        /// 巻き戻しを許可するか（Long Press での巻き戻し候補に入る）。1つ戻す・ドラッグの1マス戻しには関係しない
+        /// </summary>
+        /// <param name="_isAllowed"></param>
+        public void SetRewindAllowed(bool _isAllowed)
+        {
+            isRewindAllowed = _isAllowed;
+        }
+
+        /// <summary>巻き戻しを許可しているか</summary>
+        public bool IsRewindAllowed => CanRewindNow;
+
+        /// <summary>巻き戻しが許可されていない時に、戻せないと知らせる</summary>
+        public void ShowRewindOffMessage()
+        {
+            onMessageAction?.Invoke(MumuText.TOAST_REWIND_OFF());
+        }
+
+        /// <summary>
+        /// 指の位置から一番近いブロック（枠・空き・水も含む）が、長押しの範囲（LongPressCancelRange）の中にあるか
+        /// </summary>
+        /// <param name="_screenPosition"></param>
+        /// <param name="_camera"></param>
+        public bool HasBlockNear(Vector2 _screenPosition, Camera _camera)
+        {
+            if (!picker.ToLocal(_screenPosition, _camera, out Vector2 local))
+            {
+                return false;
+            }
+            float maxDistance = UserControlSetting.Current.LongPressCancelRange * MapLayout.CellDistance;
+            for (int x = 0; x < mapData.width; x++)
+            {
+                for (int y = 0; y < mapData.height; y++)
+                {
+                    if (Vector2.Distance(local, judgeTopCenter(new Vector2Int(x, y))) <= maxDistance)
+                    {
+                        return true;
+                    }
+                }
+            }
+            foreach (Vector2Int cell in blockView.RingCells)
+            {
+                if (Vector2.Distance(local, layout.JudgeTopCenter(cell, false)) <= maxDistance)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 長押しの目標を指の位置から探す（範囲は LongPressCancelRange）。進むモードか戻すモードのどちらかに限れる
+        /// </summary>
+        /// <param name="_screenPosition"></param>
+        /// <param name="_camera"></param>
+        /// <param name="_allowForward"></param>
+        /// <param name="_allowRewind"></param>
+        /// <param name="_ignoreRewindToggle">巻き戻しの許可を無視して探す（一番近いブロックが戻すマスか知るため）</param>
+        /// <param name="_cell"></param>
+        /// <param name="_isRewind"></param>
+        public bool TryFindLongTarget(Vector2 _screenPosition, Camera _camera, bool _allowForward, bool _allowRewind, bool _ignoreRewindToggle, out Vector2Int _cell, out bool _isRewind)
+        {
+            _cell = GridUtility.NoCell;
+            _isRewind = false;
+            if (!picker.ToLocal(_screenPosition, _camera, out Vector2 local) || path.IsCleared)
+            {
+                return false;
+            }
+            return tryFindNearest(local, UserControlSetting.Current.LongPressCancelRange, _allowForward, _allowRewind, _ignoreRewindToggle, out _cell, out _isRewind);
+        }
+
+        /// <summary>
+        /// 進むマスの候補（通れて、経路の外）
+        /// </summary>
+        /// <param name="_cell"></param>
+        private bool isForwardCandidate(Vector2Int _cell)
+        {
+            // 経路の外の全マス（障害・空き・水も含む。枠はマップの外なので入らない）
+            return mapData.IsInside(_cell.x, _cell.y) && path.IndexOf(_cell) < 0;
+        }
+
+        /// <summary>
+        /// 戻すマスの候補（経路上で戻せる。巻き戻しを許可している時だけ）
+        /// </summary>
+        /// <param name="_cell"></param>
+        private bool isRewindCandidate(Vector2Int _cell, bool _ignoreRewindToggle)
+        {
+            return (_ignoreRewindToggle || CanRewindNow) && path.IndexOf(_cell) >= 0 && path.GetRewindCount(_cell) > 0;
+        }
+
+        /// <summary>
+        /// 指の位置から一番近い候補マス（枠・空き・水を含む全マスの上面の中心で測る）。同じ距離なら戻すマスを優先
+        /// </summary>
+        /// <param name="_local"></param>
+        /// <param name="_range"></param>
+        /// <param name="_allowForward"></param>
+        /// <param name="_allowRewind"></param>
+        /// <param name="_ignoreRewindToggle">巻き戻しの許可を無視して探す（許可されていない時に、戻すマスを見つけるため）</param>
+        /// <param name="_cell"></param>
+        /// <param name="_isRewind"></param>
+        private bool tryFindNearest(Vector2 _local, float _range, bool _allowForward, bool _allowRewind, bool _ignoreRewindToggle, out Vector2Int _cell, out bool _isRewind)
+        {
+            _cell = GridUtility.NoCell;
+            _isRewind = false;
+            float maxDistance = _range * MapLayout.CellDistance;
+            float bestDistance = float.MaxValue;
+            const float Epsilon = 0.01f;
+
+            for (int x = 0; x < mapData.width; x++)
+            {
+                for (int y = 0; y < mapData.height; y++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    float distance = Vector2.Distance(_local, judgeTopCenter(cell));
+                    if (distance > maxDistance)
+                    {
+                        continue;
+                    }
+
+                    bool isRewind = _allowRewind && isRewindCandidate(cell, _ignoreRewindToggle);
+                    bool isForward = !isRewind && _allowForward && isForwardCandidate(cell);
+                    if (!isRewind && !isForward)
+                    {
+                        continue;
+                    }
+
+                    bool isCloser = distance < bestDistance - Epsilon;
+                    bool isSameAndRewind = Mathf.Abs(distance - bestDistance) <= Epsilon && isRewind && !_isRewind;
+                    if (!isCloser && !isSameAndRewind)
+                    {
+                        continue;
+                    }
+                    bestDistance = distance;
+                    _cell = cell;
+                    _isRewind = isRewind;
+                }
+            }
+            return _cell != GridUtility.NoCell;
+        }
+
+        /// <summary>
+        /// 長押しの目標を変えて、道をハイライトする（目標より前は進む道、後ろは戻る道を赤く）
+        /// </summary>
+        /// <param name="_target"></param>
+        public void PreviewLongTarget(Vector2Int _target)
+        {
+            ClearLongTarget();
+            longTarget = _target;
+            if (path.IndexOf(_target) >= 0)
+            {
+                longStopReason = LongRoute.eStopReason.None;
+                longRewind.AddRange(path.GetRewindCells(_target));
+                applyRewindLines(_target);
+                return;
+            }
+            longForward.AddRange(LongRoute.PlanForward(mapData, path, _target, out longStopReason, out _));
+            longBlocked.AddRange(LongRoute.PlanBlocked(mapData, path, _target));
+            applyForwardLines();
+        }
+
+        /// <summary>
+        /// 長押しの道を線で出す（進む道は緑、進めない道は黄色。線は前のマスへの線を、そのマスが持つ）
+        /// </summary>
+        private void applyForwardLines()
+        {
+            var chain = new List<Vector2Int> { path.Head };
+            chain.AddRange(longForward);
+            chain.AddRange(longBlocked);
+            for (int i = 1; i < chain.Count; i++)
+            {
+                Vector2Int cell = chain[i];
+                bool isBlocked = i > longForward.Count;
+                Color color = isBlocked ? UserControlSetting.Current.BlockedColor : UserControlSetting.Current.PathColor;
+                setPreviewLine(cell, color, chain[i - 1] - cell, Vector2Int.zero);
+            }
+        }
+
+        /// <summary>
+        /// 巻き戻しの道を線で出す（消える道は赤。目標は前への線だけ残し、消える側への線は出さない）
+        /// </summary>
+        /// <param name="_target"></param>
+        private void applyRewindLines(Vector2Int _target)
+        {
+            IReadOnlyList<Vector2Int> cells = path.Cells;
+            foreach (Vector2Int cell in longRewind)
+            {
+                int index = path.IndexOf(cell);
+                // ワープで飛んだ所には線を引かない（通常の経路と同じ）
+                Vector2Int toPrevious = path.IsWarpArrival(index) ? Vector2Int.zero : cells[index - 1] - cell;
+                setPreviewLine(cell, UserControlSetting.Current.RewindColor, toPrevious, Vector2Int.zero);
+            }
+            int targetIndex = path.IndexOf(_target);
+            Vector2Int targetPrevious = targetIndex > 0 && !path.IsWarpArrival(targetIndex) ? cells[targetIndex - 1] - _target : Vector2Int.zero;
+            setPreviewLine(_target, UserControlSetting.Current.PathColor, targetPrevious, Vector2Int.zero);
+        }
+
+        /// <summary>
+        /// 1マスに道の線を出す（後で ApplyCell で普通に戻す）
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_color"></param>
+        /// <param name="_toPrevious"></param>
+        /// <param name="_toNext"></param>
+        private void setPreviewLine(Vector2Int _cell, Color _color, Vector2Int _toPrevious, Vector2Int _toNext)
+        {
+            Block block = getBlock(_cell);
+            if (block == null)
+            {
+                return;
+            }
+            block.SetPreviewLine(_color, _toPrevious, _toNext);
+            previewTouched.Add(_cell);
+        }
+
+        /// <summary>
+        /// 出した道の線を、普通の経路の表示に戻す
+        /// </summary>
+        private void restorePreviewLines()
+        {
+            foreach (Vector2Int cell in previewTouched)
+            {
+                Block block = getBlock(cell);
+                if (block != null)
+                {
+                    block.ClearPreviewLine();
+                }
+                blockView.ApplyCell(cell, path, mapData, hint);
+            }
+            previewTouched.Clear();
+        }
+
+        /// <summary>
+        /// 長押しの道と印を消す
+        /// </summary>
+        public void ClearLongTarget()
+        {
+            restorePreviewLines();
+            longForward.Clear();
+            longBlocked.Clear();
+            longRewind.Clear();
+        }
+
+        /// <summary>
+        /// 長押しを離した時：進む道なら進み、戻る道なら確認してから戻す
+        /// </summary>
+        public void CommitLongTarget()
+        {
+            var forward = new List<Vector2Int>(longForward);
+            bool isRewind = longRewind.Count > 0;
+            Vector2Int target = longTarget;
+            ClearLongTarget();
+
+            if (isRewind)
+            {
+                // 少ししか戻さない時は確認せずに戻す（多い時は確認する）
+                if (path.GetRewindCount(target) <= UserControlSetting.Current.LongRewindNoConfirmCount)
+                {
+                    ConfirmRewind(target);
+                }
+                else
+                {
+                    onRewindConfirmAction?.Invoke(target);
+                }
+                return;
+            }
+
+            foreach (Vector2Int cell in forward)
+            {
+                if (!path.CanAdvanceTo(cell))
+                {
+                    break;
+                }
+                eMoveResult result = applyMove(cell);
+                if (result == eMoveResult.None || result == eMoveResult.Cleared)
+                {
+                    break;
+                }
+            }
+
+            // 止まった理由を知らせる
+            showStopReason(longStopReason);
+        }
+
+        /// <summary>止まった理由を画面下に知らせる（理由が無ければ何も出さない）</summary>
+        /// <param name="_reason"></param>
+        private void showStopReason(LongRoute.eStopReason _reason)
+        {
+            switch (_reason)
+            {
+                case LongRoute.eStopReason.Gate:
+                    onMessageAction?.Invoke(MumuText.TOAST_GATE());
+                    break;
+                case LongRoute.eStopReason.Crumble:
+                    onMessageAction?.Invoke(MumuText.TOAST_CRUMBLE());
+                    break;
+                case LongRoute.eStopReason.Key:
+                    onMessageAction?.Invoke(MumuText.TOAST_STOP_KEY());
+                    break;
+                case LongRoute.eStopReason.Warp:
+                    onMessageAction?.Invoke(MumuText.TOAST_STOP_WARP());
+                    break;
+                case LongRoute.eStopReason.OneWay:
+                    onMessageAction?.Invoke(MumuText.TOAST_ONEWAY());
+                    break;
+                case LongRoute.eStopReason.Other:
+                    onMessageAction?.Invoke(MumuText.TOAST_OBSTRUCT());
+                    break;
+                case LongRoute.eStopReason.NoRoute:
+                    onMessageAction?.Invoke(MumuText.TOAST_NO_PATH());
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// 道のマスを進む色か戻る色で出す／消す
+        /// </summary>
+        /// <param name="_cells"></param>
+        /// <param name="_kind"></param>
+        /// <param name="_isVisible"></param>
+        private void setCellsPreview(IReadOnlyList<Vector2Int> _cells, ePreviewKind _kind, bool _isVisible)
+        {
+            foreach (Vector2Int cell in _cells)
+            {
+                Block block = getBlock(cell);
+                if (block == null)
+                {
+                    continue;
+                }
+                if (_kind == ePreviewKind.Rewind)
+                {
+                    block.SetRewindPreview(_isVisible);
+                }
+                else
+                {
+                    Color color = _kind == ePreviewKind.Blocked ? UserControlSetting.Current.BlockedColor : UserControlSetting.Current.PathColor;
+                    block.SetHighlight(_isVisible, color);
+                }
+            }
+        }
 
 
         /// <summary>
@@ -335,6 +757,17 @@ namespace mumu
         }
 
         /// <summary>
+        /// 経路の先端の上面の中心の画面上の位置（ピクセル）
+        /// </summary>
+        /// <param name="_camera"></param>
+        public Vector2 GetHeadScreenPosition(Camera _camera)
+        {
+            var parent = (RectTransform)mapRoot.transform.parent;
+            Vector3 world = parent.TransformPoint(GetHeadPosition());
+            return RectTransformUtility.WorldToScreenPoint(_camera, world);
+        }
+
+        /// <summary>
         /// マスの上面の中心（mapRoot の親の座標系。文字を出す場所に使う）
         /// </summary>
         /// <param name="_cell"></param>
@@ -417,7 +850,7 @@ namespace mumu
             pathInput = new MapPathInput(picker, refusal, mapData, path, applyMove);
 
             blockView = new MapBlockView(layout);
-            blockView.Create(blockPrefab, mapRoot.transform, mapData);
+            blockView.Create(blockPrefab, generateManager, mapData);
             blockView.ApplyMap(mapData, sprites, pugSprites, path.Checkpoints);
             markers.Create(mapRoot.transform, pugSprites, path, getBlock);
             refreshPath();
@@ -442,6 +875,15 @@ namespace mumu
         }
 
         /// <summary>
+        /// 指の距離を測るマスの中心（ブロック画像の上面の中心。持ち上がっていれば高い位置）
+        /// </summary>
+        /// <param name="_cell"></param>
+        private Vector2 judgeTopCenter(Vector2Int _cell)
+        {
+            return layout.JudgeTopCenter(_cell, getBlock(_cell).IsRaised);
+        }
+
+        /// <summary>
         /// 経路を表示に反映する（こわれた橋の知らせ・ブロック・マーカー・変更の通知）
         /// </summary>
         private void refreshPath()
@@ -459,9 +901,118 @@ namespace mumu
             }
             lastLockedIndex = lockedIndex;
 
+            // 道が短くなった＝巻き戻した（1つ戻す・ドラッグ・Long Press のどれでも）
+            bool rewound = lastCellCount >= 0 && path.Cells.Count < lastCellCount;
+            lastCellCount = path.Cells.Count;
+
             blockView.ApplyPath(path, mapData, hint);
+            refreshFrames(rewound);
             markers.Refresh(path, getTopFacePosition);
             onPathChangedAction?.Invoke();
+        }
+
+        /// <summary>
+        /// 進めない状態の知らせを受け取る（true で知らせを出す。false で消す）
+        /// </summary>
+        /// <param name="_action"></param>
+        public void SetOnStuckChanged(Action<bool> _action)
+        {
+            onStuckChangedAction = _action;
+            // 登録の前に進めない状態になっていた時も、今の状態を知らせる
+            if (isStuck)
+            {
+                onStuckChangedAction?.Invoke(true);
+            }
+        }
+
+        /// <summary>
+        /// 頭の枠（次に進める黄色・進めない赤）と、仕掛けの枠（緑）を決める。何も進めなければ進めない状態を知らせる
+        /// </summary>
+        private void refreshFrames(bool _rewound)
+        {
+            bool cleared = path.IsCleared;
+            Vector2Int head = path.Head;
+            var nextColors = new Dictionary<Vector2Int, Color>();
+            var directions = new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+            bool hasNext = false;
+            if (!cleared)
+            {
+                foreach (Vector2Int direction in directions)
+                {
+                    Vector2Int next = head + direction;
+                    if (!mapData.IsInside(next.x, next.y))
+                    {
+                        continue;
+                    }
+                    if (path.CanAdvanceTo(next))
+                    {
+                        nextColors[next] = UserControlSetting.Current.NextStepColor;
+                        hasNext = true;
+                    }
+                    else if (path.IndexOf(next) < 0 && mapData.GetBlockType(next.x, next.y) != eBlockType.Empty)
+                    {
+                        nextColors[next] = UserControlSetting.Current.NextStepBlockedColor;
+                    }
+                }
+            }
+
+            for (int x = 0; x < mapData.width; x++)
+            {
+                for (int y = 0; y < mapData.height; y++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    Block block = getBlock(cell);
+                    if (block == null)
+                    {
+                        continue;
+                    }
+                    if (nextColors.TryGetValue(cell, out Color nextColor))
+                    {
+                        block.SetHighlight(true, nextColor);
+                    }
+                    else if (!cleared && path.IndexOf(cell) < 0 && isInteractable(cell))
+                    {
+                        block.SetHighlight(true, UserControlSetting.Current.InteractableColor);
+                    }
+                    else
+                    {
+                        block.SetHighlight(false);
+                    }
+                }
+            }
+
+            // 進めない（頭の隣に進めるマスが無い）状態の知らせ。進めない間は出し続ける
+            bool stuck = !cleared && !hasNext;
+            if (!stuck)
+            {
+                stuckRewindUsed = false;
+            }
+            if (stuck != isStuck)
+            {
+                isStuck = stuck;
+                onStuckChangedAction?.Invoke(stuck);
+            }
+            else if (stuck && _rewound)
+            {
+                // 巻き戻した後もまだ進めない：案内を出し直す
+                onStuckChangedAction?.Invoke(true);
+            }
+        }
+
+        /// <summary>
+        /// 鍵・スイッチ・ワープの入口で、まだ通っていないマス（仕掛けの枠を出す）
+        /// </summary>
+        /// <param name="_cell"></param>
+        private bool isInteractable(Vector2Int _cell)
+        {
+            foreach (eBlockSubType subType in mapData.GetBlockSubTypes(_cell.x, _cell.y))
+            {
+                if (GimmickUtility.IsKey(subType) || GimmickUtility.IsSwitch(subType) || GimmickUtility.IsWarpIn(subType))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -593,7 +1144,7 @@ namespace mumu
         private eMoveResult applyMove(Vector2Int _cell)
         {
             // 多く戻る時は、確認が済むまで動かさない
-            if (!isRewindConfirmed && path.GetRewindCount(_cell) > RewindConfirmCount)
+            if (!isRewindConfirmed && path.GetRewindCount(_cell) > UserControlSetting.Current.RewindConfirmCount)
             {
                 onRewindConfirmAction?.Invoke(_cell);
                 return eMoveResult.None;

@@ -180,9 +180,9 @@ namespace mumu
 
             cellDistance = Mathf.Max(1f, _cellDistance);
             PugAura.Attach(rect, sprites.BoyTier, _size);
-            baseSpeed = cellDistance * 8f;
-            catchUpSpeed = cellDistance * 3f;
-            maxSpeed = cellDistance * 30f;
+            baseSpeed = cellDistance * UserControlSetting.Current.PugBaseSpeed;
+            catchUpSpeed = cellDistance * UserControlSetting.Current.PugCatchUpSpeed;
+            maxSpeed = cellDistance * UserControlSetting.Current.PugMaxSpeed;
         }
 
         /// <summary>

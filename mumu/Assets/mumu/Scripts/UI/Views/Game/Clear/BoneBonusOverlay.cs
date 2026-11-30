@@ -33,7 +33,7 @@ namespace mumu
         /// <param name="_parent"></param>
         /// <param name="_message"></param>
         /// <param name="_token"></param>
-        public static async UniTask ShowAsync(Transform _parent, string _message, string _detail, CancellationToken _token)
+        public static async UniTask ShowAsync(Transform _parent, string _message, string _detail, Func<bool> _isSkipRequested, CancellationToken _token)
         {
             RectTransform prefab = await ResourceManager.Instance.LoadAsync<RectTransform>(PrefabPath, _token);
             if (prefab == null || _parent == null || _token.IsCancellationRequested)
@@ -54,7 +54,8 @@ namespace mumu
             group.alpha = 1f;
             UiTween.PunchScale(overlay, Vector3.one, PunchAmount, PunchDuration, _token).Forget();
 
-            if (await UniTask.Delay(TimeSpan.FromSeconds(ShowSeconds), cancellationToken: _token).SuppressCancellationThrow())
+            await UniTask.WhenAny(UniTask.Delay(TimeSpan.FromSeconds(ShowSeconds), cancellationToken: _token), UniTask.WaitUntil(_isSkipRequested, cancellationToken: _token)).SuppressCancellationThrow();
+            if (_token.IsCancellationRequested || _isSkipRequested())
             {
                 UnityEngine.Object.Destroy(overlay.gameObject);
                 return;

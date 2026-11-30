@@ -40,7 +40,23 @@ namespace mumu
         }
 
         /// <summary>
-        /// 道をつないで、パグを助けだそう！ | Draw a path and save the pug!
+        /// このステージは一度だけ遊べます。 | You can only play this bonus stage once.
+        /// </summary>
+        public static string BONUS_DONE_BODY()
+        {
+            return TextLocalizer.Get("BONUS_DONE_BODY");
+        }
+
+        /// <summary>
+        /// ボーナスステージはもう遊べません | This bonus stage is done
+        /// </summary>
+        public static string BONUS_DONE_TITLE()
+        {
+            return TextLocalizer.Get("BONUS_DONE_TITLE");
+        }
+
+        /// <summary>
+        /// 道をつないで、パグを助け出そう！ | Draw a path and save the pug!
         /// </summary>
         public static string CATCHPHRASE()
         {
@@ -56,7 +72,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 最初から やり直しますか？ | Start this stage over?
+        /// 最初からやり直しますか？ | Start this stage over?
         /// </summary>
         public static string CONFIRM_RETRY()
         {
@@ -64,7 +80,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// {count}マス戻りますか？ 戻ると「戻らずクリア」のボーナスはもらえないよ。 | Go back {count} tiles? You won&apos;t get the no-rewind clear bonus.
+        /// {count}マス戻りますか？ 戻ると「戻らずクリア」のボーナスはもらえません。 | Go back {count} tiles? You won&apos;t get the no-rewind clear bonus.
         /// </summary>
         /// <param name="_count"></param>
         public static string CONFIRM_REWIND(object _count)
@@ -89,7 +105,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 今日のお散歩5回が終わったよ。 ここからはパグに会えない普通のお散歩です。 明日も5回チャンスがあるよ！ | You used today&apos;s 5 strolls. From now on, strolls won&apos;t have pugs to rescue. Come back tomorrow for 5 more chances!
+        /// 今日のお散歩5回が終わりました。 ここからはパグに会えない、普通のお散歩です。 明日も5回チャンスがあります！ | You used today&apos;s 5 strolls. From now on, strolls won&apos;t have pugs to rescue. Come back tomorrow for 5 more chances!
         /// </summary>
         public static string DAILY_DONE_BODY()
         {
@@ -130,7 +146,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// まだ仲間がいないよ。 冒険やお散歩でパグを助けよう！ | No friends yet. Rescue pugs in Adventure or Stroll!
+        /// まだ仲間はいません。 冒険やお散歩で、パグを助けよう！ | No friends yet. Rescue pugs in Adventure or Stroll!
         /// </summary>
         public static string GARDEN_EMPTY()
         {
@@ -173,7 +189,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// ヒントを使う？ 骨 {bone} を使うよ | Use a hint? It costs {bone} bones
+        /// ヒントを使いますか？ 骨 {bone} を使います | Use a hint? It costs {bone} bones
         /// </summary>
         /// <param name="_bone"></param>
         public static string HINT_CONFIRM(object _bone)
@@ -190,7 +206,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// ヒントを出したよ。 のこりのヒントも使えるよ。 | A hint is revealed. You can use more hints too.
+        /// ヒントを出しました。 残りのヒントも使えます。 | A hint is revealed. You can use more hints too.
         /// </summary>
         public static string HINT_USED()
         {
@@ -214,7 +230,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 今はできないよ | Not available right now
+        /// 今はできません | Not available right now
         /// </summary>
         public static string NOTICE_UNAVAILABLE()
         {
@@ -263,7 +279,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// {name} を骨 {bone}個と交換して 仲間にする？ | Trade {bone} bones to adopt {name}?
+        /// {name} を骨 {bone} 個と交換して 仲間にする？ | Trade {bone} bones to adopt {name}?
         /// </summary>
         /// <param name="_name"></param>
         /// <param name="_bone"></param>
@@ -273,7 +289,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 骨があと {bone}個足りないよ。 お散歩や冒険で集めよう！ | You need {bone} more bones. Collect them on walks and adventures!
+        /// 骨があと {bone} 個足りません。 お散歩や冒険で集めよう！ | You need {bone} more bones. Collect them on walks and adventures!
         /// </summary>
         /// <param name="_bone"></param>
         public static string PUG_BUY_SHORT(object _bone)
@@ -290,7 +306,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// {name} はもう仲間だよ。 かわりに骨 {bone}個もらったよ！ | {name} is already your friend. You got {bone} bones instead!
+        /// {name} はもう仲間です。 かわりに骨を {bone} 個もらいました！ | {name} is already your friend. You got {bone} bones instead!
         /// </summary>
         /// <param name="_name"></param>
         /// <param name="_bone"></param>
@@ -300,7 +316,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// もう仲間だよ！ | Already a friend!
+        /// もう仲間です！ | Already a friend!
         /// </summary>
         public static string PUG_DUPLICATE_TITLE()
         {
@@ -357,7 +373,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 持ってる | Owned
+        /// 所持中 | Owned
         /// </summary>
         public static string PUG_OWNED()
         {
@@ -450,7 +466,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 今日 あと {num}/{total}回 | {num}/{total} left today
+        /// 今日はあと {num}/{total}回 | {num}/{total} left today
         /// </summary>
         /// <param name="_num"></param>
         /// <param name="_total"></param>
@@ -470,7 +486,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// ほね +{bone} | Bones +{bone}
+        /// 骨 +{bone} | Bones +{bone}
         /// </summary>
         /// <param name="_bone"></param>
         public static string SUMMARY_BONES(object _bone)
@@ -479,7 +495,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// もどらずクリア | No-rewind clear
+        /// 戻らずクリア | No-rewind clear
         /// </summary>
         public static string SUMMARY_NOREWIND()
         {
@@ -487,7 +503,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// もどってクリア | Rewound clear
+        /// 戻ってクリア | Rewound clear
         /// </summary>
         public static string SUMMARY_REWOUND()
         {
@@ -536,7 +552,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 橋が壊れた！ もう戻れないよ（やり直しはメニューから） | The bridge broke! No going back (retry from the menu)
+        /// 橋が壊れた！ もう戻れません（やり直しはメニューから） | The bridge broke! No going back (retry from the menu)
         /// </summary>
         public static string TOAST_CRUMBLE()
         {
@@ -544,11 +560,57 @@ namespace mumu
         }
 
         /// <summary>
-        /// 壊れた橋より前には戻れないよ | You can&apos;t go back past a broken bridge
+        /// 壊れた橋より前には戻れません | You can&apos;t go back past a broken bridge
         /// </summary>
         public static string TOAST_CRUMBLE_LOCKED()
         {
             return TextLocalizer.Get("TOAST_CRUMBLE_LOCKED");
+        }
+
+        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
+        /// <summary>
+        /// 今は戻せません（巻き戻しをオンにすると戻せます） | You can&apos;t rewind right now (turn on rewind to go back)
+        /// </summary>
+        public static string TOAST_REWIND_OFF()
+        {
+            return "今は戻せません（巻き戻しをオンにすると戻せます）";
+        }
+
+        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
+        /// <summary>
+        /// そこへは一度に行けません（扉や壊れた橋の先） | You can&apos;t get there in one move (past a gate or broken bridge)
+        /// </summary>
+        public static string TOAST_NO_PATH()
+        {
+            return "そこへは一度に行けません";
+        }
+
+        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
+        /// <summary>ここで一度止まります | Stopped here. Continue with your next move</summary>
+        public static string TOAST_STOP_KEY()
+        {
+            return "ここで一度止まります";
+        }
+
+        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
+        /// <summary>ワープの入口で止まります | Stopped at the warp entrance. Jump with your next move</summary>
+        public static string TOAST_STOP_WARP()
+        {
+            return "ワープの入口で止まります";
+        }
+
+        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
+        /// <summary>そこは通れません | You can&apos;t pass there</summary>
+        public static string TOAST_OBSTRUCT()
+        {
+            return "そこは通れません";
+        }
+
+        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
+        /// <summary>進めません。巻き戻してください | You can&apos;t move. Please rewind.</summary>
+        public static string TOAST_STUCK()
+        {
+            return "進めません。巻き戻してください";
         }
 
         /// <summary>
@@ -560,7 +622,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// カギを手に入れた！ 同じ色の扉が開くよ | Got the key! The gate of the same colour will open
+        /// カギを手に入れた！ 同じ色の扉が開きます | Got the key! The gate of the same colour will open
         /// </summary>
         public static string TOAST_KEY()
         {
@@ -568,7 +630,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// この向きからは通れないよ | You can&apos;t pass from this side
+        /// この向きからは通れません | You can&apos;t pass from this side
         /// </summary>
         public static string TOAST_ONEWAY()
         {

@@ -27,6 +27,30 @@ namespace mumu
         private CanvasGroup group = null;
 
         /// <summary>
+        /// 消えないお知らせを出す（Hide で消す。進めない時の案内など）
+        /// </summary>
+        /// <param name="_parent"></param>
+        /// <param name="_message"></param>
+        public static Toast CreatePersistent(Transform _parent, string _message)
+        {
+            RectTransform prefab = ResourceManager.LoadResource<RectTransform>(PrefabPath);
+            RectTransform toast = UnityEngine.Object.Instantiate(prefab, _parent);
+            toast.SetAsLastSibling();
+            Toast component = toast.GetComponent<Toast>();
+            component.messageText.text = _message;
+            component.group.alpha = 1f;
+            return component;
+        }
+
+        /// <summary>
+        /// 消えないお知らせを消す
+        /// </summary>
+        public void Hide()
+        {
+            Destroy(gameObject);
+        }
+
+        /// <summary>
         /// お知らせを1つ出して、消えるまで待つ
         /// </summary>
         /// <param name="_parent"></param>

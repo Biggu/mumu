@@ -3,18 +3,18 @@ using UnityEngine;
 namespace mumu
 {
     /// <summary>
-    /// タップとダブルタップの判定（押した位置・時間と、前回のタップ）
+    /// ダブルタップによるカメラフォーカスの判定
     /// </summary>
     public class TapDetector
     {
         /// <summary>タップとみなす最大移動量（スクリーン px）</summary>
-        private static float TapMoveThreshold => MapInputSettings.Current.TapMoveThreshold;
-        /// <summary>タップとみなす最大押下時間（秒）</summary>
-        private static float TapMaxDuration => MapInputSettings.Current.TapMaxDuration;
+        private static float DoubleTapMoveThreshold => UserControlSetting.Current.DoubleTapMoveThreshold;
+        /// <summary>ダブルタップとみなす最大押下時間（秒）</summary>
+        private static float DoubleTapMaxDuration => UserControlSetting.Current.DoubleTapMaxDuration;
         /// <summary>ダブルタップの間隔（秒）</summary>
-        private static float DoubleTapInterval => MapInputSettings.Current.DoubleTapInterval;
+        private static float DoubleTapInterval => UserControlSetting.Current.DoubleTapInterval;
         /// <summary>ダブルタップの2回の距離（スクリーン px）</summary>
-        private static float DoubleTapDistance => MapInputSettings.Current.DoubleTapDistance;
+        private static float DoubleTapDistance => UserControlSetting.Current.DoubleTapDistance;
 
         private Vector2 pressPosition = Vector2.zero;
         private float pressTime = 0f;
@@ -37,9 +37,9 @@ namespace mumu
         /// <param name="_position"></param>
         public bool OnRelease(Vector2 _position)
         {
-            bool isTap = Vector2.Distance(_position, pressPosition) <= TapMoveThreshold
-                && Time.unscaledTime - pressTime <= TapMaxDuration;
-            if (!isTap)
+            bool isShortPress = Vector2.Distance(_position, pressPosition) <= DoubleTapMoveThreshold
+                && Time.unscaledTime - pressTime <= DoubleTapMaxDuration;
+            if (!isShortPress)
             {
                 lastTapTime = float.NegativeInfinity;
                 return false;
@@ -54,6 +54,12 @@ namespace mumu
             lastTapTime = Time.unscaledTime;
             lastTapPosition = _position;
             return false;
+        }
+
+        /// <summary>前回のタップを破棄する（ドラッグ・Long Press・マルチタッチ開始時）</summary>
+        public void CancelSequence()
+        {
+            lastTapTime = float.NegativeInfinity;
         }
     }
 }

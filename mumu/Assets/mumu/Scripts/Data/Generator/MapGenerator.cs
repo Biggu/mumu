@@ -158,10 +158,10 @@ namespace mumu
                 case eMapPattern.SShape:
                 case eMapPattern.TwoRivers:
                 case eMapPattern.Checker:
-                    return 8;
+                    return 7;
                 case eMapPattern.Cross:
                 case eMapPattern.Islands:
-                    return 7;
+                    return 6;
                 case eMapPattern.Diamond:
                 case eMapPattern.Donut:
                 case eMapPattern.UShape:
@@ -226,7 +226,10 @@ namespace mumu
 
             eCell[,] cells = MapShape.CreateShape(_pattern, width, height, random);
             MapShape.Vary(cells, MapShape.OutsideOf(_pattern), random);
+            MapShape.EnforceClusters(cells, random);
             int bridges = MapBridge.Connect(cells);
+            // 橋で水が切れて小さくなったかたまりも直す
+            MapShape.EnforceClusters(cells, random);
 
             var moveable = new List<Vector2Int>();
             for (int y = 0; y < height; y++)

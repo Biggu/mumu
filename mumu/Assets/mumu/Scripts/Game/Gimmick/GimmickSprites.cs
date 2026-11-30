@@ -11,9 +11,6 @@ namespace mumu
     {
         private const string Folder = "Sprites/Common/";
 
-        /// <summary>コマ送りの速さ（1秒あたりのコマ数）</summary>
-        private const float FrameFps = 6f;
-
         private static readonly Dictionary<string, Sprite[]> cache = new Dictionary<string, Sprite[]>();
 
         /// <summary>
@@ -30,7 +27,7 @@ namespace mumu
             Image image = UiFactory.CreateImage(_name, _parent, frames.Length > 0 ? frames[0] : null, _size);
             if (_isAnimated && frames.Length > 1)
             {
-                image.gameObject.AddComponent<SpriteFrameAnimation>().Play(frames, FrameFps);
+                image.gameObject.AddComponent<SpriteFrameAnimation>().Play(frames, GimmickSetting.Current.FrameFps);
             }
             return image;
         }

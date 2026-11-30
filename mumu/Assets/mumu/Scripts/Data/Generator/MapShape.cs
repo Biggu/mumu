@@ -11,6 +11,10 @@ namespace mumu
     internal static class MapShape
     {
         /// <summary>形の端を削る・盛る割合</summary>
+        /// <summary>水・空きのかたまりの最小マス数（上下左右でつながる）</summary>
+        private const int MinClusterSize = 3;
+        /// <summary>かたまりの直しを繰り返す上限</summary>
+        private const int MaxClusterRounds = 20;
         private const double EdgeErodeRate = 0.12;
         private const double EdgeGrowRate = 0.06;
         /// <summary>内側に穴を開ける割合</summary>
@@ -199,6 +203,123 @@ namespace mumu
                 }
             }
             Array.Copy(next, _cells, next.Length);
+        }
+
+        /// <summary>
+        /// 水・空きのかたまりを、上下左右でつながった3マス以上にする。
+        /// 小さいかたまりは、端に接しない所なら陸に。端に接する所なら水にして、隣の陸を水にして3マスまで足す
+        /// </summary>
+        /// <param name="_cells"></param>
+        /// <param name="_random"></param>
+        public static void EnforceClusters(eCell[,] _cells, System.Random _random)
+        {
+            int width = _cells.GetLength(0), height = _cells.GetLength(1);
+            for (int round = 0; round < MaxClusterRounds; round++)
+            {
+                bool changed = false;
+                var visited = new bool[width, height];
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        eCell kind = _cells[x, y];
+                        if (visited[x, y] || (kind != eCell.Water && kind != eCell.Empty))
+                        {
+                            continue;
+                        }
+                        List<Vector2Int> group = floodGroup(_cells, visited, x, y, kind);
+                        if (group.Count >= MinClusterSize)
+                        {
+                            continue;
+                        }
+                        changed = true;
+                        bool touchesEdge = group.Exists(p => p.x == 0 || p.y == 0 || p.x == width - 1 || p.y == height - 1);
+                        if (!touchesEdge)
+                        {
+                            foreach (Vector2Int p in group)
+                            {
+                                _cells[p.x, p.y] = eCell.Land;
+                            }
+                            continue;
+                        }
+                        foreach (Vector2Int p in group)
+                        {
+                            _cells[p.x, p.y] = eCell.Water;
+                        }
+                        growWater(_cells, group, _random);
+                    }
+                }
+                if (!changed)
+                {
+                    break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 同じ種類のマスが上下左右でつながった、かたまり
+        /// </summary>
+        private static List<Vector2Int> floodGroup(eCell[,] _cells, bool[,] _visited, int _x, int _y, eCell _kind)
+        {
+            var group = new List<Vector2Int>();
+            var queue = new Queue<Vector2Int>();
+            _visited[_x, _y] = true;
+            queue.Enqueue(new Vector2Int(_x, _y));
+            while (queue.Count > 0)
+            {
+                Vector2Int p = queue.Dequeue();
+                group.Add(p);
+                foreach (Vector2Int d in Directions)
+                {
+                    int nx = p.x + d.x, ny = p.y + d.y;
+                    if (IsInside(_cells, nx, ny) && !_visited[nx, ny] && _cells[nx, ny] == _kind)
+                    {
+                        _visited[nx, ny] = true;
+                        queue.Enqueue(new Vector2Int(nx, ny));
+                    }
+                }
+            }
+            return group;
+        }
+
+        /// <summary>
+        /// 水のかたまりに、隣の陸（なければ隣のマス）を水にして足し、3マスにする
+        /// </summary>
+        private static void growWater(eCell[,] _cells, List<Vector2Int> _group, System.Random _random)
+        {
+            var members = new HashSet<Vector2Int>(_group);
+            while (members.Count < MinClusterSize)
+            {
+                var land = new List<Vector2Int>();
+                var other = new List<Vector2Int>();
+                foreach (Vector2Int p in members)
+                {
+                    foreach (Vector2Int d in Directions)
+                    {
+                        var n = new Vector2Int(p.x + d.x, p.y + d.y);
+                        if (!IsInside(_cells, n.x, n.y) || members.Contains(n))
+                        {
+                            continue;
+                        }
+                        if (_cells[n.x, n.y] == eCell.Land)
+                        {
+                            land.Add(n);
+                        }
+                        else
+                        {
+                            other.Add(n);
+                        }
+                    }
+                }
+                List<Vector2Int> candidates = land.Count > 0 ? land : other;
+                if (candidates.Count == 0)
+                {
+                    break;
+                }
+                Vector2Int pick = candidates[_random.Next(candidates.Count)];
+                _cells[pick.x, pick.y] = eCell.Water;
+                members.Add(pick);
+            }
         }
 
         /// <summary>

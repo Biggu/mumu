@@ -180,6 +180,20 @@ namespace mumu
         }
 
         /// <summary>
+        /// 描画順を設定（斜めの列ごと。右奥の角が一番奥、左手前の角が一番手前）。
+        /// x - y が同じマスは画面上で同じ高さなので、同じ斜めの列の中は x の小さい方を手前にする（重ならないので見た目は変わらない）
+        /// </summary>
+        /// <param name="_x"></param>
+        /// <param name="_y"></param>
+        /// <param name="_maxX"></param>
+        /// <param name="_maxY"></param>
+        public void SetDiagonalOrder(int _x, int _y, int _maxX, int _maxY)
+        {
+            int diagonal = (_maxX - 1) - _x + _y;
+            SortIndex = diagonal * _maxX + (_maxX - _x);
+        }
+
+        /// <summary>
         /// 経路上の順番を設定
         /// </summary>
         /// <param name="_step"></param>
@@ -220,6 +234,35 @@ namespace mumu
         public void SetHighlight(bool _isVisible)
         {
             pathView.SetHighlight(_isVisible);
+        }
+
+        /// <summary>
+        /// 光る枠を指定の色で出す・消す（Long Pressの道の色）
+        /// </summary>
+        /// <param name="_isVisible"></param>
+        /// <param name="_color"></param>
+        public void SetHighlight(bool _isVisible, Color _color)
+        {
+            pathView.SetHighlight(_isVisible, _color);
+        }
+
+        /// <summary>
+        /// Long Pressの道を線で出す
+        /// </summary>
+        /// <param name="_color"></param>
+        /// <param name="_toPrevious"></param>
+        /// <param name="_toNext"></param>
+        public void SetPreviewLine(Color _color, Vector2Int _toPrevious, Vector2Int _toNext)
+        {
+            pathView.SetPreviewLine(_color, _toPrevious, _toNext);
+        }
+
+        /// <summary>
+        /// Long Pressの線を外す
+        /// </summary>
+        public void ClearPreviewLine()
+        {
+            pathView.ClearPreviewLine();
         }
 
         /// <summary>
@@ -596,19 +639,12 @@ namespace mumu
             Sprite sprite = sprites.GetDeco(decoIndex);
             deco.sprite = sprite;
 
-            // コマ送りのデコ（スプライトシート）は絵を順に変える
-            Sprite[] frames = sprites.GetDecoFrames(decoIndex);
-            if (frames != null && frames.Length > 1)
-            {
-                CommonUtility.GetOrAddComponent<SpriteFrameAnimation>(deco.gameObject).Play(frames, ThemeSprites.DecoFps);
-            }
-
-            // デコの根元はブロックの真ん中にそろえ、背の高いデコは上に伸びる
+            // デコの根元は上面の中心（判定と同じ高さ）に置き、背の高いデコは上に伸びる
             RectTransform rect = deco.rectTransform;
             rect.anchorMin = new Vector2(0f, 0.5f);
             rect.anchorMax = new Vector2(1f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = Vector2.zero;
+            rect.anchoredPosition = new Vector2(0f, MapLayout.JudgeTopCenterOffsetY);
             float width = ((RectTransform)transform).rect.width;
             rect.sizeDelta = new Vector2(0f, width * sprite.rect.height / sprite.rect.width);
         }

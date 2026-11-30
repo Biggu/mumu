@@ -25,15 +25,11 @@ namespace mumu
         private const float HeartSize = 28f;
         private const float HeartDuration = 1f;
 
-        /// <summary>箱庭のブロックの親</summary>
+        /// <summary>箱庭のブロックの生成（ブロックの親）</summary>
         [SerializeField]
-        private GameObject mapRoot = null;
+        private MapGenerateManager generateManager = null;
         /// <summary>箱庭の親（カメラで拡大縮小・移動する）</summary>
-        [SerializeField]
-        private RectTransform mapGroup = null;
-        /// <summary>背景（押すと箱庭を動かせる）</summary>
-        [SerializeField]
-        private Image bgImage = null;
+        private RectTransform mapGroup => (RectTransform)generateManager.transform.parent;
         /// <summary>タイトルへ戻るボタン</summary>
         [SerializeField]
         private MumuButton backButton = null;
@@ -111,7 +107,7 @@ namespace mumu
             pug.Cheer();
             CommonUtility.PlaySe(eSe.Bark1);
             Vector2 above = ((RectTransform)pug.transform).anchoredPosition + new Vector2(0f, HeartOffsetY);
-            HeartEffect.Play((RectTransform)mapRoot.transform, above, new Vector2(0f, HeartRise), HeartSize, HeartDuration, destroyCancellationToken).Forget();
+            HeartEffect.Play((RectTransform)generateManager.transform, above, new Vector2(0f, HeartRise), HeartSize, HeartDuration, destroyCancellationToken).Forget();
         }
 
         /// <summary>
@@ -201,7 +197,7 @@ namespace mumu
 
                     heartTimes[a] = heartTimes[b] = Time.unscaledTime;
                     Vector2 middle = (((RectTransform)a.transform).anchoredPosition + ((RectTransform)b.transform).anchoredPosition) * 0.5f;
-                    HeartEffect.Play((RectTransform)mapRoot.transform, middle + new Vector2(0f, HeartOffsetY), new Vector2(0f, HeartRise), HeartSize, HeartDuration, destroyCancellationToken).Forget();
+                    HeartEffect.Play((RectTransform)generateManager.transform, middle + new Vector2(0f, HeartOffsetY), new Vector2(0f, HeartRise), HeartSize, HeartDuration, destroyCancellationToken).Forget();
                 }
             }
         }
@@ -238,20 +234,20 @@ namespace mumu
         /// </summary>
         private async UniTask setupGardenAsync()
         {
-            if (mapRoot == null || mapGroup == null)
+            if (generateManager == null)
             {
                 return;
             }
 
             var map = new GardenMap();
-            if (!await map.InitAsync(mapRoot, destroyCancellationToken))
+            if (!await map.InitAsync(generateManager.gameObject, destroyCancellationToken))
             {
                 return;
             }
             gardenMap = map;
 
-            ThemeBackground.Show(bgImage, map.Sprites);
-            bgImage.raycastTarget = true;
+            generateManager.ShowBackground(map.Sprites);
+            generateManager.SetBackgroundRaycast(true);
             attachCamera(map);
             AmbientParticles.Create(mapGroup.parent, mapGroup.GetSiblingIndex() + 1, GardenMap.ThemeId);
             AmbientCritters.Create(mapGroup.parent, mapGroup.GetSiblingIndex() + 2, GardenMap.ThemeId);
@@ -277,7 +273,7 @@ namespace mumu
                 {
                     cells.RemoveAt(index);
                 }
-                GardenPug pug = GardenPug.Create(mapRoot.transform, character, sprites, map, cell, PugSize);
+                GardenPug pug = GardenPug.Create(generateManager.transform, character, sprites, map, cell, PugSize);
                 pug.SetOnTapped(onPugTapped);
                 pug.SetEquipped(id == PugCollection.EquippedId);
                 pugs.Add(pug);

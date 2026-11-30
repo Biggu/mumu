@@ -349,6 +349,15 @@ namespace mumu
         }
 
         /// <summary>
+        /// その扉が今開いているか（同じ色のカギを経路で通ったか）
+        /// </summary>
+        /// <param name="_cell"></param>
+        public bool IsGateOpenAt(Vector2Int _cell)
+        {
+            return rules.IsGateOpen(_cell);
+        }
+
+        /// <summary>
         /// 隣の扉がカギを持っていないせいで閉じているか（拒否の演出用）
         /// </summary>
         /// <param name="_cell"></param>

@@ -53,23 +53,14 @@ public static class DecoSheetGen
         }
     }
 
-    /// 4コマを横に並べたシートを書き出す
+    /// 1枚の静止画（169x281）として書き出す（シートにしない。揺れはシェーダーで出す）
     static void saveSheet(string _path, string _item)
     {
-        using (var sheet = new Bitmap(FrameW * Frames, FrameH))
-        using (Graphics g = Graphics.FromImage(sheet))
+        var canvas = new Canvas();
+        drawItem(_item, canvas, 0);
+        using (Bitmap frame = render(canvas))
         {
-            g.Clear(Color.Transparent);
-            for (int f = 0; f < Frames; f++)
-            {
-                var canvas = new Canvas();
-                drawItem(_item, canvas, f);
-                using (Bitmap frame = render(canvas))
-                {
-                    g.DrawImage(frame, f * FrameW, 0);
-                }
-            }
-            sheet.Save(_path, ImageFormat.Png);
+            frame.Save(_path, ImageFormat.Png);
         }
     }
 

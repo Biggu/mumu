@@ -4,19 +4,15 @@ using UnityEngine;
 namespace mumu
 {
     /// <summary>
-    /// ヒント（設計した経路の両端）。N 回目は Start 側・Goal 側それぞれ 5% × N の割合（途中は出さない）
-    /// 使える回数は経路の長さで決まる（30 マス未満は 1 回、長いほど増えて最大 9 回）
+    /// ヒント（設計した経路の両端）。N 回目は Start 側・Goal 側それぞれ、5% × N と 最低マス数 ÷ 2 × N の大きい方（途中は出さない）
+    /// 次に使えるのは、まだ隠れているマスが HintMinHiddenToUse より多い時
     /// </summary>
     public class HintPlan
     {
         /// <summary>1 回使うごとに、Start 側と Goal 側それぞれ増える割合</summary>
         public const float RatePerUse = 0.05f;
-        /// <summary>使える回数の上限</summary>
-        public const int MaxUses = 9;
-        /// <summary>2 回目以降を使うのに必要な経路の長さ（マス数）</summary>
-        public const int MinRouteForSecondUse = 30;
-        /// <summary>経路の長さ何マスごとに 1 回増えるか</summary>
-        public const int CellsPerUse = 15;
+        /// <summary>安全のための回数の上限（進まない設定で止まらないように）</summary>
+        private const int SafetyUseLimit = 99;
 
         private readonly Vector2Int[] designed;
         private readonly Dictionary<Vector2Int, int> indexByCell = new Dictionary<Vector2Int, int>();
@@ -56,11 +52,43 @@ namespace mumu
         /// <param name="_routeLength"></param>
         public static int GetMaxUses(int _routeLength)
         {
-            if (_routeLength < MinRouteForSecondUse)
+            if (_routeLength <= 0)
             {
-                return 1;
+                return 0;
             }
-            return Mathf.Min(MaxUses, _routeLength / CellsPerUse);
+            // 1 回目は必ず使える。その後は、隠れているマスが残っている間だけ増やす
+            int uses = 1;
+            while (uses < SafetyUseLimit && hiddenAfter(_routeLength, uses) > UserControlSetting.Current.HintMinHiddenToUse)
+            {
+                uses++;
+            }
+            return uses;
+        }
+
+        /// <summary>
+        /// N 回使った後で、Start 側・Goal 側それぞれに出すマスの数（経路の長さを超えない）
+        /// </summary>
+        /// <param name="_routeLength"></param>
+        /// <param name="_useCount"></param>
+        public static int RevealPerEnd(int _routeLength, int _useCount)
+        {
+            if (_useCount <= 0 || _routeLength <= 0)
+            {
+                return 0;
+            }
+            int byRate = Mathf.RoundToInt(_routeLength * RatePerUse * _useCount);
+            int byMinimum = Mathf.CeilToInt(UserControlSetting.Current.HintMinRevealCells * 0.5f) * _useCount;
+            return Mathf.Min(Mathf.Max(byRate, byMinimum), _routeLength);
+        }
+
+        /// <summary>
+        /// N 回使った後で、まだ隠れているマス
+        /// </summary>
+        /// <param name="_routeLength"></param>
+        /// <param name="_useCount"></param>
+        private static int hiddenAfter(int _routeLength, int _useCount)
+        {
+            return Mathf.Max(0, _routeLength - 2 * RevealPerEnd(_routeLength, _useCount));
         }
 
         /// <summary>
@@ -119,8 +147,9 @@ namespace mumu
             {
                 return Vector2Int.zero;
             }
+            // 隣が出していないマスでも、その方向へ短い線を出す（隠れている道へ向ける）
             int target = index + _offset;
-            if (target < 0 || target >= designed.Length || !hinted.Contains(target))
+            if (target < 0 || target >= designed.Length)
             {
                 return Vector2Int.zero;
             }
@@ -128,7 +157,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// Start 側・Goal 側それぞれ 5% × 使った回数（最低 1 マス）を出す
+        /// Start 側・Goal 側それぞれ RevealPerEnd のマスを出す
         /// </summary>
         /// <param name="_useCount"></param>
         private void choose(int _useCount)
@@ -139,7 +168,7 @@ namespace mumu
                 return;
             }
 
-            int edge = Mathf.Clamp(Mathf.RoundToInt(total * RatePerUse * _useCount), 1, total);
+            int edge = RevealPerEnd(total, _useCount);
             for (int i = 0; i < edge; i++)
             {
                 hinted.Add(i);

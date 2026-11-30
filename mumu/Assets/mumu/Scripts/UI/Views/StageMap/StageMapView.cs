@@ -12,6 +12,12 @@ namespace mumu
     public class StageMapView : ViewBase
     {
         private const int StagesPerPage = 10;
+        /// <summary>クリア後、パグが次のステージまで歩き終えてから、次のステージを自動で始めるまでの間（秒）</summary>
+        private const float AutoStartDelay = 0.5f;
+        /// <summary>遊び終えたボーナスステージの色（灰色）</summary>
+        private static readonly Color BonusDoneColor = new Color(0.72f, 0.72f, 0.72f, 1f);
+        /// <summary>ボーナスのお知らせを出しているか（二重に開かない）</summary>
+        private bool isBonusAlertOpen = false;
         private const float NodeSize = 96f;
         private const float NodeFontSize = 40f;
         private const float SmallStarSize = 26f;
@@ -256,7 +262,7 @@ namespace mumu
             bool isBonus = mapList != null && _index < mapList.Count && mapList[_index].IsBonus;
 
             Image node = UiFactory.CreateImage($"stage{number}", pageRoot, ResourceManager.Instance.Load<Sprite>(NodeSpritePath), new Vector2(NodeSize, NodeSize));
-            node.color = isCurrent ? CurrentColor : (isCleared ? ClearedColor : LockedColor);
+            node.color = isCurrent ? CurrentColor : (isCleared ? (isBonus ? BonusDoneColor : ClearedColor) : LockedColor);
             node.rectTransform.anchoredPosition = _position;
 
             // 今のステージは押して始められる。クリアしたステージは、もう一度遊べる（進みは変わらない）
@@ -275,6 +281,15 @@ namespace mumu
                     int replayIndex = _index;
                     button.SetOnClick(() => onClickReplay(replayIndex));
                 }
+            }
+
+            // 遊び終えたボーナスステージは灰色で、押すと「もう遊べない」のお知らせ
+            if (isCleared && isBonus)
+            {
+                node.raycastTarget = true;
+                var doneButton = node.gameObject.AddComponent<MumuButton>();
+                doneButton.targetGraphic = node;
+                doneButton.SetOnClick(() => onClickClearedBonusAsync().Forget());
             }
 
             // ボーナスステージは番号の代わりにほねの絵
@@ -434,9 +449,21 @@ namespace mumu
         /// <param name="_to"></param>
         private async UniTaskVoid walkThenUnlockAsync(int _from, int _to)
         {
+            // クリア後に歩いてきた時（前のステージから次へ）だけ、歩き終えたら次のステージを自動で始める
+            bool isAfterClear = _from >= 0 && _from < _to;
             isWalking = true;
             await walkAsync(_from, _to);
             isWalking = false;
+
+            if (!isAfterClear)
+            {
+                return;
+            }
+            if (await UniTask.Delay(System.TimeSpan.FromSeconds(AutoStartDelay), cancellationToken: destroyCancellationToken).SuppressCancellationThrow())
+            {
+                return;
+            }
+            onClickPlayButton();
         }
 
         /// <summary>
@@ -515,6 +542,21 @@ namespace mumu
         private void onClickLocked()
         {
             CommonUtility.PlaySe(eSe.LockedTap);
+        }
+
+        /// <summary>
+        /// 遊び終えたボーナスステージを押した時の「もう遊べない」のお知らせ
+        /// </summary>
+        private async UniTaskVoid onClickClearedBonusAsync()
+        {
+            if (isBonusAlertOpen)
+            {
+                return;
+            }
+            isBonusAlertOpen = true;
+            CommonUtility.PlaySe(eSe.LockedTap);
+            await PopupManager.Instance.Open(ePopup.Alert, new AlertParam(TextLocalizer.Get("BONUS_DONE_TITLE"), TextLocalizer.Get("BONUS_DONE_BODY"), false), destroyCancellationToken);
+            isBonusAlertOpen = false;
         }
 
         /// <summary>

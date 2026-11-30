@@ -12,18 +12,14 @@ namespace mumu
     /// </summary>
     public class GameView : ViewBase
     {
-        /// <summary>ブロックの親</summary>
+        /// <summary>ブロックの生成（ブロックの親）</summary>
         [SerializeField]
-        private GameObject mapRoot = null;
+        private MapGenerateManager generateManager = null;
         /// <summary>マップと背景の親（ドラッグ・ピンチで移動拡大）</summary>
-        [SerializeField]
-        private RectTransform mapGroup = null;
+        private RectTransform mapGroup => (RectTransform)generateManager.transform.parent;
         /// <summary>1つ戻すボタン</summary>
         [SerializeField]
         private MumuButton undoButton = null;
-        /// <summary>背景</summary>
-        [SerializeField]
-        private Image bgImage = null;
         /// <summary>ヘッダー（ゲージ・★・王冠・ほね・札・メニュー）</summary>
         [SerializeField]
         private GameHeaderPart header = null;
@@ -33,6 +29,12 @@ namespace mumu
         /// <summary>左上のヒントボタン</summary>
         [SerializeField]
         private MumuButton hintButton = null;
+        /// <summary>Long Press で戻ることを許可するボタン（オフが初期）</summary>
+        [SerializeField]
+        private MumuButton rewindToggleButton = null;
+        /// <summary>長押しの目標の印（マップの親に置く）</summary>
+        [SerializeField]
+        private RectTransform longTargetMarker = null;
 
         /// <summary>クリアの演出中か</summary>
         private bool isClearing = false;
@@ -43,6 +45,10 @@ namespace mumu
         private MapInputController inputController = null;
         /// <summary>ポップアップ表示中か（重ねて開かない）</summary>
         private bool isPopupOpen = false;
+        /// <summary>Long Press で戻ることを許可しているか</summary>
+        private bool isRewindAllowed = false;
+        /// <summary>進めない時の案内（巻き戻すまで消えない）</summary>
+        private Toast stuckNotice = null;
         /// <summary>直前に遊んだステージのテーマ（テーマが変わった時の音に使う）</summary>
         private static int lastThemeId = 0;
 
@@ -65,13 +71,19 @@ namespace mumu
             map = new InGameMap();
             CharacterSprites goalCharacter = CharacterSprites.Load(CharacterMaster.Get(GameSession.GetGoalCharacterId()));
             CharacterSprites playerCharacter = CharacterSprites.Load(CharacterMaster.Get(PugCollection.EquippedId));
-            if (await map.InitAsync(mapRoot, destroyCancellationToken, GameSession.CreateMap(), goalCharacter, playerCharacter))
+            if (await map.InitAsync(generateManager, destroyCancellationToken, GameSession.CreateMap(), goalCharacter, playerCharacter))
             {
                 map.SetOnPathChanged(onPathChanged);
+                // Path-change callbacks can fire during ShowHint(), so initialize the header first.
+                header.Init(map);
                 map.SetOnCleared(onCleared);
                 map.SetOnMessage(onMessage);
                 map.SetOnRewindConfirm(onRewindConfirm);
                 undoButton.SetOnClick(onClickUndo);
+                rewindToggleButton.SetOnClick(onClickRewindToggle);
+                map.SetRewindAllowed(isRewindAllowed);
+                map.SetOnStuckChanged(onStuckChanged);
+                refreshRewindToggle();
                 refreshUndo();
                 setupHintButton();
                 if (usedHints() > 0)
@@ -79,7 +91,7 @@ namespace mumu
                     map.ShowHint(usedHints());
                 }
                 refreshHint();
-                ThemeBackground.Show(bgImage, map.Sprites);
+                generateManager.ShowBackground(map.Sprites);
                 if (map.MapData.isBonus)
                 {
                     CommonUtility.PlaySe(eSe.BonusEnter);
@@ -98,9 +110,7 @@ namespace mumu
                 int ambientIndex = mapGroup.GetSiblingIndex() + 1;
                 AmbientParticles.Create(transform, ambientIndex, map.MapData.themeId);
                 AmbientCritters.Create(transform, ambientIndex + 1, map.MapData.themeId);
-                header.Init(map);
             }
-            bgImage.transform.SetAsFirstSibling();
 
             header.Setup(onClickMenuButton);
             header.SetStageLabel();
@@ -172,13 +182,13 @@ namespace mumu
         private void setupViewController()
         {
             // 背景がドラッグを受けて親の mapGroup に伝わる
-            bgImage.raycastTarget = true;
+            generateManager.SetBackgroundRaycast(true);
 
             // 操作のコンポーネントは Game プレハブに入っている
             viewController = mapGroup.GetComponent<MapViewController>();
             inputController = mapGroup.GetComponent<MapInputController>();
             viewController.Setup((RectTransform)transform, map);
-            inputController.Setup(viewController, map, touchPad);
+            inputController.Setup(viewController, map, touchPad, longTargetMarker);
         }
 
         /// <summary>
@@ -298,6 +308,47 @@ namespace mumu
         }
 
         /// <summary>
+        /// 巻き戻しの許可を切り替える押下時の処理
+        /// </summary>
+        private void onClickRewindToggle()
+        {
+            if (isPopupOpen || map == null)
+            {
+                return;
+            }
+            isRewindAllowed = !isRewindAllowed;
+            map.SetRewindAllowed(isRewindAllowed);
+            refreshRewindToggle();
+        }
+
+        /// <summary>
+        /// 進めない状態が変わった時の処理（進めない時は案内を出し、巻き戻すまで消さない）
+        /// </summary>
+        /// <param name="_isStuck"></param>
+        private void onStuckChanged(bool _isStuck)
+        {
+            // 出し直す時は、前の案内を消してから出す
+            if (stuckNotice != null)
+            {
+                stuckNotice.Hide();
+                stuckNotice = null;
+            }
+            if (_isStuck)
+            {
+                stuckNotice = Toast.CreatePersistent(transform, MumuText.TOAST_STUCK());
+            }
+        }
+
+        /// <summary>
+        /// 巻き戻しボタンの表示を、許可の状態に合わせる
+        /// </summary>
+        private void refreshRewindToggle()
+        {
+            // TODO: 表示の文字はローカライズに移す
+            rewindToggleButton.SetText(isRewindAllowed ? "巻き戻し：ON" : "巻き戻し：OFF");
+        }
+
+        /// <summary>
         /// クリア時の処理
         /// </summary>
         private void onCleared()
@@ -362,7 +413,7 @@ namespace mumu
             {
                 return;
             }
-            if (await ClearSummary.ShowAsync(transform, map.Path.CollectedBoneCount, map.Path.StarCount, !map.HasRewound, destroyCancellationToken))
+            if (await ClearSummary.ShowAsync(transform, map.Path.CollectedBoneCount, map.Path.StarCount, !map.HasRewound, () => isClearSkipRequested, destroyCancellationToken))
             {
                 return;
             }
@@ -386,7 +437,7 @@ namespace mumu
             {
                 SaveDataManager.Data.bones += CommonDefine.MissionBonusBones;
                 SaveDataManager.Save();
-                await BoneBonusOverlay.ShowAsync(transform, MumuText.WANDERFUL_BONUS(CommonDefine.MissionBonusBones), MumuText.WANDERFUL_DETAIL(), destroyCancellationToken);
+                await BoneBonusOverlay.ShowAsync(transform, MumuText.WANDERFUL_BONUS(CommonDefine.MissionBonusBones), MumuText.WANDERFUL_DETAIL(), () => isClearSkipRequested, destroyCancellationToken);
             }
 
             if (await playRewardAsync())

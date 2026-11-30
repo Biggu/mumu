@@ -14,7 +14,7 @@ namespace mumu
         private const float PawSize = 14f;
         /// <summary>足あとを左右にずらす量（交互に並べる）</summary>
         private const float PawSideOffset = 4f;
-        private const float HighlightPulseSpeed = 5f;
+        private const float HighlightPulseSpeed = 1.5f;
         private const float HighlightMinAlpha = 0.45f;
 
         private static Sprite pawSprite = null;
@@ -25,8 +25,7 @@ namespace mumu
         private readonly Image highlight;
         /// <summary>枠の普通の色（赤い予告を消した時に戻す）</summary>
         private readonly Color highlightBaseColor;
-        /// <summary>多く戻る時に消える道を赤く出す色</summary>
-        private static readonly Color RewindPreviewColor = new Color(1f, 0.2f, 0.2f, 1f);
+
         /// <summary>ヒントの線がふわっと出る時間（秒）</summary>
         private const float HintFadeDuration = 0.4f;
         /// <summary>ヒントの線を出しているか（出た時だけフェードする）</summary>
@@ -37,10 +36,11 @@ namespace mumu
         /// <summary>経路上の足あと</summary>
         private RectTransform paw = null;
         private CancellationTokenSource highlightCts = null;
+        /// <summary>Long Press の道を線で出している時は true（SetLine で普通の線に戻る）</summary>
+        private bool isPreviewLine = false;
 
-        /// <summary>ヒントの線の色（通ると普通の色に戻る）</summary>
-        // TODO: ヒントの色は決まったら差し替える
-        private static readonly Color HintLineColor = new Color(0.55f, 0.85f, 1f);
+        /// <summary>ヒントの線の色（通ると普通の色に戻る。設定は UserControlSetting.HintLineColor）</summary>
+        private static Color HintLineColor => UserControlSetting.Current.HintLineColor;
         /// <summary>線の普通の色（Prefab の色）</summary>
         private readonly Color normalLineColor = Color.white;
         private readonly Image[] lineImages = null;
@@ -62,9 +62,14 @@ namespace mumu
             highlightBaseColor = _highlight.color;
             destroyToken = _destroyToken;
             lineImages = new[] { _linePrevious.GetComponent<Image>(), _lineNext.GetComponent<Image>() };
-            if (lineImages[0] != null)
+            // 経路の線は設定の色（PathColor）
+            normalLineColor = UserControlSetting.Current.PathColor;
+            foreach (Image image in lineImages)
             {
-                normalLineColor = lineImages[0].color;
+                if (image != null)
+                {
+                    image.color = normalLineColor;
+                }
             }
         }
 
@@ -78,6 +83,11 @@ namespace mumu
         /// <param name="_pathStep">経路上の順番（足あとを左右に交互にする）</param>
         public void SetLine(bool _isOnPath, Vector2Int _toPrevious, Vector2Int _toNext, bool _hasPaw, int _pathStep)
         {
+            // Long Pressの線を出している間は、経路の更新で上書きしない（ClearPreviewLine で戻す）
+            if (isPreviewLine)
+            {
+                return;
+            }
             lineRoot.SetActive(_isOnPath);
             if (!_isOnPath)
             {
@@ -98,6 +108,11 @@ namespace mumu
         /// <param name="_toNext"></param>
         public void SetHint(bool _isHint, Vector2Int _toPrevious, Vector2Int _toNext)
         {
+            // 道の線を出している間は、ヒントで上書きしない
+            if (isPreviewLine)
+            {
+                return;
+            }
             if (!_isHint)
             {
                 isHintShown = false;
@@ -179,21 +194,52 @@ namespace mumu
         public void SetRewindPreview(bool _isVisible)
         {
             TokenUtility.Cancel(ref highlightCts);
-            highlight.color = _isVisible ? RewindPreviewColor : highlightBaseColor;
+            Color color = _isVisible ? UserControlSetting.Current.RewindColor : highlightBaseColor;
+            highlight.color = color;
             highlight.gameObject.SetActive(_isVisible);
+        }
+
+        /// <summary>
+        /// Long Pressの線を外す（この後の SetLine と SetHint で普通の表示に戻す）
+        /// </summary>
+        public void ClearPreviewLine()
+        {
+            isPreviewLine = false;
+        }
+
+        /// <summary>
+        /// Long Pressの道を線で出す（色と向きは呼ぶ側が決める。ClearPreviewLine で戻す）
+        /// </summary>
+        /// <param name="_color"></param>
+        /// <param name="_toPrevious"></param>
+        /// <param name="_toNext"></param>
+        public void SetPreviewLine(Color _color, Vector2Int _toPrevious, Vector2Int _toNext)
+        {
+            isPreviewLine = true;
+            lineRoot.SetActive(true);
+            setLineColor(_color);
+            setLineSegment(linePrevious, _toPrevious);
+            setLineSegment(lineNext, _toNext);
         }
 
         /// <summary>
         /// 次に進めるブロックの光る枠
         /// </summary>
         /// <param name="_isVisible"></param>
-        public void SetHighlight(bool _isVisible)
+        /// <param name="_color">色（null なら枠の普通の色）</param>
+        public void SetHighlight(bool _isVisible, Color? _color = null)
         {
             if (!_isVisible)
             {
                 TokenUtility.Cancel(ref highlightCts);
                 highlight.gameObject.SetActive(false);
                 return;
+            }
+
+            if (_color.HasValue)
+            {
+                Color c = _color.Value;
+                highlight.color = c;
             }
 
             if (highlightCts == null)
@@ -231,7 +277,10 @@ namespace mumu
 
             if (paw == null)
             {
-                paw = UiFactory.CreateImage("paw", lineRoot.transform, SpriteUtility.LoadCached(ref pawSprite, PawSpritePath), PawSize).rectTransform;
+                Image pawImage = UiFactory.CreateImage("paw", lineRoot.transform, SpriteUtility.LoadCached(ref pawSprite, PawSpritePath), PawSize);
+                // 足あとは経路の色（PathColor）
+                pawImage.color = UserControlSetting.Current.PathColor;
+                paw = pawImage.rectTransform;
             }
 
             // 次のマスへ向ける（先端は前のマスから来た向き）
@@ -270,9 +319,8 @@ namespace mumu
             while (!await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
             {
                 // 全ブロックで位相をそろえる
-                float wave = Mathf.Sin(Time.unscaledTime * HighlightPulseSpeed) * 0.5f + 0.5f;
                 Color color = highlight.color;
-                color.a = Mathf.Lerp(HighlightMinAlpha, 1f, wave);
+                color.a = TweenAlpha.PingPong(Time.unscaledTime, HighlightPulseSpeed, HighlightMinAlpha);
                 highlight.color = color;
             }
         }

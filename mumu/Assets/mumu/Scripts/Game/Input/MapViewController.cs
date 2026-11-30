@@ -10,22 +10,24 @@ namespace mumu
     public class MapViewController : MonoBehaviour
     {
         /// <summary>初期表示でマップが画面に占める割合（横）</summary>
-        private static float FitRateX => MapInputSettings.Current.FitRateX;
+        private static float FitRateX => UserControlSetting.Current.FitRateX;
         /// <summary>初期表示でマップが画面に占める割合（縦）</summary>
-        private static float FitRateY => MapInputSettings.Current.FitRateY;
+        private static float FitRateY => UserControlSetting.Current.FitRateY;
         /// <summary>初期倍率に対する最小倍率</summary>
-        private static float MinZoomRate => MapInputSettings.Current.MinZoomRate;
+        private static float MinZoomRate => UserControlSetting.Current.MinZoomRate;
         /// <summary>初期倍率に対する最大倍率</summary>
-        private static float MaxZoomRate => MapInputSettings.Current.MaxZoomRate;
+        private static float MaxZoomRate => UserControlSetting.Current.MaxZoomRate;
         /// <summary>拡大の上限（絶対値）。地図が大きくても、5×5 と同じくらい近くまで寄れるようにする</summary>
-        private static float MaxScaleAbsolute => MapInputSettings.Current.MaxScaleAbsolute;
+        private static float MaxScaleAbsolute => UserControlSetting.Current.MaxScaleAbsolute;
         /// <summary>マップが画面より小さい時、中心を画面端の何割まで動かせるか</summary>
-        private static float PanLimitRate => MapInputSettings.Current.PanLimitRate;
+        private static float PanLimitRate => UserControlSetting.Current.PanLimitRate;
         /// <summary>ダブルタップ時の移動時間（秒）</summary>
-        private static float FocusDuration => MapInputSettings.Current.FocusDuration;
+        private static float FocusDuration => UserControlSetting.Current.FocusDuration;
 
         /// <summary>移動・拡大する対象（自身）</summary>
         private RectTransform content = null;
+        /// <summary>クリア演出でカメラを寄せた後は、ほかの自動移動を止める（移動が重なってガクガクするのを防ぐ）</summary>
+        private bool isCameraLocked = false;
         private RectTransform viewport = null;
         private IMapCameraTarget map = null;
         private Rect bounds;
@@ -67,6 +69,25 @@ namespace mumu
             return movingTowardLeft || movingTowardRight || movingTowardBottom || movingTowardTop;
         }
 
+        /// <summary>
+        /// 画面上の点が、マップの表示範囲の端の帯の中か（_depth は端に近いほど 1 に近い）
+        /// </summary>
+        /// <param name="_screenPosition"></param>
+        /// <param name="_camera"></param>
+        /// <param name="_edgeMarginRate"></param>
+        /// <param name="_depth"></param>
+        public bool IsScreenPointNearEdge(Vector2 _screenPosition, Camera _camera, float _edgeMarginRate, out float _depth)
+        {
+            Rect rect = viewport.rect;
+            float marginRate = Mathf.Clamp(_edgeMarginRate, 0.01f, 0.49f);
+            Vector2 local = toViewport(_screenPosition, _camera);
+            float distanceX = Mathf.Min(local.x - rect.xMin, rect.xMax - local.x) / (rect.width * marginRate);
+            float distanceY = Mathf.Min(local.y - rect.yMin, rect.yMax - local.y) / (rect.height * marginRate);
+            float edgeRatio = Mathf.Min(distanceX, distanceY);
+            _depth = Mathf.Clamp01(1f - edgeRatio);
+            return edgeRatio <= 1f;
+        }
+
 /// <summary>
         /// 指定したスクリーン位置を、移動・拡大中のコンテンツのローカル座標へ変換
         /// </summary>
@@ -99,7 +120,7 @@ namespace mumu
             // No explicit start scale: use the configurable multiplier of FitScale.
             float start = _startScale > 0f
                 ? _startScale
-                : Mathf.Clamp(fitScale * MapInputSettings.Current.DefaultZoomRate, minScale, maxScale);
+                : Mathf.Clamp(fitScale * UserControlSetting.Current.DefaultZoomRate, minScale, maxScale);
             setScale(start);
             content.anchoredPosition = clamp(-map.GetFocusPosition() * start, start);
         }
@@ -114,6 +135,7 @@ namespace mumu
         public UniTask ZoomToAsync(Vector2 _position, float _visibleWidth, float _duration, CancellationToken _token)
         {
             CancelFocus();
+            isCameraLocked = true;
             float scale = viewport.rect.width / Mathf.Max(1f, _visibleWidth);
             return focusAsync(clamp(-_position * scale, scale), scale, _duration, _token);
         }
@@ -173,6 +195,10 @@ namespace mumu
         /// <param name="_scale"></param>
         public void FocusHead(float _scale)
         {
+            if (isCameraLocked)
+            {
+                return;
+            }
             Vector2 target = clamp(-map.GetFocusPosition() * _scale, _scale);
             focusAsync(target, _scale, FocusDuration, TokenUtility.Restart(ref focusCts, destroyCancellationToken)).Forget();
         }
@@ -184,6 +210,10 @@ namespace mumu
         /// <param name="_camera"></param>
         public void FocusScreenPoint(Vector2 _screenPosition, Camera _camera)
         {
+            if (isCameraLocked)
+            {
+                return;
+            }
             float scale = content.localScale.x;
 
             // 指の下にあるマップ上の点を求めて、それが中心に来る位置へ動かす
@@ -201,6 +231,10 @@ namespace mumu
         /// <param name="_camera"></param>
         public void MoveHeadTo(Vector2 _screenPosition, Camera _camera)
         {
+            if (isCameraLocked)
+            {
+                return;
+            }
             CancelFocus();
             float scale = content.localScale.x;
             Vector2 pivot = toViewport(_screenPosition, _camera);

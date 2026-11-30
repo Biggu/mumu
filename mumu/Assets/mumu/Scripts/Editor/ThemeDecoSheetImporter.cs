@@ -13,13 +13,10 @@ namespace mumu
         private const string ThemesFolder = "Assets/mumu/Resources/Sprites/Themes";
         private const int ThemeCount = 33;
         private const int FrameCount = 4;
-        private const int DecoFrameWidth = 169;
-        private const int DecoFrameHeight = 281;
         private const int BackgroundFrameSize = 256;
-        /// <summary>デコの番号（2〜9）。2〜5 は高いデコのコマ送り、6〜9 は普通・小さいデコの静止画</summary>
+        /// <summary>デコの番号（2〜9）。どれも1枚の静止画（169x281、底辺で合わせる）。揺れはシェーダーで出す</summary>
         private const int DecoFirstSlot = 2;
         private const int DecoLastSlot = 9;
-        private const int DecoFirstStaticSlot = 6;
         private const string BackgroundSuffix = "_bg";
 
         /// <summary>
@@ -51,14 +48,7 @@ namespace mumu
                     {
                         continue;
                     }
-                    if (slot < DecoFirstStaticSlot)
-                    {
-                        setup(path, name, DecoFrameWidth, DecoFrameHeight, SpriteAlignment.BottomCenter, new Vector2(0.5f, 0f));
-                    }
-                    else
-                    {
-                        setupSingle(path, name);
-                    }
+                    setupSingle(path, name);
                 }
                 string bgName = id + BackgroundSuffix;
                 if (File.Exists(folder + bgName + ".png"))
@@ -80,14 +70,20 @@ namespace mumu
             {
                 return;
             }
+            TextureImporterPlatformSettings platform = importer.GetDefaultPlatformTextureSettings();
             if (importer.textureType == TextureImporterType.Sprite && importer.spriteImportMode == SpriteImportMode.Single
-                && importer.filterMode == FilterMode.Point && !importer.mipmapEnabled)
+                && importer.filterMode == FilterMode.Point && !importer.mipmapEnabled && importer.spritesheet.Length == 0
+                && platform.format == TextureImporterFormat.Automatic)
             {
                 return;
             }
 
+            // 形式を自動（RGBA）にする。1 チャンネル（Alpha8）のままだとアトラスに入れられない
+            platform.format = TextureImporterFormat.Automatic;
+            importer.SetPlatformTextureSettings(platform);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritesheet = new SpriteMetaData[0];
             importer.spritePivot = new Vector2(0.5f, 0f);
             importer.alphaIsTransparency = true;
             importer.filterMode = FilterMode.Point;

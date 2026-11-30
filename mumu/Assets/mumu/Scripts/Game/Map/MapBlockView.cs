@@ -10,15 +10,28 @@ namespace mumu
     {
         /// <summary>経路の先端からこのマス数以内に来たら Goal の子が泣きやむ</summary>
         private const int GoalNoticeDistance = 3;
-        /// <summary>マップの外の枠のプレハブ（Resources から）</summary>
-        private const string RingPath = "Prefabs/InGame/ring_block";
-
         private readonly MapLayout layout;
         private readonly GimmickSync gimmickSync = new GimmickSync();
         private Block[,] blocks = null;
         /// <summary>マップの外の枠（軽いブロック。作り直さず、足りない分だけ増やして使い回す）</summary>
         private readonly List<RingBlock> ring = new List<RingBlock>();
-        private Transform ringParent = null;
+        /// <summary>枠のマス（マップの外。長押し・タップで一番近いブロックを探す時に使う）</summary>
+        private readonly List<Vector2Int> ringCells = new List<Vector2Int>();
+        /// <summary>枠の高いデコ（使い回す）。デコの番号 0〜3</summary>
+        private readonly List<RingDeco> tallDecos = new List<RingDeco>();
+        /// <summary>枠の小さい・普通のデコ（使い回す）。デコの番号 4〜7</summary>
+        private readonly List<RingDeco> smallDecos = new List<RingDeco>();
+        /// <summary>デコの番号がこの数より小さければ高いデコ</summary>
+        private const int TallDecoCount = 4;
+        /// <summary>ブロックと枠の生成（表示順の親もここで作る）</summary>
+        private MapGenerateManager generator = null;
+        /// <summary>
+        /// 斜めの列（x - y が同じマス）ごとの表示順の親。2 × (斜めの列の数) 個（斜めの列 g のブロックは 2g、デコは 2g+1）。
+        /// 5x5 なら斜めの列は 9 本 → マップ分 18 個（枠の分 +4 個）
+        /// </summary>
+        private List<Transform> orders = new List<Transform>();
+        /// <summary>枠（マップの奥側・右側）が使う、マップの一番奥の斜めの列よりさらに奥の列の数（枠は 2 層なので 2）</summary>
+        private const int RingDiagonalPad = 2;
 
         /// <summary>枠の1マス（配置と並び順）</summary>
         private struct RingCell
@@ -38,6 +51,9 @@ namespace mumu
             layout = _layout;
         }
 
+        /// <summary>枠のマス（マップの外）</summary>
+        public IReadOnlyList<Vector2Int> RingCells => ringCells;
+
         /// <summary>
         /// マスのブロック
         /// </summary>
@@ -51,15 +67,17 @@ namespace mumu
         /// ブロックを生成して並べる（奥から手前の順）
         /// </summary>
         /// <param name="_prefab"></param>
-        /// <param name="_parent"></param>
+        /// <param name="_generator"></param>
         /// <param name="_mapData"></param>
-        public void Create(Block _prefab, Transform _parent, MapData _mapData)
+        public void Create(Block _prefab, MapGenerateManager _generator, MapData _mapData)
         {
             int xCount = _mapData.width;
             int yCount = _mapData.height;
 
             blocks = new Block[xCount, yCount];
-            ringParent = _parent;
+            generator = _generator;
+            // 斜めの列は (幅 + 高さ - 1) 本。枠の分の奥の列を足す
+            orders = generator.CreateOrders(2 * (xCount + yCount - 1 + RingDiagonalPad));
             var created = new List<Block>(xCount * yCount);
             var size = new Vector2(MapLayout.BlockSize, MapLayout.BlockSize);
             var center = new Vector2(0.5f, 0.5f);
@@ -67,7 +85,7 @@ namespace mumu
             {
                 for (int y = 0; y < yCount; y++)
                 {
-                    Block newBlock = Object.Instantiate(_prefab, _parent);
+                    Block newBlock = generator.CreateBlock(_prefab, orders[getBlockOrderIndex(x, y, xCount)]);
                     RectTransform rect = (RectTransform)newBlock.transform;
 
                     rect.anchorMin = center;
@@ -78,18 +96,43 @@ namespace mumu
                     rect.sizeDelta = size;
                     rect.anchoredPosition = layout.BlockPosition(x, y);
 
-                    newBlock.SetOrder(x, (yCount - 1) - y, xCount, yCount);
+                    newBlock.SetDiagonalOrder(x, y, xCount, yCount);
                     blocks[x, y] = newBlock;
                     created.Add(newBlock);
                 }
             }
 
             created.Sort((_a, _b) => _a.SortIndex.CompareTo(_b.SortIndex));
-            for (int i = 0; i < created.Count; i++)
+            foreach (Block block in created)
             {
-                created[i].transform.SetSiblingIndex(i);
+                block.transform.SetAsLastSibling();
             }
         }
+
+        /// <summary>
+        /// 斜めの列の番号（右奥の角 = 0、左手前の角に向かって増える）。
+        /// x - y が同じマスは画面上で同じ高さにあるので同じ番号になる。枠のマス（マップの外）は 0 より小さくなる
+        /// </summary>
+        /// <param name="_x"></param>
+        /// <param name="_y"></param>
+        /// <param name="_width"></param>
+        private static int getDiagonal(int _x, int _y, int _width)
+        {
+            return (_width - 1) - _x + _y;
+        }
+
+        /// <summary>
+        /// マス (x, y) のブロックの表示順の親の番号（デコはその次の番号）。
+        /// 枠の分の奥の列 (RingDiagonalPad) だけずらしてあるので、マップの右奥の角のブロックは 2 * RingDiagonalPad 番
+        /// </summary>
+        /// <param name="_x"></param>
+        /// <param name="_y"></param>
+        /// <param name="_width"></param>
+        private static int getBlockOrderIndex(int _x, int _y, int _width)
+        {
+            return 2 * (getDiagonal(_x, _y, _width) + RingDiagonalPad);
+        }
+
 
         /// <summary>
         /// マップデータ（地形・ギミック・テーマ・チェックポイント）をブロックに反映
@@ -127,7 +170,7 @@ namespace mumu
         /// <param name="_sprites"></param>
         private void buildRing(MapData _mapData, ThemeSprites _sprites)
         {
-            if (_sprites == null || ringParent == null)
+            if (_sprites == null || generator == null)
             {
                 return;
             }
@@ -163,8 +206,14 @@ namespace mumu
             addRingCells(cells, layer2, true, _mapData);
             cells.Sort((_a, _b) => _a.Key.CompareTo(_b.Key));
 
-            var size = new Vector2(MapLayout.BlockSize, MapLayout.BlockSize);
-            var center = new Vector2(0.5f, 0.5f);
+            ringCells.Clear();
+            foreach (RingCell cell in cells)
+            {
+                ringCells.Add(new Vector2Int(cell.X, cell.Y));
+            }
+
+            int tallUsed = 0;
+            int smallUsed = 0;
             for (int i = 0; i < cells.Count; i++)
             {
                 if (i >= ring.Count)
@@ -176,25 +225,37 @@ namespace mumu
                 }
 
                 RingCell cell = cells[i];
+                // 枠のマスもマップと同じ斜めの列の親に入れる（土台もデコも）。範囲外にならないように収める
+                int orderIndex = Mathf.Clamp(getBlockOrderIndex(cell.X, cell.Y, w), 0, orders.Count - 2);
                 RingBlock b = ring[i];
-                RectTransform rect = (RectTransform)b.transform;
-                rect.anchorMin = center;
-                rect.anchorMax = center;
-                rect.pivot = center;
-                rect.localScale = Vector3.one;
-                rect.localRotation = Quaternion.identity;
-                rect.sizeDelta = size;
-                rect.anchoredPosition = layout.BlockPosition(cell.X, cell.Y);
-                rect.SetSiblingIndex(i);
+                b.transform.SetParent(orders[orderIndex], false);
+                setupRingRect((RectTransform)b.transform, cell);
+                b.transform.SetAsLastSibling();
+                b.Show(_sprites.Obstruct);
 
-                Sprite deco = cell.Pick >= 0 ? _sprites.GetDeco(cell.Pick) : null;
-                Sprite[] frames = cell.Pick >= 0 ? _sprites.GetDecoFrames(cell.Pick) : null;
-                b.Show(_sprites.Obstruct, deco, frames, MapLayout.BlockSize);
+                if (cell.Pick < 0)
+                {
+                    continue;
+                }
+                bool isTall = cell.Pick < TallDecoCount;
+                RingDeco d = getRingDeco(isTall, isTall ? tallUsed++ : smallUsed++);
+                d.transform.SetParent(orders[orderIndex + 1], false);
+                setupRingRect((RectTransform)d.transform, cell);
+                d.transform.SetAsLastSibling();
+                d.Show(_sprites.GetDeco(cell.Pick), _mapData.themeId, cell.Pick);
             }
 
             for (int i = cells.Count; i < ring.Count; i++)
             {
                 ring[i].Hide();
+            }
+            for (int i = tallUsed; i < tallDecos.Count; i++)
+            {
+                tallDecos[i].Hide();
+            }
+            for (int i = smallUsed; i < smallDecos.Count; i++)
+            {
+                smallDecos[i].Hide();
             }
         }
 
@@ -280,20 +341,45 @@ namespace mumu
         /// </summary>
         private bool addRingBlock()
         {
-            GameObject prefab = ResourceManager.Instance.Load<GameObject>(RingPath);
-            if (prefab == null)
-            {
-                Debug.LogWarning($"[MapBlockView] 枠のプレハブがありません: {RingPath}");
-                return false;
-            }
-            GameObject go = Object.Instantiate(prefab, ringParent, false);
-            RingBlock b = go.GetComponent<RingBlock>();
+            RingBlock b = generator.CreateRingBlock();
             if (b == null)
             {
                 return false;
             }
             ring.Add(b);
             return true;
+        }
+
+        /// <summary>
+        /// 高い・小さいデコを、使い回す所から取る（足りなければ作る）
+        /// </summary>
+        /// <param name="_isTall"></param>
+        /// <param name="_index"></param>
+        private RingDeco getRingDeco(bool _isTall, int _index)
+        {
+            List<RingDeco> pool = _isTall ? tallDecos : smallDecos;
+            if (_index >= pool.Count)
+            {
+                pool.Add(generator.CreateRingDeco(_isTall));
+            }
+            return pool[_index];
+        }
+
+        /// <summary>
+        /// 枠の部品をマスの位置に合わせる（土台とデコは同じ位置）
+        /// </summary>
+        /// <param name="_rect"></param>
+        /// <param name="_cell"></param>
+        private void setupRingRect(RectTransform _rect, RingCell _cell)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            _rect.anchorMin = center;
+            _rect.anchorMax = center;
+            _rect.pivot = center;
+            _rect.localScale = Vector3.one;
+            _rect.localRotation = Quaternion.identity;
+            _rect.sizeDelta = new Vector2(MapLayout.BlockSize, MapLayout.BlockSize);
+            _rect.anchoredPosition = layout.BlockPosition(_cell.X, _cell.Y);
         }
 
         /// <summary>
@@ -333,6 +419,18 @@ namespace mumu
         }
 
         /// <summary>
+        /// 1マスだけ経路の表示に戻す（Long Press の線を消す時）
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_path"></param>
+        /// <param name="_mapData"></param>
+        /// <param name="_hint"></param>
+        public void ApplyCell(Vector2Int _cell, PuzzlePath _path, MapData _mapData, HintPlan _hint)
+        {
+            applyCell(_cell, _path, _mapData, _hint);
+        }
+
+        /// <summary>
         /// 経路を全ブロックに反映（1ブロック1回ずつ。経路に残るブロックのアニメーションを再生し直さない）
         /// </summary>
         /// <param name="_path"></param>
@@ -364,7 +462,6 @@ namespace mumu
             Block block = Get(_cell);
 
             block.SetPathStep(step);
-            block.SetHighlight(_path.CanAdvanceTo(_cell));
             block.SetGoalUnlocked(_path.CanEnterGoal);
             block.SetGoalNoticed(!isCleared && Mathf.Abs(_cell.x - _path.Head.x) + Mathf.Abs(_cell.y - _path.Head.y) <= GoalNoticeDistance);
 

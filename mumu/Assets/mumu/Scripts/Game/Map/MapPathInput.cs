@@ -9,10 +9,10 @@ namespace mumu
     public class MapPathInput
     {
         /// <summary>経路の先端からこのマス数以内の経路外ブロックは、押すと経路を伸ばすドラッグを始める（2 = 5x5）</summary>
-        private static int NoDragRange => MapInputSettings.Current.NoDragRange;
+        private static int NoDragRange => UserControlSetting.Current.NoDragRange;
 
         /// <summary>ドラッグで1マス進むのに必要な移動量（ローカル座標。1マスの半分）</summary>
-        private static float DragStepDistance => MapLayout.CellDistance * MapInputSettings.Current.DragStepRate;
+        private static float DragStepDistance => MapLayout.CellDistance * UserControlSetting.Current.DragStepRate;
 
         /// <summary>ドラッグの4方向（マップ座標と、ローカル座標上の1マス分のベクトル）</summary>
         private static readonly (Vector2Int Direction, Vector2 Local)[] Directions =
@@ -69,7 +69,7 @@ namespace mumu
             }
 
             refusal.Reset();
-            if (path.CanAdvanceTo(cell) || (path.CanBeginAt(cell) && cell != path.Head))
+            if (path.CanAdvanceTo(cell))
             {
                 move(cell);
                 return ePressTarget.PathHead;
