@@ -288,7 +288,7 @@ namespace mumu
         {
             // 操作のコンポーネントは Garden プレハブに入っている（無ければビルダーで作り直す）
             viewController = mapGroup.GetComponent<MapViewController>();
-            input = mapGroup.parent.GetComponent<GardenInputController>();
+            input = mapGroup.GetComponent<GardenInputController>();
             if (viewController != null && input != null)
             {
                 viewController.Setup((RectTransform)transform, _map, GardenStartScale);

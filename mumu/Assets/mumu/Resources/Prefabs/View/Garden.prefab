@@ -1252,6 +1252,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4988128645468814528}
   - component: {fileID: 530163125371311775}
+  - component: {fileID: 6731598142267481032}
   m_Layer: 5
   m_Name: stage
   m_TagString: Untagged
@@ -1291,6 +1292,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 994ad44cfafff124194c77e5b7b634b9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::mumu.GardenInputController
+--- !u!114 &6731598142267481032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9192456870923287633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 908dab24f6a5ad140be2d8881b5c1d4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &7201944026635886075
 PrefabInstance:
   m_ObjectHideFlags: 0
