@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!687078895 &4343727234628468602
+SpriteAtlas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: theme_000026_deco
+  m_EditorData:
+    serializedVersion: 2
+    textureSettings:
+      serializedVersion: 2
+      anisoLevel: 0
+      compressionQuality: 0
+      maxTextureSize: 0
+      textureCompression: 0
+      filterMode: 0
+      generateMipMaps: 0
+      readable: 0
+      crunchedCompression: 0
+      sRGB: 1
+    platformSettings: []
+    packingSettings:
+      serializedVersion: 2
+      padding: 8
+      blockOffset: 1
+      allowAlphaSplitting: 0
+      enableRotation: 0
+      enableTightPacking: 0
+      enableAlphaDilation: 0
+    secondaryTextureSettings: {}
+    variantMultiplier: 1
+    packables:
+    - {fileID: 21300000, guid: 9616d70cebb443d6ad2ae2ad053a92df, type: 3}
+    - {fileID: 21300000, guid: d2f924a66c424f7fb0f07818e2dbfe4c, type: 3}
+    - {fileID: 21300000, guid: ae8f6d72d70b43aeac2891f4902e3b9c, type: 3}
+    - {fileID: 21300000, guid: 0a5bf31f49614b249667ff8d3bb79434, type: 3}
+    - {fileID: 21300000, guid: 139d050f088298941a90d09b7fb0ab08, type: 3}
+    - {fileID: 21300000, guid: a8745054815b28444835a18dbd6bff12, type: 3}
+    - {fileID: 21300000, guid: 2766f29f816363241a1240a37ddb255f, type: 3}
+    - {fileID: 21300000, guid: 13b98230f79e7b647a24de686efffa8e, type: 3}
+    bindAsDefault: 1
+    isAtlasV2: 0
+    cachedData: {fileID: 0}
+    packedSpriteRenderDataKeys: []
+  m_MasterAtlas: {fileID: 0}
+  m_PackedSprites: []
+  m_PackedSpriteNamesToIndex: []
+  m_RenderDataMap: {}
+  m_Tag: theme_000026_deco
+  m_IsVariant: 0

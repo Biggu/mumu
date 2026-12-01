@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa5f7268782bcbe47928a83262f0b1d7, type: 3}
   m_Name: UserControlSetting
   m_EditorClassIdentifier: 
-  DragDelayPerBlock: 0.3
+  DragDelayPerBlock: 0.15
   DragRewindDelayPerBlock: 0.35
   NoDragRange: 2
   DragStepRate: 0.5
@@ -32,25 +32,21 @@ MonoBehaviour:
   AutoFocusCooldown: 0.75
   ScrollZoomStep: 1.1
   MaxScrollDelta: 3
-  TapMoveThreshold: 10
-  TapMaxDuration: 0.3
+  DoubleTapMoveThreshold: 20
+  DoubleTapMaxDuration: 0.3
   DoubleTapInterval: 0.35
   DoubleTapDistance: 80
-  LongPressTime: 0.1
-  LongPressCancelRange: 2
-  TapSearchRange: 1
-  TapRewindConfirmCount: 3
+  LongPressCancelRange: 6
+  LongPressCommitDelay: 0.2
   LongPressPanThreshold: 100
   LongPressPanStep: 120
   RewindConfirmCount: 10
   LongRewindNoConfirmCount: 3
-  LongPressRingColor: {r: 1, g: 0.82, b: 0.25, a: 0.9}
   TargetMarkerColor: {r: 0.35, g: 0.85, b: 0.35, a: 1}
   RewindTargetMarkerColor: {r: 0.95, g: 0.35, b: 0.35, a: 1}
   PathColor: {r: 0.43, g: 0.78, b: 0.43, a: 1}
   BlockedColor: {r: 0.96, g: 0.82, b: 0.24, a: 1}
   RewindColor: {r: 0.94, g: 0.35, b: 0.35, a: 1}
-  TapHighlightFadeTime: 0.5
   HintLineColor: {r: 0.55, g: 0.85, b: 1, a: 1}
   InteractableColor: {r: 0.35, g: 0.85, b: 0.35, a: 1}
   NextStepColor: {r: 0.96, g: 0.82, b: 0.24, a: 1}

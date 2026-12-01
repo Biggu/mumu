@@ -48,7 +48,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 押した場所の種類（経路上なら巻き戻し、次に進めるマスなら進めてドラッグ開始）
+        /// 押した場所の種類（経路上なら巻き戻し、次に進めるマスならドラッグ開始）
         /// 押したマスがブロックでなくても、先端の5×5の中ならドラッグを始められる
         /// </summary>
         /// <param name="_screenPosition"></param>
@@ -71,7 +71,6 @@ namespace mumu
             refusal.Reset();
             if (path.CanAdvanceTo(cell))
             {
-                move(cell);
                 return ePressTarget.PathHead;
             }
             if (path.CanBeginAt(cell))

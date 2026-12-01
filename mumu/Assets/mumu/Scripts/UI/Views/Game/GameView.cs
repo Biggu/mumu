@@ -45,8 +45,6 @@ namespace mumu
         private MapInputController inputController = null;
         /// <summary>ポップアップ表示中か（重ねて開かない）</summary>
         private bool isPopupOpen = false;
-        /// <summary>Long Press で戻ることを許可しているか</summary>
-        private bool isRewindAllowed = false;
         /// <summary>進めない時の案内（巻き戻すまで消えない）</summary>
         private Toast stuckNotice = null;
         /// <summary>直前に遊んだステージのテーマ（テーマが変わった時の音に使う）</summary>
@@ -81,7 +79,7 @@ namespace mumu
                 map.SetOnRewindConfirm(onRewindConfirm);
                 undoButton.SetOnClick(onClickUndo);
                 rewindToggleButton.SetOnClick(onClickRewindToggle);
-                map.SetRewindAllowed(isRewindAllowed);
+                map.SetRewindAllowed(GameSettings.IsRewindAllowed);
                 map.SetOnStuckChanged(onStuckChanged);
                 refreshRewindToggle();
                 refreshUndo();
@@ -316,8 +314,8 @@ namespace mumu
             {
                 return;
             }
-            isRewindAllowed = !isRewindAllowed;
-            map.SetRewindAllowed(isRewindAllowed);
+            GameSettings.IsRewindAllowed = !GameSettings.IsRewindAllowed;
+            map.SetRewindAllowed(GameSettings.IsRewindAllowed);
             refreshRewindToggle();
         }
 
@@ -345,7 +343,7 @@ namespace mumu
         private void refreshRewindToggle()
         {
             // TODO: 表示の文字はローカライズに移す
-            rewindToggleButton.SetText(isRewindAllowed ? "巻き戻し：ON" : "巻き戻し：OFF");
+            rewindToggleButton.SetText(GameSettings.IsRewindAllowed ? "巻き戻し：ON" : "巻き戻し：OFF");
         }
 
         /// <summary>

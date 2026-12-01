@@ -534,7 +534,7 @@ namespace mumu
         /// </summary>
         private bool shouldRaise()
         {
-            return BlockTypeUtility.IsObstruct(blockType) || blockType == eBlockType.Start || pathStep >= 0;
+            return blockType == eBlockType.Start || pathStep >= 0;
         }
 
         /// <summary>

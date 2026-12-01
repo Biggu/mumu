@@ -69,6 +69,12 @@ namespace mumu
         private int longPointerId = NoPointer;
         /// <summary>長押しの目標を選ぶ指の位置（画面）</summary>
         private Vector2 longScreenPosition = Vector2.zero;
+        /// <summary>長押しを開始した指の位置</summary>
+        private Vector2 longPressStartPosition = Vector2.zero;
+        /// <summary>長押し開始位置から実際にドラッグしたか</summary>
+        private bool hasLongPointerDragged = false;
+        /// <summary>長押しを開始した時刻</summary>
+        private float longPressStartTime = 0f;
         /// <summary>マップを動かした時の指の位置（ここから指が動くまで、目標と動かすのを止める）</summary>
         private Vector2 longPanAnchor = Vector2.zero;
         /// <summary>マップを動かした直後で、目標を変えないでいるか</summary>
@@ -78,6 +84,27 @@ namespace mumu
         /// <summary>直前に長押しの目標にしたマス（変わった時だけ道を計算する）</summary>
         private Vector2Int longPreviewCell = Vector2Int.zero;
         private bool hasLongPreview = false;
+        /// <summary>長押しで押した時に決めた目標（指を動かしても変えない）</summary>
+        private Vector2Int longTargetCell = Vector2Int.zero;
+        private bool hasLongTargetCell = false;
+        /// <summary>直前に道を作った時の、指の下のマス（変わった時だけ作り直す）</summary>
+        private Vector2Int? longPreviewThrough = null;
+
+        /// <summary>長押しで進めるか（長押しの操作の時だけ。ドラッグの時は長押しは戻す時だけ）</summary>
+        private bool isLongPressMode => GameSettings.ControlMode == eControlMode.LongPress;
+
+        /// <summary>
+        /// 長押しを始めて良いか。ドラッグの操作の時は、戻せるマスの上だけ長押しを始める
+        /// </summary>
+        /// <param name="_position"></param>
+        private bool canStartLongPress(Vector2 _position)
+        {
+            if (isLongPressMode)
+            {
+                return true;
+            }
+            return map.TryFindLongTarget(_position, eventCamera, false, true, false, out _, out _);
+        }
         /// <summary>長押しが巻き戻しだけのモードか（経路の上から始めた時）</summary>
         private bool isLongRewindOnly = false;
         /// <summary>長押しの目標の印（GameView から渡す。表示は目標がある時だけ。進むは緑、戻すは赤）</summary>
@@ -245,6 +272,12 @@ namespace mumu
                 if (_eventData.pointerId == longPointerId)
                 {
                     longScreenPosition = _eventData.position;
+                    float dragDistanceSqr = (_eventData.position - longPressStartPosition).sqrMagnitude;
+                    float dragThreshold = EventSystem.current != null ? EventSystem.current.pixelDragThreshold : 0f;
+                    if (dragDistanceSqr > 0f && dragDistanceSqr >= dragThreshold * dragThreshold)
+                    {
+                        hasLongPointerDragged = true;
+                    }
                 }
                 return;
             }
@@ -595,27 +628,43 @@ private void dragPath(Vector2 _position)
         /// </summary>
         private void beginSinglePointerRouteInput(int _pointerId, Vector2 _position, Vector2Int _headBefore)
         {
+            // 長押しの操作では、ブロックから離れた所からの指は何もしない（ドラッグにしない）
+            if (isLongPressMode && !map.HasBlockNear(_position, eventCamera))
+            {
+                // 2本目の指で移動・ピンチできるように、マップ移動用として登録しておく（この指だけでは何もしない）
+                if (viewPointers.Count < 2)
+                {
+                    viewPointers[_pointerId] = _position;
+                }
+                return;
+            }
+
             isPathDragging = true;
             pathPointerId = _pointerId;
             routeFingerPosition = _position;
             lastPathPosition = _position;
             headBeforeDrag = _headBefore;
 
-            if (map.HasBlockNear(_position, eventCamera))
+            if (map.HasBlockNear(_position, eventCamera) && canStartLongPress(_position))
             {
                 tapDetector.CancelSequence();
                 // Long Press は待ち時間なしで開始。以後、このタッチは Drag に切り替わらない。
                 isLongDistance = true;
                 longPointerId = _pointerId;
                 longScreenPosition = _position;
+                longPressStartPosition = _position;
+                hasLongPointerDragged = false;
+                longPressStartTime = Time.unscaledTime;
                 longPanAnchor = _position;
                 isLongTargetLocked = false;
+                hasLongTargetCell = false;
+                longPreviewThrough = null;
                 lastLongPanTime = float.NegativeInfinity;
                 pathPointerId = NoPointer;
                 isPathDragging = false;
 
                 // 開始時に進む／戻すのどちらの操作かを固定する。
-                if (map.TryFindLongTarget(_position, eventCamera, true, true, true, out _, out bool isRewind))
+                if (map.TryFindLongTarget(_position, eventCamera, isLongPressMode, true, true, out _, out bool isRewind))
                 {
                     if (isRewind && !map.IsRewindAllowed)
                     {
@@ -648,28 +697,38 @@ private void dragPath(Vector2 _position)
         {
             if (!map.HasBlockNear(_screenPosition, eventCamera))
             {
+                hasLongTargetCell = false;
                 clearLongPreview();
                 updateLongPan(_screenPosition);
                 return;
             }
 
-            // マップを動かした後は、指が動くまで目標を変えない
-            if (isLongTargetLocked && Vector2.Distance(_screenPosition, longPanAnchor) >= UserControlSetting.Current.LongPressPanThreshold)
+            // 進むモードか戻すモードのどちらかに限る（開始時に決めたモード）。
+            // 指を動かすたび、指に最も近い候補を新しい目標にする。
+            hasLongTargetCell = map.TryFindLongTarget(_screenPosition, eventCamera, !isLongRewindOnly, isLongRewindOnly, false, out Vector2Int cell, out _);
+            if (hasLongTargetCell)
             {
-                isLongTargetLocked = false;
+                longTargetCell = cell;
             }
-            if (!isLongTargetLocked)
+
+            if (!hasLongTargetCell)
             {
-                // 進むモードか戻すモードのどちらかに限る（開始時に決めたモード）
-                bool hasCandidate = map.TryFindLongTarget(_screenPosition, eventCamera, !isLongRewindOnly, isLongRewindOnly, false, out Vector2Int cell, out _);
-                if (!hasCandidate)
+                clearLongPreview();
+            }
+            else
+            {
+                // 指の下のマスを通る道にする。マスの外なら通る道の指定は無し（先端から計算し直した道）
+                Vector2Int? through = null;
+                if (map.TryGetCellAt(_screenPosition, eventCamera, out Vector2Int touched))
                 {
-                    clearLongPreview();
+                    through = touched;
                 }
-                else if (!hasLongPreview || cell != longPreviewCell)
+
+                if (!hasLongPreview || longTargetCell != longPreviewCell || through != longPreviewThrough)
                 {
-                    map.PreviewLongTarget(cell);
-                    longPreviewCell = cell;
+                    map.PreviewLongTarget(longTargetCell, through);
+                    longPreviewThrough = through;
+                    longPreviewCell = longTargetCell;
                     hasLongPreview = true;
                     refreshLongMarkers();
                 }
@@ -779,8 +838,13 @@ private void dragPath(Vector2 _position)
         {
             isLongDistance = false;
             longPointerId = NoPointer;
-            bool hasTarget = hasLongPreview;
+            bool hasHeldLongEnough = isLongPressMode
+                && Time.unscaledTime - longPressStartTime >= UserControlSetting.Current.LongPressCommitDelay;
+            bool hasTarget = hasLongPreview && (hasLongPointerDragged || hasHeldLongEnough);
             hasLongPreview = false;
+            hasLongTargetCell = false;
+            hasLongPointerDragged = false;
+            longPressStartTime = 0f;
             refreshLongMarkers();
             if (hasTarget)
             {
@@ -800,6 +864,9 @@ private void dragPath(Vector2 _position)
             isLongDistance = false;
             longPointerId = NoPointer;
             hasLongPreview = false;
+            hasLongTargetCell = false;
+            hasLongPointerDragged = false;
+            longPressStartTime = 0f;
             refreshLongMarkers();
             map.ClearLongTarget();
         }

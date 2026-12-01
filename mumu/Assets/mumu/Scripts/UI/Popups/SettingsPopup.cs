@@ -23,6 +23,12 @@ namespace mumu
         /// <summary>BGM の切り替えボタン</summary>
         [SerializeField]
         private MumuButton bgmToggle = null;
+        /// <summary>タッチ操作（長押し）への切り替えボタン</summary>
+        [SerializeField]
+        private MumuButton touchToggle = null;
+        /// <summary>ドラッグ操作への切り替えボタン</summary>
+        [SerializeField]
+        private MumuButton dragToggle = null;
         /// <summary>閉じるボタン</summary>
         [SerializeField]
         private MumuButton closeButton = null;
@@ -35,6 +41,12 @@ namespace mumu
         /// <summary>OFF の画像</summary>
         [SerializeField]
         private Sprite toggleOff = null;
+        /// <summary>選択中の操作モードの枠</summary>
+        [SerializeField]
+        private Sprite frameOn = null;
+        /// <summary>未選択の操作モードの枠</summary>
+        [SerializeField]
+        private Sprite frameOff = null;
         /// <summary>やりなおしボタン（ゲーム中のみ表示）</summary>
         [SerializeField]
         private MumuButton retryButton = null;
@@ -59,6 +71,8 @@ namespace mumu
 
             seToggle.SetOnClick(onClickSeToggle);
             bgmToggle.SetOnClick(onClickBgmToggle);
+            touchToggle.SetOnClick(onClickTouchToggle);
+            dragToggle.SetOnClick(onClickDragToggle);
             closeButton.SetOnClick(onClickCloseButton);
             if (dimButton != null)
             {
@@ -125,6 +139,24 @@ namespace mumu
         }
 
         /// <summary>
+        /// タッチ操作（長押し）ボタン押下時の処理
+        /// </summary>
+        private void onClickTouchToggle()
+        {
+            GameSettings.ControlMode = eControlMode.LongPress;
+            refresh();
+        }
+
+        /// <summary>
+        /// ドラッグ操作ボタン押下時の処理
+        /// </summary>
+        private void onClickDragToggle()
+        {
+            GameSettings.ControlMode = eControlMode.Drag;
+            refresh();
+        }
+
+        /// <summary>
         /// やりなおしボタン押下時の処理
         /// </summary>
         private void onClickRetryButton()
@@ -155,6 +187,8 @@ namespace mumu
         {
             setToggle(seToggle, GameSettings.IsSeEnabled);
             setToggle(bgmToggle, GameSettings.IsBgmEnabled);
+            setFrame(touchToggle, GameSettings.ControlMode == eControlMode.LongPress);
+            setFrame(dragToggle, GameSettings.ControlMode == eControlMode.Drag);
         }
 
         /// <summary>
@@ -167,6 +201,19 @@ namespace mumu
             if (_button != null && _button.image != null)
             {
                 _button.image.sprite = _isOn ? toggleOn : toggleOff;
+            }
+        }
+
+        /// <summary>
+        /// 操作モード選択ボタンの枠画像を反映
+        /// </summary>
+        /// <param name="_button"></param>
+        /// <param name="_isSelected"></param>
+        private void setFrame(MumuButton _button, bool _isSelected)
+        {
+            if (_button != null && _button.image != null)
+            {
+                _button.image.sprite = _isSelected ? frameOn : frameOff;
             }
         }
     }

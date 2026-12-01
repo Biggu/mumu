@@ -64,6 +64,8 @@ namespace mumu
         private Action<Vector2Int> onRewindConfirmAction = null;
         /// <summary>確認を済ませた巻き戻しを実行中か</summary>
         private bool isRewindConfirmed = false;
+        /// <summary>タイトルの見本の道か（先端の枠と線を出さない）</summary>
+        private bool isDemoView = false;
         /// <summary>長押しで選んだ目標のマス</summary>
         private Vector2Int longTarget = Vector2Int.zero;
         /// <summary>長押しの目標までの、進める道（ハイライト中）</summary>
@@ -88,7 +90,7 @@ namespace mumu
             Rewind,
         }
         /// <summary>Long Press での巻き戻しを許可しているか（初期は許可しない）</summary>
-        private bool isRewindAllowed = false;
+        private bool isRewindAllowed = true;
         /// <summary>頭が進めない状態か（何も進めない）</summary>
         private bool isStuck = false;
         /// <summary>進めなくなった今の状態で、特別に 1 回だけ巻き戻しを使ったか</summary>
@@ -242,7 +244,14 @@ namespace mumu
                 path.MoveTo(waypoints[i]);
             }
             markers.SetArrowEnabled(false);
+            isDemoView = true;
             refreshPath();
+            // 見本では先端のマスの線を出さない
+            Block head = getBlock(path.Head);
+            if (head != null)
+            {
+                head.SetLine(false, Vector2Int.zero, Vector2Int.zero);
+            }
         }
 
 #if UNITY_EDITOR
@@ -314,12 +323,18 @@ namespace mumu
         }
 
         /// <summary>
-        /// 長押しの目標にできるマスか（通れる地形）
+        /// 長押しの目標にできるマスか（通れる地形、または入れるゴール）
         /// </summary>
         /// <param name="_cell"></param>
         public bool CanLongTarget(Vector2Int _cell)
         {
-            return mapData.IsInside(_cell.x, _cell.y) && BlockTypeUtility.IsWalkable(mapData.GetBlockType(_cell.x, _cell.y));
+            if (!mapData.IsInside(_cell.x, _cell.y))
+            {
+                return false;
+            }
+
+            eBlockType type = mapData.GetBlockType(_cell.x, _cell.y);
+            return BlockTypeUtility.IsWalkable(type) || (type == eBlockType.Goal && path.CanEnterGoal);
         }
 
         /// <summary>
@@ -399,8 +414,8 @@ namespace mumu
         /// <param name="_cell"></param>
         private bool isForwardCandidate(Vector2Int _cell)
         {
-            // 経路の外の全マス（障害・空き・水も含む。枠はマップの外なので入らない）
-            return mapData.IsInside(_cell.x, _cell.y) && path.IndexOf(_cell) < 0;
+            // 経路の外にある、通れるマス（または入れるゴール）だけを目標にする。
+            return path.IndexOf(_cell) < 0 && CanLongTarget(_cell);
         }
 
         /// <summary>
@@ -413,7 +428,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 指の位置から一番近い候補マス（枠・空き・水を含む全マスの上面の中心で測る）。同じ距離なら戻すマスを優先
+        /// 指の位置から一番近い候補マス（マスの上面の中心で測る）。同じ距離なら戻すマスを優先
         /// </summary>
         /// <param name="_local"></param>
         /// <param name="_range"></param>
@@ -466,7 +481,7 @@ namespace mumu
         /// 長押しの目標を変えて、道をハイライトする（目標より前は進む道、後ろは戻る道を赤く）
         /// </summary>
         /// <param name="_target"></param>
-        public void PreviewLongTarget(Vector2Int _target)
+        public void PreviewLongTarget(Vector2Int _target, Vector2Int? _through)
         {
             ClearLongTarget();
             longTarget = _target;
@@ -477,8 +492,16 @@ namespace mumu
                 applyRewindLines(_target);
                 return;
             }
-            longForward.AddRange(LongRoute.PlanForward(mapData, path, _target, out longStopReason, out _));
-            longBlocked.AddRange(LongRoute.PlanBlocked(mapData, path, _target));
+            // 指の下のマスを通る最短の道（無ければ先端から計算し直した道）。止まる所までを進める道にする
+            LongRoute.RouteCandidate candidate = LongRoute.PlanBestRoute(mapData, path, _target, _through);
+            if (candidate == null)
+            {
+                longStopReason = LongRoute.eStopReason.NoRoute;
+                applyForwardLines();
+                return;
+            }
+            longForward.AddRange(LongRoute.TrimRoute(mapData, path, candidate.Cells, _target, out longStopReason, out _));
+            longBlocked.AddRange(candidate.Cells.GetRange(longForward.Count, candidate.Cells.Count - longForward.Count));
             applyForwardLines();
         }
 
@@ -490,12 +513,15 @@ namespace mumu
             var chain = new List<Vector2Int> { path.Head };
             chain.AddRange(longForward);
             chain.AddRange(longBlocked);
-            for (int i = 1; i < chain.Count; i++)
+            // 各マスが前と次の両方への線を持つ（片側だけだと、つなぎ目が途切れて見える）
+            for (int i = 0; i < chain.Count; i++)
             {
                 Vector2Int cell = chain[i];
                 bool isBlocked = i > longForward.Count;
                 Color color = isBlocked ? UserControlSetting.Current.BlockedColor : UserControlSetting.Current.PathColor;
-                setPreviewLine(cell, color, chain[i - 1] - cell, Vector2Int.zero);
+                Vector2Int toPrevious = i > 0 ? chain[i - 1] - cell : Vector2Int.zero;
+                Vector2Int toNext = i + 1 < chain.Count ? chain[i + 1] - cell : Vector2Int.zero;
+                setPreviewLine(cell, color, toPrevious, toNext);
             }
         }
 
@@ -511,7 +537,9 @@ namespace mumu
                 int index = path.IndexOf(cell);
                 // ワープで飛んだ所には線を引かない（通常の経路と同じ）
                 Vector2Int toPrevious = path.IsWarpArrival(index) ? Vector2Int.zero : cells[index - 1] - cell;
-                setPreviewLine(cell, UserControlSetting.Current.RewindColor, toPrevious, Vector2Int.zero);
+                // 消える道の次のマスへの線も出す（前の線と組にして、つなぎ目を途切れさせない）
+                Vector2Int toNext = index + 1 < cells.Count && !path.IsWarpArrival(index + 1) ? cells[index + 1] - cell : Vector2Int.zero;
+                setPreviewLine(cell, UserControlSetting.Current.RewindColor, toPrevious, toNext);
             }
             int targetIndex = path.IndexOf(_target);
             Vector2Int targetPrevious = targetIndex > 0 && !path.IsWarpArrival(targetIndex) ? cells[targetIndex - 1] - _target : Vector2Int.zero;
@@ -954,6 +982,27 @@ namespace mumu
                         nextColors[next] = UserControlSetting.Current.NextStepBlockedColor;
                     }
                 }
+            }
+
+            // 進めない時は、自分の道の上で隣にあるマス（直前の一手で来たマスは除く）も赤く出す
+            if (!cleared && !hasNext)
+            {
+                int headIndex = path.IndexOf(head);
+                foreach (Vector2Int direction in directions)
+                {
+                    Vector2Int next = head + direction;
+                    int nextIndex = path.IndexOf(next);
+                    if (mapData.IsInside(next.x, next.y) && nextIndex >= 0 && nextIndex != headIndex - 1)
+                    {
+                        nextColors[next] = UserControlSetting.Current.NextStepBlockedColor;
+                    }
+                }
+            }
+
+            // 見本（タイトル）では、先端の次のマスの枠を出さない
+            if (isDemoView)
+            {
+                nextColors.Clear();
             }
 
             for (int x = 0; x < mapData.width; x++)

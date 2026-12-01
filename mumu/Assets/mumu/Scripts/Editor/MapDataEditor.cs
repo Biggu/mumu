@@ -254,7 +254,8 @@ namespace mumu
                     }
 
                     int waypoint = mapData.GetWaypointIndex(x, y);
-                    bool isRaised = BlockTypeUtility.IsObstruct(type) || type == eBlockType.Start || type == eBlockType.Goal || waypoint >= 0;
+                    // ゲームの Block.shouldRaise と同じ（障害物と Goal は持ち上げない。経路上と Start だけ）
+                    bool isRaised = type == eBlockType.Start || waypoint >= 0;
                     float centerX = originX + (x - flippedY - 1) * half + half;
                     float top = originY + (maxSum - (x + flippedY)) * quarter - (isRaised ? raise : 0f);
                     var blockRect = new Rect(centerX - half, top, tile, tile);

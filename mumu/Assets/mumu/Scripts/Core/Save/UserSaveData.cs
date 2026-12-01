@@ -22,6 +22,10 @@ namespace mumu
         public bool isSeEnabled = true;
         /// <summary>BGM を鳴らすか</summary>
         public bool isBgmEnabled = true;
+        /// <summary>操作の種類（0 = 長押し、1 = ドラッグ。古い保存データは 0）</summary>
+        public int controlMode = 0;
+        /// <summary>巻き戻しを許可しているか（ゲーム画面の巻き戻しボタン。初期は ON）</summary>
+        public bool isRewindAllowed = true;
 
         /// <summary>冒険の今のステージ（0 始まり）</summary>
         public int stageIndex = 0;

@@ -50,6 +50,8 @@ namespace mumu
             new[] { "OK", "OK", "OK" },
             new[] { "YES", "はい", "Yes" },
             new[] { "NO", "いいえ", "No" },
+            new[] { "TOUCH", "タッチ", "Touch" },
+            new[] { "JOYSTICK", "パッド", "Joystick" },
             new[] { "CONFIRM_TITLE", "確認", "Confirm" },
             new[] { "CONFIRM_RETRY", "最初からやり直しますか？", "Start this stage over?" },
             new[] { "CONFIRM_TO_TITLE", "タイトルに戻りますか？\n今の道は消えます。", "Back to the title?\nYour current path will be lost." },

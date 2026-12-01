@@ -97,6 +97,9 @@ namespace mumu
         [Tooltip("タッチ開始時に Long Press と Drag を分ける範囲（マス数）。範囲内で開始した操作は、指を動かしても Long Press のまま")]
         [Min(0f)]
         public float LongPressCancelRange = 2f;
+        [Tooltip("指を動かさずに長押しして、目標を確定するまでの時間（秒）")]
+        [Min(0f)]
+        public float LongPressCommitDelay = 0.2f;
         [Tooltip("長押しの目標で、マップを動かした後に指がこれだけ動くまで、目標と動かす両方を止める（ピクセル）")]
         [Min(0f)]
         public float LongPressPanThreshold = 15f;

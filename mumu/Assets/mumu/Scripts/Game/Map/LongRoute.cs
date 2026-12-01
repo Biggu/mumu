@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -50,11 +51,28 @@ namespace mumu
                 return result;
             }
 
+            return TrimRoute(_mapData, _path, route, _target, out _reason, out _stopCell);
+        }
+
+        /// <summary>
+        /// 道（先端の次から目標まで）を、ギミックで止まる所まで進める分だけ返す。止まった理由と場所も返す
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_path"></param>
+        /// <param name="_route"></param>
+        /// <param name="_target"></param>
+        /// <param name="_reason"></param>
+        /// <param name="_stopCell"></param>
+        public static List<Vector2Int> TrimRoute(MapData _mapData, PuzzlePath _path, List<Vector2Int> _route, Vector2Int _target, out eStopReason _reason, out Vector2Int _stopCell)
+        {
+            var result = new List<Vector2Int>();
+            _reason = eStopReason.None;
+            _stopCell = _target;
             Vector2Int previous = _path.Head;
-            for (int i = 0; i < route.Count; i++)
+            for (int i = 0; i < _route.Count; i++)
             {
-                Vector2Int cell = route[i];
-                Vector2Int exit = i + 1 < route.Count ? route[i + 1] - cell : Vector2Int.zero;
+                Vector2Int cell = _route[i];
+                Vector2Int exit = i + 1 < _route.Count ? _route[i + 1] - cell : Vector2Int.zero;
                 eStep step = checkStep(_mapData, _path, cell, cell - previous, exit);
                 if (step == eStep.Before)
                 {
@@ -324,6 +342,10 @@ namespace mumu
                 {
                     continue;
                 }
+                if (isGoalCell(_mapData, current.Cell))
+                {
+                    continue;
+                }
 
                 foreach (Vector2Int direction in getPreferredDirections(current.Cell, _preferenceTarget))
                 {
@@ -346,6 +368,274 @@ namespace mumu
                     _bestTurns[next.x, next.y, directionIndex] = nextTurns;
                     queue.Enqueue(new RouteState(next, directionIndex, nextSteps, nextTurns));
                 }
+            }
+        }
+
+        /// <summary>候補の道1本（先端の次から目標まで）。直線からの離れ方で評価する</summary>
+        public sealed class RouteCandidate
+        {
+            /// <summary>先端の次から目標まで</summary>
+            public readonly List<Vector2Int> Cells;
+            /// <summary>直線から一番離れたマスの距離（小さいほど直線に沿う）</summary>
+            public readonly float WorstDistance;
+            /// <summary>直線から離れた距離の合計</summary>
+            public readonly float TotalDistance;
+            /// <summary>曲がった回数（同じ距離なら少ない方を選ぶ）</summary>
+            public readonly int Turns;
+
+            /// <summary>候補の中身を受け取る</summary>
+            public RouteCandidate(List<Vector2Int> _cells, float _worstDistance, float _totalDistance, int _turns)
+            {
+                Cells = _cells;
+                WorstDistance = _worstDistance;
+                TotalDistance = _totalDistance;
+                Turns = _turns;
+            }
+        }
+
+        /// <summary>
+        /// 先端から目標までの最短の道のうち、直線（先端→目標）に一番沿うものを上から _count 本返す。
+        /// 並び順は、一番離れたマスの距離（小さい順）→ 離れた距離の合計（小さい順）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_path"></param>
+        /// <param name="_target"></param>
+        /// <param name="_count"></param>
+        public static List<RouteCandidate> PlanTopRoutes(MapData _mapData, PuzzlePath _path, Vector2Int _target, int _count)
+        {
+            return planTop(_mapData, _path, _target, _count, null);
+        }
+
+        /// <summary>
+        /// 先端から目標までの最短の道のうち一番良いもの。_through があれば、そのマスを通る道の中で一番良いものを返す。
+        /// そのマスを通る最短の道が無ければ、通らない道の中で一番良いものを返す（先端から計算し直した道）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_path"></param>
+        /// <param name="_target"></param>
+        /// <param name="_through"></param>
+        public static RouteCandidate PlanBestRoute(MapData _mapData, PuzzlePath _path, Vector2Int _target, Vector2Int? _through)
+        {
+            if (_through.HasValue)
+            {
+                List<RouteCandidate> through = planTop(_mapData, _path, _target, 1, _through);
+                if (through.Count > 0)
+                {
+                    return through[0];
+                }
+            }
+            List<RouteCandidate> best = planTop(_mapData, _path, _target, 1, null);
+            return best.Count > 0 ? best[0] : null;
+        }
+
+        /// <summary>
+        /// 最短の道の上位 _count 本。_through があれば、そのマスを通る道だけを対象にする
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_path"></param>
+        /// <param name="_target"></param>
+        /// <param name="_count"></param>
+        /// <param name="_through"></param>
+        private static List<RouteCandidate> planTop(MapData _mapData, PuzzlePath _path, Vector2Int _target, int _count, Vector2Int? _through)
+        {
+            var result = new List<RouteCandidate>();
+            if (_count <= 0 || !_mapData.IsInside(_target.x, _target.y) || !isAvailableWalkable(_mapData, _path, _target))
+            {
+                return result;
+            }
+
+            int[,] distance = distancesToTarget(_mapData, _path, _target);
+            Vector2Int head = _path.Head;
+            if (distance[head.x, head.y] <= 0)
+            {
+                return result;
+            }
+
+            var search = new RouteSearch(_mapData, _path, _target, distance, _count, _through);
+            search.Run();
+            return search.Best;
+        }
+
+        /// <summary>
+        /// 2本の道が最初に分かれる所（そこまでは同じ道。分かれる前の最後のマス）。最初から違えば先端
+        /// </summary>
+        /// <param name="_head"></param>
+        /// <param name="_a"></param>
+        /// <param name="_b"></param>
+        public static Vector2Int SplitCell(Vector2Int _head, IReadOnlyList<Vector2Int> _a, IReadOnlyList<Vector2Int> _b)
+        {
+            Vector2Int split = _head;
+            int count = Math.Min(_a.Count, _b.Count);
+            for (int i = 0; i < count; i++)
+            {
+                if (_a[i] != _b[i])
+                {
+                    break;
+                }
+                split = _a[i];
+            }
+            return split;
+        }
+
+        /// <summary>
+        /// 目標までの距離（道を作れるマスだけ通る。先端は通ってよい）。届かないマスは -1
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_path"></param>
+        /// <param name="_target"></param>
+        private static int[,] distancesToTarget(MapData _mapData, PuzzlePath _path, Vector2Int _target)
+        {
+            int[,] distance = new int[_mapData.width, _mapData.height];
+            for (int x = 0; x < _mapData.width; x++)
+            {
+                for (int y = 0; y < _mapData.height; y++)
+                {
+                    distance[x, y] = -1;
+                }
+            }
+
+            Vector2Int head = _path.Head;
+            var queue = new Queue<Vector2Int>();
+            distance[_target.x, _target.y] = 0;
+            queue.Enqueue(_target);
+            while (queue.Count > 0)
+            {
+                Vector2Int cell = queue.Dequeue();
+                // Goal は道の終わりなので、目標以外からは先へ広げない
+                if (cell != _target && isGoalCell(_mapData, cell))
+                {
+                    continue;
+                }
+                foreach (Vector2Int direction in Directions)
+                {
+                    Vector2Int next = cell + direction;
+                    if (!_mapData.IsInside(next.x, next.y) || distance[next.x, next.y] >= 0)
+                    {
+                        continue;
+                    }
+                    if (next != head && !isAvailableWalkable(_mapData, _path, next))
+                    {
+                        continue;
+                    }
+                    distance[next.x, next.y] = distance[cell.x, cell.y] + 1;
+                    queue.Enqueue(next);
+                }
+            }
+            return distance;
+        }
+
+        /// <summary>直線に沿う最短の道を探す（上位だけ残す。一番離れたマスの距離で枝刈り）</summary>
+        private sealed class RouteSearch
+        {
+            private const float Epsilon = 0.0001f;
+
+            private readonly MapData mapData;
+            private readonly Vector2Int head;
+            private readonly Vector2Int target;
+            private readonly int[,] distance;
+            private readonly int count;
+            private readonly float dirX;
+            private readonly float dirY;
+            private readonly float length;
+            private readonly List<Vector2Int> stack = new List<Vector2Int>();
+            private readonly bool hasMust;
+            private readonly Vector2Int mustCell;
+
+            /// <summary>上位の候補（良い順）</summary>
+            public readonly List<RouteCandidate> Best = new List<RouteCandidate>();
+
+            /// <summary>探す道を受け取る</summary>
+            public RouteSearch(MapData _mapData, PuzzlePath _path, Vector2Int _target, int[,] _distance, int _count, Vector2Int? _through)
+            {
+                mapData = _mapData;
+                head = _path.Head;
+                target = _target;
+                distance = _distance;
+                count = _count;
+                hasMust = _through.HasValue;
+                mustCell = _through.HasValue ? _through.Value : Vector2Int.zero;
+                dirX = _target.x - head.x;
+                dirY = _target.y - head.y;
+                length = (float)Math.Sqrt(dirX * dirX + dirY * dirY);
+            }
+
+            /// <summary>探索を始める</summary>
+            public void Run()
+            {
+                visit(head, 0f, 0f, 0, Vector2Int.zero);
+            }
+
+            /// <summary>マスの、先端→目標の直線からの距離</summary>
+            private float distanceFromLine(Vector2Int _cell)
+            {
+                float px = _cell.x - head.x;
+                float py = _cell.y - head.y;
+                return (float)Math.Abs(dirX * py - dirY * px) / length;
+            }
+
+            /// <summary>先端からたどる（距離が1つずつ減る向きだけ。最短になる）</summary>
+            private void visit(Vector2Int _cell, float _worst, float _total, int _turns, Vector2Int _lastDirection)
+            {
+                if (_cell == target)
+                {
+                    if (!hasMust || stack.Contains(mustCell))
+                    {
+                        addCandidate(new RouteCandidate(new List<Vector2Int>(stack), _worst, _total, _turns));
+                    }
+                    return;
+                }
+
+                foreach (Vector2Int direction in Directions)
+                {
+                    Vector2Int next = _cell + direction;
+                    if (!mapData.IsInside(next.x, next.y) || distance[next.x, next.y] != distance[_cell.x, _cell.y] - 1)
+                    {
+                        continue;
+                    }
+
+                    float d = distanceFromLine(next);
+                    float worst = Math.Max(_worst, d);
+                    // 一番離れたマスは増える一方なので、上位に入らないと分かったら止める
+                    if (Best.Count >= count && worst > Best[count - 1].WorstDistance + Epsilon)
+                    {
+                        continue;
+                    }
+
+                    // 先端から最初の一歩は曲がりではない
+                    int turns = _turns + (_lastDirection != Vector2Int.zero && direction != _lastDirection ? 1 : 0);
+                    stack.Add(next);
+                    visit(next, worst, _total + d, turns, direction);
+                    stack.RemoveAt(stack.Count - 1);
+                }
+            }
+
+            /// <summary>候補を良い順に入れて、上位 count 本だけ残す</summary>
+            private void addCandidate(RouteCandidate _candidate)
+            {
+                int index = Best.Count;
+                while (index > 0 && isBetter(_candidate, Best[index - 1]))
+                {
+                    index--;
+                }
+                Best.Insert(index, _candidate);
+                if (Best.Count > count)
+                {
+                    Best.RemoveAt(Best.Count - 1);
+                }
+            }
+
+            /// <summary>_a が _b より良いか（一番離れた距離 → 合計 → 曲がりの回数の順に小さい方）</summary>
+            private static bool isBetter(RouteCandidate _a, RouteCandidate _b)
+            {
+                if (Math.Abs(_a.WorstDistance - _b.WorstDistance) > Epsilon)
+                {
+                    return _a.WorstDistance < _b.WorstDistance;
+                }
+                if (Math.Abs(_a.TotalDistance - _b.TotalDistance) > Epsilon)
+                {
+                    return _a.TotalDistance < _b.TotalDistance;
+                }
+                return _a.Turns < _b.Turns;
             }
         }
 
@@ -424,6 +714,10 @@ namespace mumu
                     {
                         bestTarget = current;
                     }
+                    continue;
+                }
+                if (isGoalCell(_mapData, current.Cell))
+                {
                     continue;
                 }
 
@@ -518,8 +812,30 @@ namespace mumu
         private static bool isAvailableWalkable(MapData _mapData, PuzzlePath _path, Vector2Int _cell)
         {
             return _mapData.IsInside(_cell.x, _cell.y)
-                && BlockTypeUtility.IsWalkable(_mapData.GetBlockType(_cell.x, _cell.y))
+                && isPlannableCell(_mapData, _path, _cell)
                 && _path.IndexOf(_cell) < 0;
+        }
+
+        /// <summary>
+        /// 道を作る時に通れるマスか。Goal は、今の経路で入れる時（CanEnterGoal）だけ通れる
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_path"></param>
+        /// <param name="_cell"></param>
+        private static bool isPlannableCell(MapData _mapData, PuzzlePath _path, Vector2Int _cell)
+        {
+            eBlockType type = _mapData.GetBlockType(_cell.x, _cell.y);
+            return BlockTypeUtility.IsWalkable(type) || (type == eBlockType.Goal && _path.CanEnterGoal);
+        }
+
+        /// <summary>
+        /// Goal は道の終わり。そこから先へは道を伸ばさない
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_cell"></param>
+        private static bool isGoalCell(MapData _mapData, Vector2Int _cell)
+        {
+            return _mapData.GetBlockType(_cell.x, _cell.y) == eBlockType.Goal;
         }
 
         /// <summary>
@@ -562,7 +878,7 @@ namespace mumu
         private static eStopReason blockingReason(MapData _mapData, PuzzlePath _path, Vector2Int _cell, Vector2Int _entry, Vector2Int _exit)
         {
             // checkStep と同じ順番で、入れない理由を返す
-            if (!BlockTypeUtility.IsWalkable(_mapData.GetBlockType(_cell.x, _cell.y)))
+            if (!isPlannableCell(_mapData, _path, _cell))
             {
                 return eStopReason.Other;
             }
@@ -617,7 +933,7 @@ namespace mumu
         /// <param name="_exit"></param>
         private static eStep checkStep(MapData _mapData, PuzzlePath _path, Vector2Int _cell, Vector2Int _entry, Vector2Int _exit)
         {
-            if (!BlockTypeUtility.IsWalkable(_mapData.GetBlockType(_cell.x, _cell.y)) || _path.IndexOf(_cell) >= 0)
+            if (!isPlannableCell(_mapData, _path, _cell) || _path.IndexOf(_cell) >= 0)
             {
                 return eStep.Before;
             }

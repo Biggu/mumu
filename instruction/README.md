@@ -1,4 +1,4 @@
-# つなパグ（Pug Path）引き継ぎメモ
+# このプロジェクトのメモ
 
 別のセッションで作業を再開する時に最初に読む資料。ゲームの仕様・作り・決めたこと・ツール・次にやることをまとめている。
 ツールの使い方は [tools/README.md](tools/README.md)。
@@ -50,28 +50,25 @@
 - Goal: 泣いている女の子のパグ（ピンクのリボン、ご褒美ステージではそのキャラ）。男の子が 3 マス以内に来ると泣きやんでこっちを見る
 - クリア演出: 2匹に寄る → 2匹が喜ぶ → ブロックが順に跳ねる → ★ → 紙吹雪 → 札が CLEAR!/PERFECT! にめくれる → 報酬ダイアログ → 黒フェードで次へ。クリア中はカメラを寄せたあと、ほかの自動移動を止める（`MapViewController.isCameraLocked`）。画面をタップすると、★・札・ボーナスのお知らせを飛ばせる（`GameView.Update`）
 
-操作:
-- マップ移動は **2本指のドラッグ**（実機）。1本指のドラッグは経路を進める。ピンチ／ホイールで拡大縮小
-- エディタでは **Space を押しながらドラッグ** でマップ移動（Space を押すと経路のドラッグは一時停止する。離すと再開）
-- 先端の周りを自動で寄せる: ドラッグ中、先端がマップの表示範囲の端（`AutoFocusEdgeMarginRate` 以内）に入り、さらに端の方向へ動いている時、今の倍率で先端を中央へ寄せる。連続しないよう 0.75 秒の待ち時間（`AutoFocusCooldown`）
-- **短く押す（タップ）**: 指から一番近い候補（進むマス・戻すマス）へ行く。範囲は `TapSearchRange`（既定 1 マス）。進むマスは経路の隣や、一度の長押しの道で行けないマス（閉じた扉の奥など）は候補に入れない。戻すマスは巻き戻しを許可している時だけ候補。戻す数が `TapRewindConfirmCount`（既定 3）より多ければ確認する（`InGameMap.TryTapMove` / `tryFindNearest`）。進めない所（障害・扉・こわれる橋の先）を一番近く押した時は動かず、道（黄色）と印を出して「そこへは一度に行けません」を出す。道と印は押した時から `TapHighlightFadeTime`（既定 0.5 秒）で薄くなって消える（`InGameMap.TickTapFade`）。止まった所では理由を画面下に出す（`InGameMap.showStopReason`）：扉・こわれる橋・やじるし（一方通行）・障害・カギ／スイッチ・ワープの入口・道がない。足あとは経路の色（`PathColor`）
-- **巻き戻しの許可ボタン（`GameView.rewindToggleButton`）**: 初期は許可しない。ON が巻き戻しを許可、OFF が禁止（初期 OFF）。OFF の間は、長押しと短く押すでの巻き戻しは候補に入らない。ただし一番近いブロックが戻すマスなら、動かさずに「今は戻せません」を出す（長押しの開始と短く押す。`InGameMap.ShowRewindOffMessage`）。目標はいつも一番近いブロックに合わせる。1つ戻すボタンとドラッグの1マス戻しは変わらない（`InGameMap.SetRewindAllowed`）
-- **触った時の線**: 通常のドラッグを始めた場所に操作の輪（`TouchPad`）を出す。先端から `TouchPadHideNearHead`（120px）以内なら出さない。指を離すと消える
-- **長押し（0.5 秒、`LongPressTime`）**: 指の周りの円（`GameView.longPressRing`・Radial 360 の Filled）が満ちたら長押しの目標を選ぶモード（`MapInputController.updateLongPress` / `showLongPressRing`）。円のプレハブは `Assets/mumu/Resources/Prefabs/InGame/long_press_ring.prefab`（Unity のメニュー `mumu/generate1130prefabs` で作る。作成済みのものは上書きしない）
-  - 始まる条件: 指を動かさずに `LongPressTime` 押す。指から一番近いブロック（枠・空き・水を含む全マス）が `LongPressCancelRange`（既定 2 マス）より遠いなら、待たずに普通のドラッグ（`InGameMap.HasBlockNear`）。範囲内に候補（進むマス・戻すマス）が無ければ始まらない
-  - モードは指に一番近い候補で決まる（進むか戻すか）。同じ距離なら戻す。モードは長押し中は変えない
-  - 進むモード: 目標は経路の外の通れるマス。目標までの最短の道を黄色で出し、ギミックの手前（閉じた扉・こわれる橋・通れない地形）で止まる。カギ・スイッチ・ワープの入口は、その上で止まる。目標の先（止まった後）は候補に入る
-  - 戻るモード: 戻せるマスを赤く出す。離すと確認（`LongRewindNoConfirmCount` より多い時）のあとで戻す。既定 3 以下は確認なしで戻す。巻き戻しが許可されていない時は戻すモードにならない
-  - 目標は指に一番近い候補のマス（上面の中心で測る）。指に隠れる時がある（目標の印と円は指の下）
-  - 取り消し: 指から一番近いブロックが `LongPressCancelRange` より遠くなると取り消す（何も動かない）。候補が範囲に無いだけの時は目標のハイライトを消すが、取り消しはしない
-  - 目標の印（`GameView.longTargetMarker`、アイソメの 2:1・60×30 のプレハブ `long_touch_target_iso.prefab`）は、進む目標が緑（`TargetMarkerColor`）、戻す目標が赤（`RewindTargetMarkerColor`）。目標の印は目標（候補）がある間だけ出る。止まった所の印は無し（道の色で示す）
-  - 道の色（すべて `UserControlSetting`）: 歩いた道と進める道は緑（`PathColor`）、進めない道（入れない所、またはキー・スイッチ・ワープで止まる所の次から目標まで。目標も含む）は黄色（`BlockedColor`）、戻すマスは赤（`RewindColor`）。長押し・短く押しの道は、ブロックの枠の光ではなく線で出す（`Block.SetPreviewLine`、線は前のマスへの線を、そのマスが持つ。戻す時は、戻すマスの前への線が赤で、目標は前への線だけ残す）。線は `InGameMap.ClearLongTarget` で普通の表示に戻す（`MapBlockView.ApplyCell`）。短く押して動いた後も、道の線は経路の更新で上書きせず、薄くなって消える（`BlockPathView.SetLine` / `SetHint` は線を出している間スキップ）。新しいタッチ・長押しが始まると、前の道は残りの薄さを待たずに消える。道の線を出している間はヒントの線が隠れ、消えると戻る。枠の光の処理（`SetHighlight` / `SetRewindPreview`）は残してあるが、長押し・短く押しでは使わない
-  - 目標の候補は、経路の外の全マス（障害・空き・水も含む）。枠はマップの外なので目標にならないが、一番近いブロックとしては数える（枠が一番近い時は枠の内側の一番近いマスになる）
-  - 目標を変えるのは指が `LongPressPanThreshold`（15px）動いてから。画面の端にある時は、端の帯の中で少しずつマップを中央へ寄せる（`LongPressPanStep` 40px、端に近いほど大きく）。寄せた直後は、指が動くまで目標を変えない
-  - 2本目の指を置くと長押しは取り消される（巻き戻しは起きない）
-- 進めない時（ギミックの決まり違い・扉・Goal 未解放）は先端のブロックが横に揺れて Refused 音。揺れは `Block.PlayShake` で、重なっても元の位置からずれない（`UiTween.ShakeX` は元の X を引数で受け取る）
-- ダブルタップで先端に寄る（全体が入る倍率）。ドラッグで先端が変わったら今の倍率のまま先端に寄る（ダブルタップの1回目は、通れるマスなら進むこともある）
-- マップを開いた時は Start を中心に表示
+操作（`Game/Input/MapInputController.cs`。数値は `Resources/Settings/UserControlSetting.asset`（`UserControlSetting`））:
+- **1本指で押した時に動きが決まる**（`beginSinglePointerRouteInput`）。指から一番近いブロック（枠・空き・水を含む）が `LongPressCancelRange`（既定 2 マス）以内なら Long Press、遠ければ Drag。指を動かしても切り替わらない。待ち時間はない
+- マップ移動は **2本指のドラッグ**（実機）。ピンチ／ホイールで拡大縮小（`ScrollZoomStep` 1.1、`MaxScrollDelta` 3）。エディタでは **Space を押しながらドラッグ** でマップ移動（Space を押している間は経路のドラッグを一時停止）
+- **Drag（方向で進む）**: 範囲外で押したタッチは経路を進める。起点から `DragStepRate`（既定 0.5 マス）動くと、一番近い斜めの向きへ1マス進み、起点を今の位置へ移す。進むごとに `DragDelayPerBlock`（既定 0.2 秒）、戻る時は `DragRewindDelayPerBlock`（既定 0.35 秒）待つ。待っている間も起点は動かさないので、溜まった分が進む。進めない向きは何もしない。`NoDragRange`（既定 2 マス）以内の経路上・先端付近からも同じく経路を進める
+- **ドラッグ中の線**: 先端から指の移動量だけ線を出す（`DragPreviewThickness` 8px、`DragPreviewColor`）。指が `DragPreviewMinLength`（0.5px）より動いていない時は点
+- **自動フォーカス**: ドラッグ中、先端が画面の端から `AutoFocusEdgeMarginRate`（既定 0.18 = 18%）以内に入り、端の方向へ動いている時は先端を中央へ寄せる。`AutoFocusCooldown`（既定 0.75 秒）の間は再実行しない（`checkAutoFocusNearEdge`）
+- **2本指に切り替え**: 経路のドラッグ中に2本目の指を置くと経路は一時停止し、2本指で移動・ピンチ。残り1本になると経路のドラッグを再開する。Long Press 中に2本目が来た時は Long Press を取り消す（何も動かさない）
+- **Long Press の目標**: 指に一番近い候補（進むマス・戻すマス）を目標にし、目標までの道を線で出す。モード（進む／戻す）は押した時に決まり、長押し中は変わらない。戻すモードで巻き戻しが禁止なら「今は戻せません」を出す（`ShowRewindOffMessage`）
+  - 目標は、指が `LongPressPanThreshold`（15px）動くまで変えない。画面の端にある時は `LongPressPanStep`（40px）ずつマップを寄せる
+  - 取り消し: 指から一番近いブロックが `LongPressCancelRange` より遠くなると、何も動かさずに取り消す
+  - 指を離すと目標へ進む／戻す（`CommitLongTarget`）。戻す数が `LongRewindNoConfirmCount`（既定 3）より多い時は確認する（`InGameMap.cs` の長押しの処理）
+- **短く押す**: ブロックの近くを短く押すと、Long Press として一番近い候補へ行く（指を離した時に移動）。何もない所を短く押しても何も起きない
+- **ダブルタップ**: 2回のタップで先端へ寄る（`FocusHead(FitScale)`）。判定は `TapDetector`。間隔 `DoubleTapInterval`（0.35 秒）、2回の距離 `DoubleTapDistance`（80px）、1回の押し時間 `DoubleTapMaxDuration`（0.3 秒）、動き `DoubleTapMoveThreshold`（20px）。**注意**: ブロックの近くで押した指は Long Press になるため、その2回はダブルタップにならない（現在の動き）
+- **倍率と表示範囲**（`MapViewController`）: 初めて表示した時、マップが画面の `FitRateX` 0.85（横）・`FitRateY` 0.75（縦）を占める。倍率は初期値に対して `MinZoomRate` 0.6 〜 `MaxZoomRate` 2.5、絶対上限 `MaxScaleAbsolute` 7。マップが画面より小さい時の中心の動かせる範囲は `PanLimitRate` 0.8。先端へ寄る時間は `FocusDuration` 0.35 秒
+- **巻き戻しの許可ボタン（`GameView.rewindToggleButton`）**: 初期は禁止。ON で許可、OFF の間は長押し・短く押すでの巻き戻しは候補に入らない（一番近いブロックが戻すマスなら「今は戻せません」を出す）。1つ戻すボタンとドラッグの1マス戻しは変わらない（`InGameMap.SetRewindAllowed`）。多く戻す時の確認は `RewindConfirmCount`（既定 10）より多い時に出る（`InGameMap.applyMove`）
+- **タッチパッド**: 通常のドラッグを始めた場所に丸を出す（`TouchPadEnabled`、`TouchPadSize` 60px、`TouchPadAlpha` 0.25）。先端から `TouchPadHideNearHead`（120px）以内なら出さない。指を離すと消える
+- **色**（すべて `UserControlSetting`）: 歩いた道と進める道は `PathColor`、進めない道は `BlockedColor`、戻すマスは `RewindColor`、目標の印は進む `TargetMarkerColor`・戻す `RewindTargetMarkerColor`、ヒントの線は `HintLineColor`、枠の光は `NextStepColor` / `NextStepBlockedColor` / `InteractableColor`
+- **パグの速さ**（`PlayerPug`、マス/秒）: `PugBaseSpeed` 8、遅れ1マスごとに `PugCatchUpSpeed` 3 を足す、`PugMaxSpeed` 30 が上限
+- 進めない時（ギミックの決まり違い・扉・Goal 未解放）は先端のブロックが横に揺れて Refused 音（`Block.PlayShake`、`RefusalFeedback`）
 
 ---
 
@@ -100,6 +97,22 @@
 - **枠の光（`InGameMap.refreshFrames`）**: 頭の隣の進めるマスは黄色（`NextStepColor`）、頭の隣で進めないマス（経路の外・空き以外。壁・閉じた扉・向きの違うやじるしなど）は赤（`NextStepBlockedColor`）。鍵・スイッチ・ワープの入口で、まだ通っていないマスは緑（`InteractableColor`）。光は `BlockPathView` で往復する（`TweenAlpha.PingPong`）。ワープの出口と閉じた扉は緑にしない
 - **進めない時**: 頭の隣に進めるマスが無いと、「進めません。巻き戻してください」を出す（`GameView.onStuckChanged`、`Toast.CreatePersistent`）。進めない間は消えず、巻き戻すと消える。巻き戻しの許可が OFF でも、進めない間は 1 回だけ巻き戻せる（`InGameMap.CanRewindNow`。設定は変えない）
 
+## 2.7 描画順（_viewOrder）
+
+マップの重なり順。コード: `Game/Map/MapBlockView.cs`（`Create`・`buildRing`・`getBlockOrderIndex`）、`MapGenerateManager.cs`（`CreateOrders`）、`Game/Block/Block.cs`（`SetDiagonalOrder`）、`Game/Map/IsoDepth.cs`。
+
+- マップの親（`generateRoot`）の下に、`_viewOrder`、`_viewOrder (1)`、`(2)`… という親を作る（`CreateOrders`。足りない分は `_viewOrderBase` を複製）。数は `2 × (幅 + 高さ − 1 + 2)`。最後の +2 は枠の分の列
+- 斜めの列 g = `(幅 − 1) − x + y`（右奥の角が 0、左手前へ増える）。x − y が同じマスは画面上で同じ高さなので、同じ列になる
+- 親の番号: 列 g のブロックは `2g`、その列の枠のデコは `2g + 1`。枠は `RingDiagonalPad`（2）だけ奥の列にずらす（マップの外の枠が負の番号にならないように）
+- ブロックの `SortIndex` = `g × 幅 + (幅 − x)`（`SetDiagonalOrder`）。`Create` で SortIndex の小さい順（奥から）に最後へ並べ直すので、手前のブロックほど後から描かれる。同じ列の中は x が小さい方が手前
+- 枠（マップの奥側と右側の外）: `buildRing` で空のマスを2層並べる（1層目の内側は 60% 小さい・普通のデコ、20% なし、20% 高いデコ。2層目は高いデコ）。選び方は位置とテーマのハッシュで決まるので毎回同じ（`pickInner`・`hashCell`）。枠の並び（`ringCells`）は `addRingCells` の鍵（行を反転して数える）で決まる
+- 背景（`bg`）は一番奥（`ShowBackground` で最初の子にする）
+- 移動するパグ: `IsoDepth.PlaceAfter` で、立っているブロックのすぐ後ろ（奥）に入れる。2つのブロックのうち手前を選ぶ時は `IsoDepth.Front`（`SortIndex` の大きい方）。ガーデン（`GardenView`）も同じ `PlaceAfter` を使う
+- ブロックの中の見た目（ギミックのアイコン・チェックポイントの★）は `Block.SortIndex` を基準に出す（`gimmickView.Build`・`checkpointStar.Create`）
+- タップの判定（`TilePicker`）も `SortIndex` が大きい（手前の）ブロックを優先する
+- 古い `Block.SetOrder`（行ごとの順）は、ガーデン（`GardenMap`）だけが使う。マップは `SetDiagonalOrder` を使う
+
+---
 ## 3. 画面と流れ
 
 ```
@@ -328,3 +341,4 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 9. **ギミックの説明文と見た目の調整**: `GimmickSetting` の値を遊んで決める。ボーナスやコンボの表示（`InGameMap` の色・時間）はまだコード内（ギミックの設定に移すか決める）
 10. 見送り: 交差できる橋、氷
 - キャラ追加: character.csv に 1 行足して `run_pug_gen.ps1 -Ids "502"`（新しい毛色はスクリプトの `$Fur`、新しい衣装は `PugGen5.cs` に追加）
+
