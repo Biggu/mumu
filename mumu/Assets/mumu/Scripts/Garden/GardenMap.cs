@@ -13,14 +13,14 @@ namespace mumu
     {
         /// <summary>おにわのテーマ</summary>
         public const int ThemeId = 1;
+        /// <summary>1マスの大きさ（px）。10 マスを 720 幅いっぱいに置くため 72（720 ÷ 10）</summary>
+        public const float CellSize = 72f;
 
         private readonly List<Vector2Int> walkableCells = new List<Vector2Int>();
         private GardenLayout layout = null;
         private GameObject mapRoot = null;
         private int width = 0;
         private int height = 0;
-        private float centerOffsetX = 0f;
-        private float centerOffsetY = 0f;
         private bool[,] isWalkable = null;
         private Block[,] blockArray = null;
 
@@ -49,8 +49,6 @@ namespace mumu
             width = layout.Width;
             isWalkable = new bool[width, height];
             blockArray = new Block[width, height];
-            centerOffsetX = (width - height) * MapLayout.HalfTileWidth * 0.5f;
-            centerOffsetY = (width + height - 2) * MapLayout.HalfTileHeight * 0.5f;
 
             var blocks = new List<Block>(width * height);
             var noSubTypes = new List<eBlockSubType>();
@@ -62,9 +60,9 @@ namespace mumu
                     Block block = Object.Instantiate(prefab, mapRoot.transform);
                     var rect = (RectTransform)block.transform;
                     rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                    rect.sizeDelta = new Vector2(MapLayout.BlockSize, MapLayout.BlockSize);
-                    rect.anchoredPosition = getBlockPosition(x, y);
-                    block.SetOrder(x, (height - 1) - y, width, height);
+                    rect.sizeDelta = new Vector2(CellSize, CellSize * MapLayout.TileHeightRate);
+                    rect.anchoredPosition = getBlockPosition(x, y) + MapLayout.RectOffset(CellSize);
+                    block.SetOrder(x, y, width, height);
                     block.Setup(type, noSubTypes, Sprites);
                     block.SetGardenGround();
                     blocks.Add(block);
@@ -149,7 +147,7 @@ namespace mumu
         /// <param name="_cell"></param>
         public Vector2 GetTopFacePosition(Vector2Int _cell)
         {
-            return getBlockPosition(_cell.x, _cell.y) + new Vector2(0f, MapLayout.TopFaceOffsetY);
+            return getBlockPosition(_cell.x, _cell.y);
         }
 
         /// <summary>
@@ -167,7 +165,7 @@ namespace mumu
                     {
                         continue;
                     }
-                    GridUtility.ExpandBounds(getBlockPosition(x, y), MapLayout.BlockSize, MapLayout.RaiseHeight, ref min, ref max);
+                    GridUtility.ExpandBounds(getBlockPosition(x, y), CellSize, 0f, ref min, ref max);
                 }
             }
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
@@ -182,13 +180,14 @@ namespace mumu
         }
 
         /// <summary>
-        /// マスの表示位置（InGameMap と同じ並び）
+        /// マスの表示位置（フラットな正方形。盤面の中心が原点、y=0 が画面の上。InGameMap と同じ並び）
         /// </summary>
         /// <param name="_x"></param>
         /// <param name="_y"></param>
         private Vector2 getBlockPosition(int _x, int _y)
         {
-            return GridUtility.IsoPosition(_x, _y, height, MapLayout.HalfTileWidth, MapLayout.HalfTileHeight) - new Vector2(centerOffsetX, centerOffsetY);
+            float pitch = CellSize + MapLayoutSetting.Current.AdditionalCellSpacing;
+            return new Vector2((_x - (width - 1) * 0.5f) * pitch, ((height - 1) * 0.5f - _y) * pitch);
         }
     }
 }

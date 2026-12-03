@@ -47,6 +47,8 @@ namespace mumu
         private Image deco;
         /// <summary>このブロックに出すデコ（0〜7）。-1 はデコなし（平らな土台だけ）</summary>
         private int decoChoice = -1;
+        /// <summary>デコの大きさと位置を決めるテーマ（DecoSetting）</summary>
+        private int decoThemeId = DecoSetting.DefaultThemeId;
         /// <summary>ラベル</summary>
         [SerializeField]
         private TextMeshProUGUI text;
@@ -168,7 +170,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 描画順を設定
+        /// 描画順を設定（_y が 0 は画面の上。下の行ほど後から描いて、上の行の土台を隠す）
         /// </summary>
         /// <param name="_x"></param>
         /// <param name="_y"></param>
@@ -176,21 +178,7 @@ namespace mumu
         /// <param name="_maxY"></param>
         public void SetOrder(int _x, int _y, int _maxX, int _maxY)
         {
-            SortIndex = (_maxX * _maxY) - (_y * _maxX + _x);
-        }
-
-        /// <summary>
-        /// 描画順を設定（斜めの列ごと。右奥の角が一番奥、左手前の角が一番手前）。
-        /// x - y が同じマスは画面上で同じ高さなので、同じ斜めの列の中は x の小さい方を手前にする（重ならないので見た目は変わらない）
-        /// </summary>
-        /// <param name="_x"></param>
-        /// <param name="_y"></param>
-        /// <param name="_maxX"></param>
-        /// <param name="_maxY"></param>
-        public void SetDiagonalOrder(int _x, int _y, int _maxX, int _maxY)
-        {
-            int diagonal = (_maxX - 1) - _x + _y;
-            SortIndex = diagonal * _maxX + (_maxX - _x);
+            SortIndex = _y * _maxX + _x;
         }
 
         /// <summary>
@@ -501,11 +489,13 @@ namespace mumu
         }
 
         /// <summary>
-        /// デコの番号を決める（Setup より前に呼ぶ。-1 でデコなし）
+        /// デコの番号と、そのテーマ（大きさ・位置は DecoSetting）を決める（Setup より前に呼ぶ。-1 でデコなし）
         /// </summary>
+        /// <param name="_themeId"></param>
         /// <param name="_index"></param>
-        public void SetDecoChoice(int _index)
+        public void SetDecoChoice(int _themeId, int _index)
         {
+            decoThemeId = _themeId;
             decoChoice = _index;
         }
 
@@ -639,14 +629,15 @@ namespace mumu
             Sprite sprite = sprites.GetDeco(decoIndex);
             deco.sprite = sprite;
 
-            // デコの根元は上面の中心（判定と同じ高さ）に置き、背の高いデコは上に伸びる
+            // 大きさと位置は枠のデコと同じ DecoSetting（テーマごと・デコの番号ごと）
+            DecoEntry setting = DecoSetting.Current.Get(decoThemeId, decoIndex);
+            deco.SetNativeSize();
             RectTransform rect = deco.rectTransform;
-            rect.anchorMin = new Vector2(0f, 0.5f);
-            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, MapLayout.JudgeTopCenterOffsetY);
-            float width = ((RectTransform)transform).rect.width;
-            rect.sizeDelta = new Vector2(0f, width * sprite.rect.height / sprite.rect.width);
+            rect.localScale = new Vector3(setting.Deco.Scale.x, setting.Deco.Scale.y, 1f);
+            rect.anchoredPosition = setting.Deco.Position;
         }
 
         /// <summary>

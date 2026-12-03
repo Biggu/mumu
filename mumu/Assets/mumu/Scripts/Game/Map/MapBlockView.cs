@@ -17,21 +17,18 @@ namespace mumu
         private readonly List<RingBlock> ring = new List<RingBlock>();
         /// <summary>枠のマス（マップの外。長押し・タップで一番近いブロックを探す時に使う）</summary>
         private readonly List<Vector2Int> ringCells = new List<Vector2Int>();
-        /// <summary>枠の高いデコ（使い回す）。デコの番号 0〜3</summary>
+        /// <summary>枠の高いデコ（外側の層・使い回す）</summary>
         private readonly List<RingDeco> tallDecos = new List<RingDeco>();
-        /// <summary>枠の小さい・普通のデコ（使い回す）。デコの番号 4〜7</summary>
+        /// <summary>枠の小さいデコ（内側の層・使い回す）</summary>
         private readonly List<RingDeco> smallDecos = new List<RingDeco>();
-        /// <summary>デコの番号がこの数より小さければ高いデコ</summary>
+        /// <summary>枠の層の数（マップに近い方から 1, 2）</summary>
+        private const int RingThickness = 2;
+        /// <summary>デコの番号がこの数より小さければ高いデコ（0〜3）。4 以上は小さいデコ</summary>
         private const int TallDecoCount = 4;
-        /// <summary>ブロックと枠の生成（表示順の親もここで作る）</summary>
-        private MapGenerateManager generator = null;
-        /// <summary>
-        /// 斜めの列（x - y が同じマス）ごとの表示順の親。2 × (斜めの列の数) 個（斜めの列 g のブロックは 2g、デコは 2g+1）。
-        /// 5x5 なら斜めの列は 9 本 → マップ分 18 個（枠の分 +4 個）
-        /// </summary>
+        /// <summary>表示順の親（行ごとに2つ。行 y の枠とブロックは 2 × (y + 枠の層数)、デコはその次）</summary>
         private List<Transform> orders = new List<Transform>();
-        /// <summary>枠（マップの奥側・右側）が使う、マップの一番奥の斜めの列よりさらに奥の列の数（枠は 2 層なので 2）</summary>
-        private const int RingDiagonalPad = 2;
+        /// <summary>ブロックを生成する時の生成役</summary>
+        private MapGenerateManager generator = null;
 
         /// <summary>枠の1マス（配置と並び順）</summary>
         private struct RingCell
@@ -64,7 +61,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// ブロックを生成して並べる（奥から手前の順）
+        /// ブロックを生成して並べる（枠の層の上、ブロックの層に入れる）
         /// </summary>
         /// <param name="_prefab"></param>
         /// <param name="_generator"></param>
@@ -76,16 +73,18 @@ namespace mumu
 
             blocks = new Block[xCount, yCount];
             generator = _generator;
-            // 斜めの列は (幅 + 高さ - 1) 本。枠の分の奥の列を足す
-            orders = generator.CreateOrders(2 * (xCount + yCount - 1 + RingDiagonalPad));
-            var created = new List<Block>(xCount * yCount);
-            var size = new Vector2(MapLayout.BlockSize, MapLayout.BlockSize);
+
+            // 行ごとの親（上の枠の行から、マスの一番下の行まで）
+            orders = generator.CreateOrders(2 * (yCount + RingThickness));
+
             var center = new Vector2(0.5f, 0.5f);
-            for (int x = 0; x < xCount; x++)
+            var size = new Vector2(MapLayout.CellSize, MapLayout.CellSize * MapLayout.TileHeightRate);
+            // 画面の上の行から作る（後から作った下の行が上の行の土台の上に重なる）
+            for (int y = 0; y < yCount; y++)
             {
-                for (int y = 0; y < yCount; y++)
+                for (int x = 0; x < xCount; x++)
                 {
-                    Block newBlock = generator.CreateBlock(_prefab, orders[getBlockOrderIndex(x, y, xCount)]);
+                    Block newBlock = generator.CreateBlock(_prefab, orders[rowOrder(y)]);
                     RectTransform rect = (RectTransform)newBlock.transform;
 
                     rect.anchorMin = center;
@@ -94,45 +93,13 @@ namespace mumu
                     rect.localScale = Vector3.one;
                     rect.localRotation = Quaternion.identity;
                     rect.sizeDelta = size;
-                    rect.anchoredPosition = layout.BlockPosition(x, y);
+                    rect.anchoredPosition = layout.BlockRectPosition(x, y);
 
-                    newBlock.SetDiagonalOrder(x, y, xCount, yCount);
+                    newBlock.SetOrder(x, y, xCount, yCount);
                     blocks[x, y] = newBlock;
-                    created.Add(newBlock);
                 }
             }
-
-            created.Sort((_a, _b) => _a.SortIndex.CompareTo(_b.SortIndex));
-            foreach (Block block in created)
-            {
-                block.transform.SetAsLastSibling();
-            }
         }
-
-        /// <summary>
-        /// 斜めの列の番号（右奥の角 = 0、左手前の角に向かって増える）。
-        /// x - y が同じマスは画面上で同じ高さにあるので同じ番号になる。枠のマス（マップの外）は 0 より小さくなる
-        /// </summary>
-        /// <param name="_x"></param>
-        /// <param name="_y"></param>
-        /// <param name="_width"></param>
-        private static int getDiagonal(int _x, int _y, int _width)
-        {
-            return (_width - 1) - _x + _y;
-        }
-
-        /// <summary>
-        /// マス (x, y) のブロックの表示順の親の番号（デコはその次の番号）。
-        /// 枠の分の奥の列 (RingDiagonalPad) だけずらしてあるので、マップの右奥の角のブロックは 2 * RingDiagonalPad 番
-        /// </summary>
-        /// <param name="_x"></param>
-        /// <param name="_y"></param>
-        /// <param name="_width"></param>
-        private static int getBlockOrderIndex(int _x, int _y, int _width)
-        {
-            return 2 * (getDiagonal(_x, _y, _width) + RingDiagonalPad);
-        }
-
 
         /// <summary>
         /// マップデータ（地形・ギミック・テーマ・チェックポイント）をブロックに反映
@@ -150,7 +117,10 @@ namespace mumu
                 for (int y = 0; y < _mapData.height; y++)
                 {
                     Block block = blocks[x, y];
-                    block.Setup(_mapData.GetBlockType(x, y), _mapData.GetBlockSubTypes(x, y), _sprites);
+                    eBlockType type = _mapData.GetBlockType(x, y);
+                    // 通れないブロックには短いデコ（小さいデコ 4〜7）を置く。Setup より前に決める
+                    block.SetDecoChoice(_mapData.themeId, BlockTypeUtility.IsObstruct(type) ? TallDecoCount + hashCell(x, y, _mapData.themeId) % 4 : -1);
+                    block.Setup(type, _mapData.GetBlockSubTypes(x, y), _sprites);
                     block.SetupPug(_pugSprites);
                     block.SetDecoVisible(!_mapData.IsNearStartOrGoal(x, y));
                 }
@@ -163,8 +133,8 @@ namespace mumu
         }
 
         /// <summary>
-        /// マップの奥側と右側の縁に沿って2マス分の枠を並べる（外側は高いデコ、内側は 60% 小さい・普通、20% なし、20% 高い）
-        /// 枠は軽いブロック（土台とデコだけ）で、作り直さず使い回す。デコの選び方は位置とテーマで決まる（毎回同じ）
+        /// マップの上・左・右の外側に、1マス分の枠を並べる（下は並べない）。
+        /// 枠は軽いブロック（土台とデコ）で、作り直さず使い回す。デコは位置とテーマで決まる（毎回同じ）
         /// </summary>
         /// <param name="_mapData"></param>
         /// <param name="_sprites"></param>
@@ -177,33 +147,20 @@ namespace mumu
 
             int w = _mapData.width;
             int h = _mapData.height;
-            var outside = findOutside(_mapData);
 
-            // マップの奥側と右側の縁に沿って、空のマスを1層目・2層目として並べる（1層目は内側のデコ、2層目は外側の高いデコ）
-            var layer1 = new HashSet<Vector2Int>();
-            for (int x = 0; x < w; x++)
-            {
-                for (int y = 0; y < h; y++)
-                {
-                    if (!isMapCell(_mapData, x, y))
-                    {
-                        continue;
-                    }
-                    addRingCell(_mapData, outside, new Vector2Int(x, y - 1), layer1, null);
-                    addRingCell(_mapData, outside, new Vector2Int(x + 1, y), layer1, null);
-                }
-            }
-
-            var layer2 = new HashSet<Vector2Int>();
-            foreach (Vector2Int cell in layer1)
-            {
-                addRingCell(_mapData, outside, new Vector2Int(cell.x, cell.y - 1), layer2, layer1);
-                addRingCell(_mapData, outside, new Vector2Int(cell.x + 1, cell.y), layer2, layer1);
-            }
-
+            // 枠は2マス分。マスに近い層は小さいデコか空き（20%）、外側の層は高いデコ
             var cells = new List<RingCell>();
-            addRingCells(cells, layer1, false, _mapData);
-            addRingCells(cells, layer2, true, _mapData);
+            foreach (KeyValuePair<Vector2Int, int> pair in ringShapeCells(_mapData))
+            {
+                Vector2Int cell = pair.Key;
+                bool isOuter = pair.Value == RingThickness;
+                int hash = hashCell(cell.x, cell.y, _mapData.themeId);
+                int pick = isOuter ? hash % TallDecoCount : pickInner(hash);
+                // 並び順（奥の行ほど小さい鍵）
+                int flippedY = h - 1 - cell.y;
+                int key = w * h - (flippedY * (w + 2 * RingThickness) + cell.x);
+                cells.Add(new RingCell { X = cell.x, Y = cell.y, Pick = pick, Key = key });
+            }
             cells.Sort((_a, _b) => _a.Key.CompareTo(_b.Key));
 
             ringCells.Clear();
@@ -212,37 +169,38 @@ namespace mumu
                 ringCells.Add(new Vector2Int(cell.X, cell.Y));
             }
 
+            // 土台を全部並べてから、デコを並べる（デコが土台に隠れないように）
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (i >= ring.Count && !addRingBlock())
+                {
+                    break;
+                }
+                RingBlock b = ring[i];
+                b.transform.SetParent(orders[rowOrder(cells[i].Y)], false);
+                setupRingRect((RectTransform)b.transform, cells[i]);
+                b.transform.SetAsLastSibling();
+                b.Show(_sprites.Obstruct);
+            }
+
             int tallUsed = 0;
             int smallUsed = 0;
             for (int i = 0; i < cells.Count; i++)
             {
-                if (i >= ring.Count)
-                {
-                    if (!addRingBlock())
-                    {
-                        break;
-                    }
-                }
-
-                RingCell cell = cells[i];
-                // 枠のマスもマップと同じ斜めの列の親に入れる（土台もデコも）。範囲外にならないように収める
-                int orderIndex = Mathf.Clamp(getBlockOrderIndex(cell.X, cell.Y, w), 0, orders.Count - 2);
-                RingBlock b = ring[i];
-                b.transform.SetParent(orders[orderIndex], false);
-                setupRingRect((RectTransform)b.transform, cell);
-                b.transform.SetAsLastSibling();
-                b.Show(_sprites.Obstruct);
-
-                if (cell.Pick < 0)
+                if (i >= ring.Count || cells[i].Pick < 0)
                 {
                     continue;
                 }
-                bool isTall = cell.Pick < TallDecoCount;
+                bool isTall = cells[i].Pick < TallDecoCount;
                 RingDeco d = getRingDeco(isTall, isTall ? tallUsed++ : smallUsed++);
-                d.transform.SetParent(orders[orderIndex + 1], false);
-                setupRingRect((RectTransform)d.transform, cell);
+                if (d == null)
+                {
+                    continue;
+                }
+                d.transform.SetParent(orders[decoOrder(cells[i].Y)], false);
+                setupRingRect((RectTransform)d.transform, cells[i]);
                 d.transform.SetAsLastSibling();
-                d.Show(_sprites.GetDeco(cell.Pick), _mapData.themeId, cell.Pick);
+                d.Show(_sprites.GetDeco(cells[i].Pick), _mapData.themeId, cells[i].Pick);
             }
 
             for (int i = cells.Count; i < ring.Count; i++)
@@ -260,74 +218,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// マップの外側とつながる空のマス（地形の中の穴は入らない）
-        /// </summary>
-        /// <param name="_mapData"></param>
-        private static HashSet<Vector2Int> findOutside(MapData _mapData)
-        {
-            var outside = new HashSet<Vector2Int>();
-            var queue = new Queue<Vector2Int>();
-            var start = new Vector2Int(-2, -2);
-            outside.Add(start);
-            queue.Enqueue(start);
-            while (queue.Count > 0)
-            {
-                Vector2Int cell = queue.Dequeue();
-                foreach (Vector2Int next in new[] { cell + Vector2Int.up, cell + Vector2Int.down, cell + Vector2Int.left, cell + Vector2Int.right })
-                {
-                    if (next.x < -2 || next.y < -2 || next.x > _mapData.width + 1 || next.y > _mapData.height + 1)
-                    {
-                        continue;
-                    }
-                    if (isMapCell(_mapData, next.x, next.y) || !outside.Add(next))
-                    {
-                        continue;
-                    }
-                    queue.Enqueue(next);
-                }
-            }
-            return outside;
-        }
-        /// <summary>
-        /// 枠の候補を集める（空のマスだけ。_exclude にあるマスは入れない）
-        /// </summary>
-        /// <param name="_mapData"></param>
-        /// <param name="_outside"></param>
-        /// <param name="_cell"></param>
-        /// <param name="_set"></param>
-        /// <param name="_exclude"></param>
-        private static void addRingCell(MapData _mapData, HashSet<Vector2Int> _outside, Vector2Int _cell, HashSet<Vector2Int> _set, HashSet<Vector2Int> _exclude)
-        {
-            if (!_outside.Contains(_cell) || isMapCell(_mapData, _cell.x, _cell.y) || (_exclude != null && _exclude.Contains(_cell)))
-            {
-                return;
-            }
-            _set.Add(_cell);
-        }
-
-        /// <summary>
-        /// 枠の候補を並び順の鍵つきで _cells に追加する
-        /// </summary>
-        /// <param name="_cells"></param>
-        /// <param name="_layer"></param>
-        /// <param name="_outer"></param>
-        /// <param name="_mapData"></param>
-        private static void addRingCells(List<RingCell> _cells, HashSet<Vector2Int> _layer, bool _outer, MapData _mapData)
-        {
-            int w = _mapData.width;
-            int h = _mapData.height;
-            foreach (Vector2Int cell in _layer)
-            {
-                int hash = hashCell(cell.x, cell.y, _mapData.themeId);
-                // マップの SortIndex と同じく行は反転して数える（奥の行ほど小さい鍵）。行の幅は w + 2 で全部違う鍵になる
-                int flippedY = h - 1 - cell.y;
-                int key = w * h - (flippedY * (w + 2) + cell.x);
-                _cells.Add(new RingCell { X = cell.x, Y = cell.y, Pick = _outer ? (hash % 4) : pickInner(hash), Key = key });
-            }
-        }
-
-        /// <summary>
-        /// マスがマップの地形（空でない）か
+        /// マスが地形の中か（盤面の中で、空きでない）
         /// </summary>
         /// <param name="_mapData"></param>
         /// <param name="_x"></param>
@@ -336,12 +227,98 @@ namespace mumu
         {
             return _x >= 0 && _y >= 0 && _x < _mapData.width && _y < _mapData.height && _mapData.GetBlockType(_x, _y) != eBlockType.Empty;
         }
+
+        /// <summary>
+        /// 地形の形に沿った枠のマス（地形の上・左・右から、RingThickness マス分）。戻り値は マス → 層（1 = 地形に近い）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        private static Dictionary<Vector2Int, int> ringShapeCells(MapData _mapData)
+        {
+            var layers = new Dictionary<Vector2Int, int>();
+            var queue = new Queue<Vector2Int>();
+
+            // 1層目：地形の上・左・右に接する空きマス（地形の下は除く）
+            for (int x = 0; x < _mapData.width; x++)
+            {
+                for (int y = 0; y < _mapData.height; y++)
+                {
+                    if (!isMapCell(_mapData, x, y))
+                    {
+                        continue;
+                    }
+                    foreach (Vector2Int next in new[] { new Vector2Int(x, y - 1), new Vector2Int(x - 1, y), new Vector2Int(x + 1, y) })
+                    {
+                        if (isRingCandidate(_mapData, next) && !layers.ContainsKey(next))
+                        {
+                            layers[next] = 1;
+                            queue.Enqueue(next);
+                        }
+                    }
+                }
+            }
+
+            // 2層目以降：外へ広げる（RingThickness まで）
+            while (queue.Count > 0)
+            {
+                Vector2Int cell = queue.Dequeue();
+                int layer = layers[cell];
+                if (layer >= RingThickness)
+                {
+                    continue;
+                }
+                foreach (Vector2Int next in new[] { cell + Vector2Int.up, cell + Vector2Int.down, cell + Vector2Int.left, cell + Vector2Int.right })
+                {
+                    if (isRingCandidate(_mapData, next) && !layers.ContainsKey(next))
+                    {
+                        layers[next] = layer + 1;
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+            return layers;
+        }
+
+        /// <summary>
+        /// 枠に使えるマスか（地形の外、マップの範囲の上と左右の外側、地形の下側ではない）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_cell"></param>
+        private static bool isRingCandidate(MapData _mapData, Vector2Int _cell)
+        {
+            if (_cell.y < -RingThickness || _cell.y >= _mapData.height)
+            {
+                return false;
+            }
+            if (_cell.x < -RingThickness || _cell.x >= _mapData.width + RingThickness)
+            {
+                return false;
+            }
+            if (isMapCell(_mapData, _cell.x, _cell.y))
+            {
+                return false;
+            }
+            return !isMapCell(_mapData, _cell.x, _cell.y - 1);
+        }
+
+        /// <summary>
+        /// 内側の枠のデコ（80%: 小さいデコ 4〜7、20%: なし -1）
+        /// </summary>
+        /// <param name="_hash"></param>
+        private static int pickInner(int _hash)
+        {
+            if (_hash % 100 < 80)
+            {
+                return TallDecoCount + (_hash / 100) % TallDecoCount;
+            }
+            return -1;
+        }
+
         /// <summary>
         /// 枠のブロックを1つ増やす（プレハブがなければ false）
         /// </summary>
         private bool addRingBlock()
         {
-            RingBlock b = generator.CreateRingBlock();
+            RingBlock b = generator.CreateRingBlock(orders[0]);
             if (b == null)
             {
                 return false;
@@ -351,7 +328,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 高い・小さいデコを、使い回す所から取る（足りなければ作る）
+        /// 枠のデコを、使い回す所から取る（足りなければ作る）。プレハブがなければ null
         /// </summary>
         /// <param name="_isTall"></param>
         /// <param name="_index"></param>
@@ -360,7 +337,7 @@ namespace mumu
             List<RingDeco> pool = _isTall ? tallDecos : smallDecos;
             if (_index >= pool.Count)
             {
-                pool.Add(generator.CreateRingDeco(_isTall));
+                pool.Add(generator.CreateRingDeco(_isTall, orders[1]));
             }
             return pool[_index];
         }
@@ -378,26 +355,26 @@ namespace mumu
             _rect.pivot = center;
             _rect.localScale = Vector3.one;
             _rect.localRotation = Quaternion.identity;
-            _rect.sizeDelta = new Vector2(MapLayout.BlockSize, MapLayout.BlockSize);
-            _rect.anchoredPosition = layout.BlockPosition(_cell.X, _cell.Y);
+            _rect.sizeDelta = new Vector2(MapLayout.CellSize, MapLayout.CellSize * MapLayout.TileHeightRate);
+            _rect.anchoredPosition = layout.BlockRectPosition(_cell.X, _cell.Y);
         }
 
         /// <summary>
-        /// 内側の枠のデコ（60%: 小さい・普通 4〜7、20%: なし -1、20%: 高い 0〜3）
+        /// 行 y の枠とブロックの親の番号（上の枠の行 y = -RingThickness が 0）
         /// </summary>
-        /// <param name="_hash"></param>
-        private static int pickInner(int _hash)
+        /// <param name="_y"></param>
+        private static int rowOrder(int _y)
         {
-            int r = _hash % 100;
-            if (r < 60)
-            {
-                return 4 + (_hash / 100) % 4;
-            }
-            if (r < 80)
-            {
-                return -1;
-            }
-            return (_hash / 100) % 4;
+            return 2 * (_y + RingThickness);
+        }
+
+        /// <summary>
+        /// 行 y のデコの親の番号（枠とブロックの親の次）
+        /// </summary>
+        /// <param name="_y"></param>
+        private static int decoOrder(int _y)
+        {
+            return rowOrder(_y) + 1;
         }
 
         /// <summary>
@@ -482,6 +459,5 @@ namespace mumu
 
             gimmickSync.Apply(block, _cell, step, lockedIndex, _path, _mapData);
         }
-
     }
 }

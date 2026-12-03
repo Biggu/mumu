@@ -1,0 +1,362 @@
+# Project: Complete 2D Top-Down Puzzle Game Asset Pack
+
+Create a professional, high-quality 2D game asset pack for a nature-themed puzzle game.
+
+The entire asset collection must have a consistent visual style, color palette, lighting direction, pixel density, and artistic quality.
+
+## 1. Overall Art Direction
+
+- Art style: Rich, detailed pixel art.
+- Camera perspective: Pure top-down (looking straight down, 90-degree overhead view).
+- Base grid: 64 × 64 pixels.
+- Visual quality: High-quality polished pixel art with detailed shading.
+- Colors: Rich, vibrant, natural greens, earthy browns, and stone colors.
+- Lighting: Consistent soft lighting with clear highlights and shadows.
+- Outlines: Clean pixel-art edges.
+- Texture: Detailed leaves, soil, stones, and vegetation.
+- No 3D rendering.
+- No isometric perspective.
+- No side-view platformer perspective.
+- No cartoon vector graphics.
+
+All assets must look like they belong to the same game.
+
+## 2. Asset Categories
+
+Create approximately 60–80 individual assets, organized into the following categories.
+
+### A. Block Upper (Terrain Surface)
+
+Create different 64 × 64 pixel terrain surface tiles.
+
+Required variations:
+1. Fresh green grass.
+2. Dark green grass.
+3. Light green grass.
+4. Grass with small scattered leaves.
+5. Grass with small flowers.
+6. Mossy grass.
+7. Dry grass.
+8. Brown dirt.
+9. Rocky ground.
+10. Stone ground.
+
+Requirements:
+- Each tile must fit exactly into a 64 × 64 grid.
+- Consistent pixel scale.
+- Natural-looking texture.
+- Tile edges must align correctly.
+- Create variations rather than repeating identical patterns.
+
+### B. Block Base (Ground Underlayer)
+
+Create independent terrain underlayer assets.
+
+Required variations:
+1. Normal soil.
+2. Dark soil.
+3. Rocky soil.
+4. Mossy soil.
+5. Earth with small stones.
+6. Root-covered soil.
+7. Grass and soil combination.
+8. Dark forest earth.
+
+Requirements:
+- 64 × 64 pixels per tile.
+- Compatible with the Block Upper assets.
+- Consistent visual style.
+- No visible vertical block sides.
+- Designed for a pure top-down game.
+
+### C. Tree Leaves Only
+
+Create 10–15 different tree canopy sprites.
+
+Required shapes:
+1. Round leafy canopy.
+2. Large round canopy.
+3. Irregular natural canopy.
+4. Dense leafy canopy.
+5. Small leafy canopy.
+6. Pine tree canopy.
+7. Wide spreading canopy.
+8. Bright green canopy.
+9. Dark green canopy.
+10. Yellow-green canopy.
+11. Multi-layered canopy.
+12. Unusual organic shapes.
+
+Requirements:
+- Leaves only.
+- Absolutely no trunks or branches.
+- Transparent background.
+- Recommended canvas sizes: 128 × 128 or 192 × 192 pixels.
+- Each canopy must have a distinct silhouette.
+- Detailed individual leaf clusters.
+- Natural highlights and deep shadows.
+
+### D. Tree Trunks Only
+
+Create 8–12 independent tree trunk sprites.
+
+Required variations:
+1. Small straight trunk.
+2. Large straight trunk.
+3. Wide old tree trunk.
+4. Branching trunk.
+5. Twisted trunk.
+6. Multiple exposed roots.
+7. Dark brown trunk.
+8. Light brown trunk.
+9. Ancient tree trunk.
+10. Small tree stump.
+
+Requirements:
+- No leaves or foliage.
+- Pure top-down perspective.
+- Transparent background.
+- Recommended canvas: 128 × 128 pixels.
+- Designed to work together with the separate tree canopy assets.
+- Keep trunk positioning and center alignment consistent.
+
+### E. Floor Decorations
+
+Create 25–30 independent environmental decoration sprites.
+
+**Bushes**
+- Small bush.
+- Round bush.
+- Wide bush.
+- Dense bush.
+- Flowering bush.
+
+**Rocks**
+- Small stone.
+- Large stone.
+- Rock cluster.
+- Flat stone.
+- Moss-covered rock.
+- Different rock shapes.
+
+**Flowers**
+- Small white flowers.
+- Yellow flowers.
+- Red flowers.
+- Blue flowers.
+- Small flower clusters.
+
+**Mushrooms**
+- Red mushrooms.
+- Brown mushrooms.
+- Small mushroom clusters.
+- Different mushroom sizes.
+
+**Grass and Plants**
+- Small grass tufts.
+- Tall grass.
+- Ferns.
+- Small plants.
+- Leaf clusters.
+- Vines.
+- Moss patches.
+- Fallen branches.
+
+Requirements:
+- Each object must be an independent sprite.
+- Transparent background.
+- Canvas sizes can vary between 32 × 32, 64 × 64, 96 × 96, and 128 × 128 pixels.
+- Different shapes and silhouettes.
+- No unnecessary empty space.
+- Consistent lighting and pixel-art style.
+
+## 3. Background (BG) — Very Important
+
+Create one large static grass background.
+
+Recommended size: 1024 × 1024 pixels.
+
+Use the uploaded grass reference image as the main visual reference.
+
+The background should have:
+
+- A natural green grass base color.
+- Small, scattered leaf-like patterns.
+- Subtle variations in green.
+- Small light-green and yellow-green details.
+- Plenty of clean, empty grass space.
+- A soft, natural appearance.
+
+The leaf patterns should be sparse and irregularly distributed, similar to the uploaded reference.
+
+IMPORTANT:
+The background must contain ONLY grass texture and small scattered leaf patterns.
+
+DO NOT include:
+- Trees.
+- Bushes.
+- Flowers.
+- Rocks.
+- Mushrooms.
+- Large plants.
+- Grass tufts.
+- Buildings.
+- Characters.
+- Objects or decorations.
+
+Do not create a conventional visible tile grid.
+Do not create obvious repeating patterns.
+The result should look like a clean, natural grass surface.
+
+## 4. Technical Requirements
+
+These requirements are mandatory.
+
+- File format: PNG.
+- Individual objects: RGBA with transparent backgrounds.
+- Preserve crisp pixel-art edges.
+- No JPEG compression.
+- No white backgrounds.
+- No checkerboard patterns baked into the images.
+- No watermarks.
+- No labels or text.
+- No borders around sprites.
+- No shadows outside the sprite unless intentionally part of the asset.
+- Maintain consistent pixel density.
+- All terrain tiles must fit the 64 × 64 base grid.
+
+IMPORTANT: Do not combine different assets into one sprite sheet as the final deliverable.
+
+Every asset must be exported as a separate PNG file.
+
+Do not resize or crop assets arbitrarily. Preserve the intended dimensions and transparent padding needed for alignment.
+
+## 5. Folder Structure
+
+Organize the final assets as follows:
+
+GameAssets/
+│
+├── Blocks/
+│   ├── Upper/
+│   └── Base/
+│
+├── Trees/
+│   ├── Leaves/
+│   └── Trunks/
+│
+├── Decorations/
+│   ├── Bushes/
+│   ├── Rocks/
+│   ├── Flowers/
+│   ├── Mushrooms/
+│   └── Plants/
+│
+└── Background/
+    └── grass_bg.png
+
+Use descriptive filenames with sequential numbering where appropriate.
+
+## 6. Unity Compatibility
+
+The assets will be imported into Unity.
+
+Recommended import settings:
+
+- Texture Type: Sprite (2D and UI).
+- Pixels Per Unit: 64.
+- Filter Mode: Point.
+- Compression: None.
+- Alpha: Enabled.
+- Mip Maps: Disabled.
+
+All assets must be suitable for individual placement and layering in a 2D puzzle game.
+
+## 7. Production and Quality Control
+
+Generate assets in logical batches.
+
+For each batch:
+
+1. Generate the assets.
+2. Export each asset as an individual PNG.
+3. Check transparency.
+4. Check dimensions.
+5. Check pixel-art consistency.
+6. Check that objects have distinct silhouettes.
+7. Check compatibility with the 64 × 64 grid.
+8. Organize the files into the specified folders.
+
+Do not sacrifice individual asset quality to fit everything into one image.
+
+If the image generator cannot produce all assets at once, generate them in multiple batches while maintaining the same art direction.
+
+## Final Goal
+
+Create a complete, reusable, high-quality 2D top-down nature asset library for a puzzle game.
+
+The most important priorities are:
+
+1. Consistent visual style.
+2. Beautiful detailed pixel art.
+3. Independent and reusable sprites.
+4. Correct top-down perspective.
+5. Correct dimensions and transparent backgrounds.
+6. Natural-looking grass background with sparse leaf patterns.
+
+The final result must be a collection of individual game-ready PNG assets, not merely a concept-art illustration or sprite-sheet preview.
+
+
+# 8. Visual Reference URLs
+
+Use these URLs as visual references for the requested asset categories.
+
+IMPORTANT: These are references for visual direction only. Do not directly copy, reproduce, or extract existing artwork. Create original assets following the requested specifications.
+
+### Overall Forest Art Style
+https://sanctumpixel.itch.io/forest-top-down-pixel-art-tileset
+
+### Terrain, Grass and Decorations
+https://lexaei.itch.io/top-down-forest-assets
+
+### Top-Down Environment
+https://opengameart.org/content/top-down-pixel-art-environment
+
+### Bush and Foliage Shapes
+https://opengameart.org/content/pixel-art-top-down-bushes-pack
+
+### Rocks and Ground Decorations
+https://opengameart.org/content/pixel-art-top-down-rocks-pack
+
+### Grass Texture
+https://www.summerengine.com/asset-store/seamless-grass-ground-tile-ff905de6
+
+## 9. User-Provided Background Reference
+
+The user will upload a separate grass reference image.
+
+This uploaded image has priority over the online background references.
+
+Match its visual characteristics:
+
+- Soft green base color.
+- Tiny scattered leaf-like patterns.
+- Sparse, irregular details.
+- Plenty of empty grass space.
+- Minimal texture variation.
+- No decorative objects.
+
+Do not turn this background into a forest scene or a conventional detailed grass tileset.
+
+## 10. Reference Priority Rules
+
+When references conflict, follow this priority:
+
+1. User-provided grass image for BG.
+2. Rich detailed pixel-art quality from the approved tree sample.
+3. Online references for top-down perspective and object shapes.
+4. The technical requirements and 64 × 64 base grid.
+
+All final assets must be original and visually consistent with each other.
+
+Do not copy another artist's complete tileset or individual sprites.

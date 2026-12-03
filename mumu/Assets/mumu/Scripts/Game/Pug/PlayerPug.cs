@@ -292,15 +292,22 @@ namespace mumu
                 return;
             }
 
+            // 立っているブロックと同じ行の親に入れて、そのブロックのすぐ後ろに描く。移動中は下の行（後から描く方）
             Block block = getBlockFunc(cells[targetIndex]);
             if (!_arrived && targetIndex > 0)
             {
-                block = IsoDepth.Front(block, getBlockFunc(cells[targetIndex - 1]));
+                Block previous = getBlockFunc(cells[targetIndex - 1]);
+                if (previous != null && (block == null || previous.SortIndex > block.SortIndex))
+                {
+                    block = previous;
+                }
             }
-            if (block != null)
+            if (block == null)
             {
-                IsoDepth.PlaceAfter(transform, block.transform);
+                return;
             }
+            transform.SetParent(block.transform.parent, false);
+            transform.SetSiblingIndex(block.transform.GetSiblingIndex() + 1);
         }
 
         /// <summary>

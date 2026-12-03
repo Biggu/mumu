@@ -729,33 +729,47 @@ namespace mumu
         }
 
         /// <summary>
-        /// 起点から半マス以上動いたか（動いていれば向き）
+        /// 指の位置のマス（盤面の外なら false。水や空きマスの上でも、盤面の中ならそのマスを返す）
         /// </summary>
-        /// <param name="_fromScreen"></param>
-        /// <param name="_toScreen"></param>
+        /// <param name="_screenPosition"></param>
         /// <param name="_camera"></param>
-        /// <param name="_direction"></param>
-        public bool TryGetDragDirection(Vector2 _fromScreen, Vector2 _toScreen, Camera _camera, out Vector2Int _direction)
+        /// <param name="_cell"></param>
+        public bool TryEstimateCellAt(Vector2 _screenPosition, Camera _camera, out Vector2Int _cell)
         {
-            return pathInput.TryGetDragDirection(_fromScreen, _toScreen, _camera, out _direction);
+            _cell = GridUtility.NoCell;
+            if (!picker.ToLocal(_screenPosition, _camera, out Vector2 local))
+            {
+                return false;
+            }
+            _cell = picker.EstimateCell(local);
+            return mapData.IsInside(_cell.x, _cell.y);
         }
 
         /// <summary>
-        /// ドラッグで先端から向きへ1マス進める
+        /// マスが盤面の中か
         /// </summary>
-        /// <param name="_direction"></param>
-        public void DragStep(Vector2Int _direction)
+        /// <param name="_cell"></param>
+        public bool IsInsideBoard(Vector2Int _cell)
         {
-            pathInput.DragStep(_direction);
+            return mapData.IsInside(_cell.x, _cell.y);
         }
 
         /// <summary>
-        /// 先端から向きへ進むのが、経路を戻る一歩か（経路上の一つ前のマス）
+        /// 指で描いた道を線で出す（先端の次から。止まる所までが緑、その先は黄色）。離した時に CommitLongTarget で進む
         /// </summary>
-        /// <param name="_direction"></param>
-        public bool IsRewindDirection(Vector2Int _direction)
+        /// <param name="_cells"></param>
+        public void PreviewRoute(List<Vector2Int> _cells)
         {
-            return path.IndexOf(path.Head + _direction) >= 0;
+            ClearLongTarget();
+            if (_cells.Count == 0)
+            {
+                return;
+            }
+            Vector2Int target = _cells[_cells.Count - 1];
+            longTarget = target;
+            longForward.AddRange(LongRoute.TrimRoute(mapData, path, _cells, target, out longStopReason, out _));
+            longBlocked.AddRange(_cells.GetRange(longForward.Count, _cells.Count - longForward.Count));
+            applyForwardLines();
         }
 
         /// <summary>
@@ -872,7 +886,6 @@ namespace mumu
         {
             path = new PuzzlePath(mapData);
             layout = new MapLayout(mapData);
-            layout.CenterOffset = new Vector2((mapData.width - mapData.height) * MapLayout.HalfTileWidth * 0.5f, (mapData.width + mapData.height - 2) * MapLayout.HalfTileHeight * 0.5f);
             picker = new TilePicker(layout, mapData, (RectTransform)mapRoot.transform, getBlock);
             refusal = new RefusalFeedback(getBlock, msg => onMessageAction?.Invoke(msg));
             pathInput = new MapPathInput(picker, refusal, mapData, path, applyMove);

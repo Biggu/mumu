@@ -4,24 +4,12 @@ using UnityEngine;
 namespace mumu
 {
     /// <summary>
-    /// 押す・ドラッグで経路を進める操作（押した場所の判定、ドラッグの向き、1マス進める）
+    /// 押した場所の判定（経路の先端・周辺・ブロック・背景）
     /// </summary>
     public class MapPathInput
     {
-        /// <summary>経路の先端からこのマス数以内の経路外ブロックは、押すと経路を伸ばすドラッグを始める（2 = 5x5）</summary>
+        /// <summary>経路の先端からこのマス数以内の経路外ブロックは、押すと経路を伸ばす操作を始められる（2 = 5x5）</summary>
         private static int NoDragRange => UserControlSetting.Current.NoDragRange;
-
-        /// <summary>ドラッグで1マス進むのに必要な移動量（ローカル座標。1マスの半分）</summary>
-        private static float DragStepDistance => MapLayout.CellDistance * UserControlSetting.Current.DragStepRate;
-
-        /// <summary>ドラッグの4方向（マップ座標と、ローカル座標上の1マス分のベクトル）</summary>
-        private static readonly (Vector2Int Direction, Vector2 Local)[] Directions =
-        {
-            (new Vector2Int(1, 0), new Vector2(MapLayout.HalfTileWidth, MapLayout.HalfTileHeight)),
-            (new Vector2Int(-1, 0), new Vector2(-MapLayout.HalfTileWidth, -MapLayout.HalfTileHeight)),
-            (new Vector2Int(0, -1), new Vector2(-MapLayout.HalfTileWidth, MapLayout.HalfTileHeight)),
-            (new Vector2Int(0, 1), new Vector2(MapLayout.HalfTileWidth, -MapLayout.HalfTileHeight)),
-        };
 
         private readonly TilePicker picker;
         private readonly RefusalFeedback refusal;
@@ -48,8 +36,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 押した場所の種類（経路上なら巻き戻し、次に進めるマスならドラッグ開始）
-        /// 押したマスがブロックでなくても、先端の5×5の中ならドラッグを始められる
+        /// 押した場所の種類（経路on先端なら先端、周辺なら NearHead、ブロックなら Block、背景なら Background）
         /// </summary>
         /// <param name="_screenPosition"></param>
         /// <param name="_camera"></param>
@@ -80,73 +67,6 @@ namespace mumu
 
             refusal.Check(cell, path, mapData);
             return isNearHead(cell) ? ePressTarget.NearHead : ePressTarget.Block;
-        }
-
-        /// <summary>
-        /// 起点から半マス以上動いたか。動いていれば一番近い斜めの向き（マップの向き）を返す（ローカル座標なので拡大縮小に影響されない）
-        /// </summary>
-        /// <param name="_fromScreen"></param>
-        /// <param name="_toScreen"></param>
-        /// <param name="_camera"></param>
-        /// <param name="_direction"></param>
-        public bool TryGetDragDirection(Vector2 _fromScreen, Vector2 _toScreen, Camera _camera, out Vector2Int _direction)
-        {
-            _direction = Vector2Int.zero;
-            if (!picker.ToLocal(_fromScreen, _camera, out Vector2 from) || !picker.ToLocal(_toScreen, _camera, out Vector2 to))
-            {
-                return false;
-            }
-
-            Vector2 delta = to - from;
-            if (delta.magnitude < DragStepDistance)
-            {
-                return false;
-            }
-
-            float best = float.MinValue;
-            foreach ((Vector2Int direction, Vector2 local) in Directions)
-            {
-                float dot = Vector2.Dot(delta, local);
-                if (dot > best)
-                {
-                    best = dot;
-                    _direction = direction;
-                }
-            }
-            return true;
-        }
-
-        /// <summary>
-        /// ドラッグで先端から向きへ1マス進める（経路上なら1つ前のマスにだけ戻れる）
-        /// </summary>
-        /// <param name="_direction"></param>
-        public void DragStep(Vector2Int _direction)
-        {
-            Vector2Int target = path.Head + _direction;
-            if (!mapData.IsInside(target.x, target.y))
-            {
-                return;
-            }
-
-            int index = path.IndexOf(target);
-            if (index >= 0 && !isOneStepBack(index))
-            {
-                return;
-            }
-
-            if (move(target) == eMoveResult.None)
-            {
-                refusal.Check(target, path, mapData);
-            }
-        }
-
-        /// <summary>
-        /// 経路上の順番が1つ前のマス（先端の一つ後ろ）か
-        /// </summary>
-        /// <param name="_index"></param>
-        private bool isOneStepBack(int _index)
-        {
-            return _index == path.Cells.Count - 2;
         }
 
         /// <summary>

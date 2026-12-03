@@ -147,12 +147,10 @@ namespace mumu
                 return;
             }
 
+            // 平面の盤面なので、パグは一番手前に描く
             for (int i = 0; i < pugs.Count; i++)
             {
-                if (blockBuffer[i] != null)
-                {
-                    IsoDepth.PlaceAfter(pugs[i].transform, blockBuffer[i].transform);
-                }
+                pugs[i].transform.SetAsLastSibling();
             }
             placedPugs.Clear();
             placedPugs.AddRange(pugs);

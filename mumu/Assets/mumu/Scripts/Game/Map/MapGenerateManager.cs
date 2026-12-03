@@ -20,11 +20,10 @@ namespace mumu
         private Image bg;
         [SerializeField]
         private GameObject generateRoot;
-        [SerializeField]
-        private GameObject _viewOrderBase;
 
         /// <summary>
-        /// 表示順の親を並べる。足りない分は _viewOrderBase を複製して作る（既にあるものは使う）
+        /// 表示順の親（_viewOrder0, _viewOrder1, …）を generateRoot の下に並べる。無いものは作る。
+        /// 番号の小さい親ほど奥（先に描く）
         /// </summary>
         /// <param name="_count"></param>
         public List<Transform> CreateOrders(int _count)
@@ -33,23 +32,22 @@ namespace mumu
             var result = new List<Transform>(_count);
             for (int i = 0; i < _count; i++)
             {
-                string name = i == 0 ? "_viewOrder" : $"_viewOrder ({i})";
+                string name = $"_viewOrder{i}";
                 Transform order = root.Find(name);
                 if (order == null)
                 {
-                    order = Object.Instantiate(_viewOrderBase, root, false).transform;
-                    order.name = name;
+                    var go = new GameObject(name, typeof(RectTransform));
+                    order = go.transform;
+                    order.SetParent(root, false);
+                    RectTransform rect = (RectTransform)order;
+                    rect.anchorMin = Vector2.zero;
+                    rect.anchorMax = Vector2.one;
+                    rect.offsetMin = Vector2.zero;
+                    rect.offsetMax = Vector2.zero;
+                    rect.localScale = Vector3.one;
+                    rect.localRotation = Quaternion.identity;
                 }
                 order.SetSiblingIndex(i);
-                RectTransform rect = (RectTransform)order;
-                var center = new Vector2(0.5f, 0.5f);
-                rect.anchorMin = center;
-                rect.anchorMax = center;
-                rect.pivot = center;
-                rect.sizeDelta = Vector2.zero;
-                rect.anchoredPosition = Vector2.zero;
-                rect.localScale = Vector3.one;
-                rect.localRotation = Quaternion.identity;
                 result.Add(order);
             }
             return result;
@@ -87,25 +85,28 @@ namespace mumu
         /// <summary>
         /// 枠の土台を生成する（プレハブがなければ null）
         /// </summary>
-        public RingBlock CreateRingBlock()
+        /// <param name="_parent"></param>
+        public RingBlock CreateRingBlock(Transform _parent)
         {
-            return createRing<RingBlock>(RingBlockPath);
+            return createRing<RingBlock>(RingBlockPath, _parent);
         }
 
         /// <summary>
         /// 枠のデコを生成する（高いデコか小さいデコ。プレハブがなければ null）
         /// </summary>
         /// <param name="_isTall"></param>
-        public RingDeco CreateRingDeco(bool _isTall)
+        /// <param name="_parent"></param>
+        public RingDeco CreateRingDeco(bool _isTall, Transform _parent)
         {
-            return createRing<RingDeco>(_isTall ? RingDecoTallPath : RingDecoSmallPath);
+            return createRing<RingDeco>(_isTall ? RingDecoTallPath : RingDecoSmallPath, _parent);
         }
 
         /// <summary>
         /// 枠のプレハブを生成する（プレハブがなければ null）
         /// </summary>
         /// <param name="_path"></param>
-        private T createRing<T>(string _path) where T : Component
+        /// <param name="_parent"></param>
+        private T createRing<T>(string _path, Transform _parent) where T : Component
         {
             GameObject prefab = ResourceManager.Instance.Load<GameObject>(_path);
             if (prefab == null)
@@ -113,7 +114,7 @@ namespace mumu
                 Debug.LogWarning($"[MapGenerateManager] 枠のプレハブがありません: {_path}");
                 return null;
             }
-            GameObject go = Object.Instantiate(prefab, generateRoot.transform, false);
+            GameObject go = Object.Instantiate(prefab, _parent, false);
             return go.GetComponent<T>();
         }
     }

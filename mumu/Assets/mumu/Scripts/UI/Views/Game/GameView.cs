@@ -186,7 +186,7 @@ namespace mumu
             viewController = mapGroup.GetComponent<MapViewController>();
             inputController = mapGroup.GetComponent<MapInputController>();
             viewController.Setup((RectTransform)transform, map);
-            inputController.Setup(viewController, map, touchPad, longTargetMarker);
+            inputController.Setup(viewController, map, longTargetMarker);
         }
 
         /// <summary>

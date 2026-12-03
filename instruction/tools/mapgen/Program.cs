@@ -71,9 +71,187 @@ public static class Program
     const int SeedAttempts = 60;
     const int PatternTries = 30;
 
+    /// テスト用の最大サイズ（20×30）のマップを stage 2 として作る（MAPGEN_MAX_MAP=1 の時だけ。ほかのステージは変えない）
+    static void makeMaxTestMap(string _folder)
+    {
+        const int width = 20;
+        const int height = 30;
+        for (int attempt = 0; attempt < SeedAttempts; attempt++)
+        {
+            int seed = 20261203 + attempt;
+            var map = new MapData();
+            var result = MapGenerator.Generate(map, MaxDifficulty, eMapPattern.Square, seed, false, new GimmickSettings(), 0, new Vector2Int(width, height));
+            if (!result.IsSuccess || result.Waypoints < MinFillRate * result.Width * result.Height)
+            {
+                continue;
+            }
+
+            map.id = 2;
+            map.mapName = "テスト 2（最大）";
+            map.themeId = 1;
+            map.difficulty = MaxDifficulty;
+            map.goalStep = 1;
+            bool ok = map.ValidatePath(out string error);
+            File.WriteAllText(Path.Combine(_folder, "maps", "map_000002.csv"), MapCsv.WriteMap(map), MapCsv.FileEncoding);
+            Console.WriteLine($"map 2: {result.Width}x{result.Height} seed {seed} waypoints {result.Waypoints} {(ok ? "OK" : "NG " + error)}");
+            return;
+        }
+        Console.WriteLine("map 2: FAILED to make a max size map");
+    }
+
+    /// 難易度の比較用（MAPGEN_COMPARE=1 の時だけ）。_folder に compare_d1.csv と compare_d10.csv を書く（マップは変えない）
+    static void makeCompare(string _folder)
+    {
+        foreach (int difficulty in new[] { 1, 10 })
+        {
+            for (int attempt = 0; attempt < SeedAttempts; attempt++)
+            {
+                int seed = 5000 + difficulty * 100 + attempt;
+                var map = new MapData();
+                var result = MapGenerator.Generate(map, difficulty, eMapPattern.Square, seed, false, new GimmickSettings());
+                if (!result.IsSuccess || result.Waypoints < MinFillRate * result.Width * result.Height)
+                {
+                    continue;
+                }
+                map.id = difficulty;
+                map.difficulty = difficulty;
+                File.WriteAllText(Path.Combine(_folder, $"compare_d{difficulty}.csv"), MapCsv.WriteMap(map), MapCsv.FileEncoding);
+                Console.WriteLine($"difficulty {difficulty}: {result} seed {seed} goal unlock {MapGenerator.GetGoalUnlockRate(0):P0} (first step)");
+                break;
+            }
+        }
+    }
+
+    /// 障害物の割合の確認（MAPGEN_RATES=1 の時だけ）。レベルごとに 10 マス作り、実際の割合を表示する
+    static void makeRates()
+    {
+        foreach (int level in new[] { 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50 })
+        {
+            int made = 0;
+            double sumFull = 0, sumOpen = 0, sumPath = 0;
+            int sumCells = 0;
+            for (int attempt = 0; made < 10 && attempt < 300; attempt++)
+            {
+                var map = new MapData();
+                var result = MapGenerator.Generate(map, level, eMapPattern.Square, 7000 + level * 1000 + attempt, false, new GimmickSettings());
+                if (!result.IsSuccess)
+                {
+                    continue;
+                }
+                int obstacles = 0, open = 0;
+                for (int x = 0; x < map.width; x++)
+                {
+                    for (int y = 0; y < map.height; y++)
+                    {
+                        eBlockType type = map.GetBlockType(x, y);
+                        if (type == eBlockType.Empty) continue;
+                        open++;
+                        if (BlockTypeUtility.IsObstruct(type)) obstacles++;
+                    }
+                }
+                sumFull += obstacles / (double)(map.width * map.height);
+                sumOpen += open > 0 ? obstacles / (double)open : 0;
+                sumCells += map.width * map.height;
+                sumPath += result.Waypoints / (double)open;
+                made++;
+            }
+            Console.WriteLine($"level {level,2}: obstacle target {MapGenerator.GetObstructRate(level):P0}  actual of all cells {sumFull / made:P1}  of non-empty cells {sumOpen / made:P1}  path of non-empty {sumPath / made:P1} (target {MapGenerator.GetWaypointRate(level):P0})  (avg {sumCells / made} cells)");
+        }
+    }
+
+    /// 枠の確認用の文字表示（MAPGEN_RING_TEXT=1）。MapBlockView.ringShapeCells と同じ規則で枠を作る
+    static void makeRingText()
+    {
+        const int thickness = 2;
+        eMapPattern[] shapes = { eMapPattern.Circle, eMapPattern.LShape, eMapPattern.Donut };
+        foreach (eMapPattern shape in shapes)
+        {
+            var map = new MapData();
+            var result = MapGenerator.Generate(map, 10, shape, 9100 + (int)shape, false, new GimmickSettings(), 0, null);
+            if (!result.IsSuccess)
+            {
+                Console.WriteLine($"{shape}: failed");
+                continue;
+            }
+            // 地形の上・左・右から広げる（下は除く）
+            var layers = new Dictionary<(int, int), int>();
+            var queue = new Queue<(int, int)>();
+            for (int x = 0; x < map.width; x++)
+            {
+                for (int y = 0; y < map.height; y++)
+                {
+                    if (!isMapCellText(map, x, y)) continue;
+                    foreach (var next in new[] { (x, y - 1), (x - 1, y), (x + 1, y) })
+                    {
+                        if (isRingCandidateText(map, next, thickness) && !layers.ContainsKey(next)) { layers[next] = 1; queue.Enqueue(next); }
+                    }
+                }
+            }
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                int layer = layers[cell];
+                if (layer >= thickness) continue;
+                foreach (var next in new[] { (cell.Item1, cell.Item2 - 1), (cell.Item1, cell.Item2 + 1), (cell.Item1 - 1, cell.Item2), (cell.Item1 + 1, cell.Item2) })
+                {
+                    if (isRingCandidateText(map, next, thickness) && !layers.ContainsKey(next)) { layers[next] = layer + 1; queue.Enqueue(next); }
+                }
+            }
+
+            Console.WriteLine($"== {shape} {map.width}x{map.height}  (M = map, 1 = inner ring, 2 = outer ring, . = nothing)");
+            for (int y = -thickness; y < map.height; y++)
+            {
+                var line = new System.Text.StringBuilder();
+                for (int x = -thickness; x < map.width + thickness; x++)
+                {
+                    char c;
+                    if (isMapCellText(map, x, y)) c = 'M';
+                    else if (layers.TryGetValue((x, y), out int l)) c = l == thickness ? '2' : '1';
+                    else c = '.';
+                    line.Append(c);
+                }
+                Console.WriteLine(line.ToString());
+            }
+        }
+    }
+
+    static bool isMapCellText(MapData _map, int _x, int _y)
+    {
+        return _x >= 0 && _y >= 0 && _x < _map.width && _y < _map.height && _map.GetBlockType(_x, _y) != eBlockType.Empty;
+    }
+
+    static bool isRingCandidateText(MapData _map, (int, int) _cell, int _thickness)
+    {
+        int x = _cell.Item1, y = _cell.Item2;
+        if (y < -_thickness || y >= _map.height) return false;
+        if (x < -_thickness || x >= _map.width + _thickness) return false;
+        if (isMapCellText(_map, x, y)) return false;
+        return !isMapCellText(_map, x, y - 1);
+    }
+
     public static void Main(string[] args)
     {
         string folder = args[0];
+        if (Environment.GetEnvironmentVariable("MAPGEN_RING_TEXT") == "1")
+        {
+            makeRingText();
+            return;
+        }
+        if (Environment.GetEnvironmentVariable("MAPGEN_RATES") == "1")
+        {
+            makeRates();
+            return;
+        }
+        if (Environment.GetEnvironmentVariable("MAPGEN_COMPARE") == "1")
+        {
+            makeCompare(folder);
+            return;
+        }
+        if (Environment.GetEnvironmentVariable("MAPGEN_MAX_MAP") == "1")
+        {
+            makeMaxTestMap(folder);
+            return;
+        }
         string mapsFolder = Path.Combine(folder, "maps");
         string listPath = Path.Combine(folder, "map_list.csv");
         List<MapInfo> existing = MapCsv.ParseList(File.ReadAllText(listPath));

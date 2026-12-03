@@ -78,9 +78,8 @@ namespace mumu
                 {
                     return cell;
                 }
-                Block current = map.GetBlock(cell);
-                Block next = map.GetBlock(route.Next);
-                return IsoDepth.Front(current, next) == next ? route.Next : cell;
+                // 平面の盤面なので、歩いている時は次のマスを基準にする
+                return route.Next;
             }
         }
         /// <summary>座っていて、ほかのことを始められるか</summary>

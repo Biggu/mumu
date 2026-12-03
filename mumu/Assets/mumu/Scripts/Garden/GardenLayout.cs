@@ -9,7 +9,7 @@ namespace mumu
     public class GardenLayout
     {
         /// <summary>おにわの一辺のマス数</summary>
-        public const int Size = 25;
+        public const int Size = 10;
 
         private readonly MapData mapData;
 

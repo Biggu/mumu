@@ -222,12 +222,10 @@ namespace mumu
 
             int width = mapData.width, height = mapData.height;
             float available = position.width - 40f;
-            float tile = Mathf.Clamp(Mathf.Floor(available / ((width + height) * 0.5f)), VisualMinTile, VisualMaxTile);
-            float half = tile * 0.5f, quarter = tile * 0.25f;
-            float raise = tile * MapLayout.RaiseHeight / VisualBlockSize;
-            float decoExtra = tile * (DecoAspect - 1f);
-            float mapWidth = (width + height) * half;
-            float mapHeight = (width + height - 2) * quarter + tile + decoExtra + raise;
+            float tile = Mathf.Clamp(Mathf.Floor(Mathf.Min(available / width, (position.height * 0.5f) / height)), VisualMinTile, VisualMaxTile);
+            // 枠の1マス分（左・右・上）も含めた大きさ
+            float mapWidth = (width + 2) * tile;
+            float mapHeight = (height + 1) * tile + tile * (MapLayout.TileHeightRate - 1f);
 
             EditorGUILayout.BeginVertical("box");
             Rect area = GUILayoutUtility.GetRect(available, mapHeight + 8f);
@@ -237,16 +235,16 @@ namespace mumu
                 return;
             }
 
-            float originX = area.x + (area.width - mapWidth) * 0.5f + height * half;
-            float originY = area.y + 4f + decoExtra + raise;
-            int maxSum = width + height - 2;
+            float originX = area.x + (area.width - mapWidth) * 0.5f + tile;
+            float originY = area.y + 4f + tile;
 
-            // 奥（上の行・右の列）から手前の順に描く（Block.SetOrder と同じ順）
-            for (int flippedY = height - 1; flippedY >= 0; flippedY--)
+            // 枠（上・左・右の1マス。下は無し）を先に薄く描く
+            drawVisualRing(width, height, originX, originY, tile);
+
+            for (int y = 0; y < height; y++)
             {
-                for (int x = width - 1; x >= 0; x--)
+                for (int x = 0; x < width; x++)
                 {
-                    int y = (height - 1) - flippedY;
                     eBlockType type = mapData.GetBlockType(x, y);
                     if (type == eBlockType.Empty)
                     {
@@ -254,11 +252,10 @@ namespace mumu
                     }
 
                     int waypoint = mapData.GetWaypointIndex(x, y);
-                    // ゲームの Block.shouldRaise と同じ（障害物と Goal は持ち上げない。経路上と Start だけ）
-                    bool isRaised = type == eBlockType.Start || waypoint >= 0;
-                    float centerX = originX + (x - flippedY - 1) * half + half;
-                    float top = originY + (maxSum - (x + flippedY)) * quarter - (isRaised ? raise : 0f);
-                    var blockRect = new Rect(centerX - half, top, tile, tile);
+                    float left = originX + x * tile;
+                    float top = originY + y * tile;
+                    float centerX = left + tile * 0.5f;
+                    var blockRect = new Rect(left, top, tile, tile * MapLayout.TileHeightRate);
 
                     // ゲームと同じく、通れないブロックの土台は暗く
                     Color baseColor = GUI.color;
@@ -269,24 +266,46 @@ namespace mumu
                     drawSprite(blockRect, getVisualSprite(type, waypoint));
                     GUI.color = baseColor;
 
-                    // 通れないブロックは平らな土台だけ（デコはマップの外の枠に出す）
-
-                    // 上面の中心（ブロックの上から 1/4）
-                    float faceY = top + tile * 0.25f;
+                    // マスの中心
+                    float faceY = top + tile * 0.5f;
                     drawVisualGimmicks(x, y, centerX, faceY, tile);
                     if (type == eBlockType.Goal && pugSprite != null)
                     {
                         float pugSize = tile * PugSizeRate;
-                        drawSprite(new Rect(centerX - pugSize * 0.5f, faceY - pugSize * 0.92f, pugSize, pugSize), pugSprite);
+                        drawSprite(new Rect(centerX - pugSize * 0.5f, faceY - pugSize * 0.5f, pugSize, pugSize), pugSprite);
                     }
 
                     string label = type == eBlockType.Start ? "S" : (waypoint >= 0 ? (waypoint + 1).ToString() : "");
                     if (label.Length > 0 && tile >= VisualLabelMinTile)
                     {
-                        GUI.Label(new Rect(centerX - half, faceY - 8f, tile, 16f), label, getVisualLabelStyle());
+                        GUI.Label(new Rect(centerX - tile * 0.5f, faceY - 8f, tile, 16f), label, getVisualLabelStyle());
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// 枠（上・左・右の1マス。下は無し）を薄い色で描く
+        /// </summary>
+        /// <param name="_width"></param>
+        /// <param name="_height"></param>
+        /// <param name="_originX"></param>
+        /// <param name="_originY"></param>
+        /// <param name="_tile"></param>
+        private void drawVisualRing(int _width, int _height, float _originX, float _originY, float _tile)
+        {
+            Color baseColor = GUI.color;
+            GUI.color = new Color(0.5f, 0.5f, 0.5f, 0.35f);
+            for (int x = -1; x <= _width; x++)
+            {
+                GUI.DrawTexture(new Rect(_originX + x * _tile, _originY - _tile, _tile, _tile), Texture2D.whiteTexture);
+            }
+            for (int y = 0; y < _height; y++)
+            {
+                GUI.DrawTexture(new Rect(_originX - _tile, _originY + y * _tile, _tile, _tile), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(_originX + _width * _tile, _originY + y * _tile, _tile, _tile), Texture2D.whiteTexture);
+            }
+            GUI.color = baseColor;
         }
 
         /// <summary>
@@ -312,10 +331,9 @@ namespace mumu
                 var rect = new Rect(_centerX - size * 0.5f, _faceY - size * 0.25f, size, size * 0.5f);
                 if (GimmickUtility.IsArrowLike(route))
                 {
-                    // 上面のひし形に沿った角度（右 = 右上 26.6 度）
+                    // 画面の向き（右 = 0 度、下 = 90 度。y+1 は画面の下）
                     Vector2Int d = GimmickUtility.GetArrowDirection(route);
-                    Vector2 screen = new Vector2(d.x + d.y, -(d.x - d.y) * 0.5f);
-                    float angle = Mathf.Atan2(-screen.y, screen.x) * Mathf.Rad2Deg;
+                    float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
                     Matrix4x4 matrix = GUI.matrix;
                     GUIUtility.RotateAroundPivot(angle, rect.center);
                     string arrowSprite = GimmickUtility.IsOneWay(route) ? "gimmick_oneway" : "gimmick_arrow";
@@ -884,10 +902,10 @@ namespace mumu
         {
             EditorGUILayout.BeginHorizontal();
             GUILayout.Label("W", GUILayout.Width(15));
-            editWidth = EditorGUILayout.IntField(editWidth, GUILayout.Width(80));
+            editWidth = Mathf.Clamp(EditorGUILayout.IntField(editWidth, GUILayout.Width(80)), 1, MapGenerator.MaxWidth);
             GUILayout.Space(10);
             GUILayout.Label("H", GUILayout.Width(15));
-            editHeight = EditorGUILayout.IntField(editHeight, GUILayout.Width(80));
+            editHeight = Mathf.Clamp(EditorGUILayout.IntField(editHeight, GUILayout.Width(80)), 1, MapGenerator.MaxHeight);
             GUILayout.FlexibleSpace();
             EditorGUILayout.EndHorizontal();
         }
