@@ -9,10 +9,6 @@ namespace mumu
     /// </summary>
     public class TitleView : ViewBase
     {
-        /// <summary>背景ステージが画面に占める割合（横）</summary>
-        private const float StageFitRateX = 0.9f;
-        /// <summary>背景ステージが画面に占める割合（縦）</summary>
-        private const float StageFitRateY = 0.62f;
         /// <summary>背景ステージの中心のずらし量（タイトル文字を避けて下へ）</summary>
         private static readonly Vector2 StageOffset = new Vector2(0f, -70f);
         /// <summary>見本として表示する経路の割合</summary>
@@ -111,13 +107,12 @@ namespace mumu
         }
 
         /// <summary>
-        /// ステージを画面に合わせる
+        /// ステージを画面に合わせる（ゲームと同じ倍率。中心は StageOffset でずらす）
         /// </summary>
         /// <param name="_bounds"></param>
         private void fitStage(Rect _bounds)
         {
-            Rect view = ((RectTransform)transform).rect;
-            float scale = Mathf.Min(view.width * StageFitRateX / _bounds.width, view.height * StageFitRateY / _bounds.height);
+            float scale = MapViewController.GetFitScale(_bounds);
             mapGroup.localScale = new Vector3(scale, scale, 1f);
             mapGroup.anchoredPosition = StageOffset - _bounds.center * scale;
         }
@@ -142,10 +137,7 @@ namespace mumu
 
             if (StageProgress.IsAllCleared())
             {
-                isPopupOpen = true;
-                await PopupManager.Instance.Open(ePopup.Alert, new AlertParam(MumuText.ALL_CLEAR_TITLE(), MumuText.ALL_CLEAR_BODY(), false), destroyCancellationToken);
-                isPopupOpen = false;
-                if (destroyCancellationToken.IsCancellationRequested)
+                if (await openPopupLockedAsync(ePopup.Alert, new AlertParam(MumuText.ALL_CLEAR_TITLE(), MumuText.ALL_CLEAR_BODY(), false)))
                 {
                     return;
                 }
@@ -192,11 +184,8 @@ namespace mumu
 
             if (GameSession.DailyStrollRemaining == 0)
             {
-                isPopupOpen = true;
                 CommonUtility.PlaySe(eSe.AlertChime);
-                await PopupManager.Instance.Open(ePopup.Alert, new AlertParam(MumuText.DAILY_DONE_TITLE(), MumuText.DAILY_DONE_BODY(), false), destroyCancellationToken);
-                isPopupOpen = false;
-                if (destroyCancellationToken.IsCancellationRequested)
+                if (await openPopupLockedAsync(ePopup.Alert, new AlertParam(MumuText.DAILY_DONE_TITLE(), MumuText.DAILY_DONE_BODY(), false)))
                 {
                     return;
                 }
@@ -239,9 +228,20 @@ namespace mumu
             {
                 return;
             }
+            await openPopupLockedAsync(ePopup.Settings, new SettingsParam(null, null));
+        }
+
+        /// <summary>
+        /// ポップアップを開き、閉じるまで他の操作を止める（画面が破棄されたら true）
+        /// </summary>
+        /// <param name="_popup"></param>
+        /// <param name="_param"></param>
+        private async UniTask<bool> openPopupLockedAsync(ePopup _popup, BaseParam _param)
+        {
             isPopupOpen = true;
-            await PopupManager.Instance.Open(ePopup.Settings, new SettingsParam(null, null), destroyCancellationToken);
+            await PopupManager.Instance.Open(_popup, _param, destroyCancellationToken);
             isPopupOpen = false;
+            return destroyCancellationToken.IsCancellationRequested;
         }
     }
 }

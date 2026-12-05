@@ -11,7 +11,7 @@ namespace mumu
         /// <summary>ギミックの乱数を経路の乱数と分けるための値</summary>
         public const int SeedSalt = 0x5bd1e995;
         /// <summary>宝箱の種類の出やすさ（木・銀・金、合計 100）</summary>
-        private static readonly int[] TreasureWeights = { 60, 30, 10 };
+        private static readonly int[] treasureWeightTable = { 60, 30, 10 };
         /// <summary>ワープで飛ばす経路の長さ（マス数）</summary>
         private const int MinSkip = 3;
         private const int MaxSkip = 6;
@@ -244,9 +244,9 @@ namespace mumu
         {
             int roll = _random.Next(100);
             int total = 0;
-            for (int i = 0; i < TreasureWeights.Length; i++)
+            for (int i = 0; i < treasureWeightTable.Length; i++)
             {
-                total += TreasureWeights[i];
+                total += treasureWeightTable[i];
                 if (roll < total)
                 {
                     return GimmickUtility.Treasures[i];

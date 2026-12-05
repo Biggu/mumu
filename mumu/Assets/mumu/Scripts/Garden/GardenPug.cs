@@ -13,28 +13,28 @@ namespace mumu
     [RequireComponent(typeof(Image))]
     public class GardenPug : MonoBehaviour, IPointerClickHandler
     {
-        private const float SitFps = 3f;
-        private const float WalkFps = 8f;
-        private const float HappyFps = 8f;
-        private const float WalkSpeed = 45f;
-        private const float MinSitTime = 1.5f;
-        private const float MaxSitTime = 5f;
+        private const float sitFps = 3f;
+        private const float walkFps = 8f;
+        private const float happyFps = 8f;
+        private const float walkSpeed = 45f;
+        private const float minSitTime = 1.5f;
+        private const float maxSitTime = 5f;
         /// <summary>ついて歩く時の最大マス数</summary>
-        private const int MaxFollowSteps = 6;
-        private const float HappyDuration = 1.2f;
-        private const float HopHeight = 16f;
+        private const int maxFollowSteps = 6;
+        private const float happyDuration = 1.2f;
+        private const float hopHeight = 16f;
         /// <summary>座り終わった時にお昼寝する確率</summary>
-        private const float SleepRate = 0.15f;
-        private const float MinSleepTime = 4f;
-        private const float MaxSleepTime = 8f;
+        private const float sleepRate = 0.15f;
+        private const float minSleepTime = 4f;
+        private const float maxSleepTime = 8f;
         /// <summary>お昼寝の時に見せるコマ（座りの目を閉じたコマ）</summary>
-        private const int SleepFrameIndex = 2;
+        private const int sleepFrameIndex = 2;
         /// <summary>Zzz の出る間隔</summary>
-        private const float ZzzInterval = 0.9f;
+        private const float zzzInterval = 0.9f;
         /// <summary>連れていく子の印（頭の上の★）</summary>
-        private const string EquippedMarkPath = "Sprites/UI/base_ui/ui_star_on";
-        private const float EquippedMarkSize = 22f;
-        private const float EquippedMarkY = 46f;
+        private const string equippedMarkPath = "Sprites/UI/base_ui/ui_star_on";
+        private const float equippedMarkSize = 22f;
+        private const float equippedMarkY = 46f;
 
         private readonly GardenPugZzz zzz = new GardenPugZzz();
 
@@ -154,7 +154,7 @@ namespace mumu
             {
                 return false;
             }
-            if (!route.PlanFollow(cell, _leader.Cell, map, MaxFollowSteps))
+            if (!route.PlanFollow(cell, _leader.Cell, map, maxFollowSteps))
             {
                 return false;
             }
@@ -187,15 +187,15 @@ namespace mumu
             rect = (RectTransform)transform;
             UiFactory.SetFootRect(rect, _size);
 
-            equippedMark = UiFactory.CreateImage("equipped", transform, ResourceManager.Instance.Load<Sprite>(EquippedMarkPath), EquippedMarkSize).gameObject;
+            equippedMark = UiFactory.CreateImage("equipped", transform, ResourceManager.Instance.Load<Sprite>(equippedMarkPath), equippedMarkSize).gameObject;
             var markRect = (RectTransform)equippedMark.transform;
             markRect.anchorMin = markRect.anchorMax = new Vector2(0.5f, 0f);
-            markRect.anchoredPosition = new Vector2(0f, EquippedMarkY);
+            markRect.anchoredPosition = new Vector2(0f, equippedMarkY);
             equippedMark.SetActive(false);
             PugAura.Attach(rect, _character.Tier, _size);
 
             // 起動直後に全員が同時に動かないようずらす
-            sitTime = Random.Range(0f, MaxSitTime);
+            sitTime = Random.Range(0f, maxSitTime);
             setState(eState.Sit);
             apply(0f);
         }
@@ -214,9 +214,9 @@ namespace mumu
                 case eState.Sit:
                     if (stateTime >= sitTime)
                     {
-                        if (Random.value < SleepRate)
+                        if (Random.value < sleepRate)
                         {
-                            sleepTime = Random.Range(MinSleepTime, MaxSleepTime);
+                            sleepTime = Random.Range(minSleepTime, maxSleepTime);
                             setState(eState.Sleep);
                         }
                         else
@@ -229,8 +229,8 @@ namespace mumu
                     walk(delta);
                     break;
                 case eState.Happy:
-                    hop = Mathf.Abs(Mathf.Sin(stateTime / HappyDuration * Mathf.PI * 2f)) * HopHeight;
-                    if (stateTime >= HappyDuration)
+                    hop = Mathf.Abs(Mathf.Sin(stateTime / happyDuration * Mathf.PI * 2f)) * hopHeight;
+                    if (stateTime >= happyDuration)
                     {
                         sitAgain();
                     }
@@ -238,7 +238,7 @@ namespace mumu
                 case eState.Sleep:
                     if (stateTime >= nextZzzTime)
                     {
-                        nextZzzTime = stateTime + ZzzInterval;
+                        nextZzzTime = stateTime + zzzInterval;
                         zzz.Spawn(transform, rect.localScale.x, destroyCancellationToken);
                     }
                     if (stateTime >= sleepTime)
@@ -255,7 +255,7 @@ namespace mumu
         /// </summary>
         private void sitAgain()
         {
-            sitTime = Random.Range(MinSitTime, MaxSitTime);
+            sitTime = Random.Range(minSitTime, maxSitTime);
             setState(eState.Sit);
         }
 
@@ -278,7 +278,7 @@ namespace mumu
         /// <param name="_delta"></param>
         private void walk(float _delta)
         {
-            float step = WalkSpeed * _delta;
+            float step = walkSpeed * _delta;
             while (step > 0f && route.HasNext)
             {
                 Vector2 target = map.GetTopFacePosition(route.Next);
@@ -320,20 +320,20 @@ namespace mumu
             switch (_state)
             {
                 case eState.Walk:
-                    play(sprites.Walk, WalkFps);
+                    play(sprites.Walk, walkFps);
                     break;
                 case eState.Happy:
                     rect.localScale = Vector3.one;
-                    play(sprites.Happy, HappyFps);
+                    play(sprites.Happy, happyFps);
                     break;
                 case eState.Sleep:
                     CommonUtility.PlaySe(eSe.SnoreSoft);
                     // 目を閉じたコマで止める
-                    frameAnimation.Play(new[] { sprites.Sit[Mathf.Min(SleepFrameIndex, sprites.Sit.Length - 1)] }, SitFps);
+                    frameAnimation.Play(new[] { sprites.Sit[Mathf.Min(sleepFrameIndex, sprites.Sit.Length - 1)] }, sitFps);
                     break;
                 default:
                     rect.localScale = Vector3.one;
-                    play(sprites.Sit, SitFps);
+                    play(sprites.Sit, sitFps);
                     break;
             }
         }

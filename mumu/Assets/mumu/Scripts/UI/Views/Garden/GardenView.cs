@@ -12,8 +12,6 @@ namespace mumu
     public class GardenView : ViewBase
     {
         private const float PugSize = 44f;
-        /// <summary>おにわを開いた時の倍率（100%）</summary>
-        private const float GardenStartScale = 1f;
         /// <summary>仲良し・ついて歩くを判定する間隔（秒）</summary>
         private const float SocialInterval = 1f;
         /// <summary>判定ごとに誰かがついて歩き始める確率</summary>
@@ -289,7 +287,7 @@ namespace mumu
             input = mapGroup.GetComponent<GardenInputController>();
             if (viewController != null && input != null)
             {
-                viewController.Setup((RectTransform)transform, _map, GardenStartScale);
+                viewController.Setup((RectTransform)transform, _map);
                 input.Setup(viewController);
             }
             else

@@ -8,11 +8,17 @@ namespace mumu
     /// </summary>
     public enum eCritter
     {
+        /// <summary>なし</summary>
         None,
+        /// <summary>チョウ</summary>
         Butterfly,
+        /// <summary>カモメ</summary>
         Gull,
+        /// <summary>ウサギ</summary>
         Bunny,
+        /// <summary>キャンディ</summary>
         Candy,
+        /// <summary>飛行機</summary>
         Plane,
     }
 
@@ -60,9 +66,9 @@ namespace mumu
         /// <summary>ボーナスステージのテーマ（金色。おさんぽや一覧のテーマ選びには入らない）</summary>
         public const int BonusThemeId = 40;
         /// <summary>ボーナスステージの背景の色合い（金色）</summary>
-        private static readonly Color BonusTint = new Color(1f, 0.84f, 0.4f, 1f);
+        private static readonly Color bonusTint = new Color(1f, 0.84f, 0.4f, 1f);
 
-        private static readonly AmbientSettings None = new AmbientSettings { Count = 0 };
+        private static readonly AmbientSettings none = new AmbientSettings { Count = 0 };
 
         /// <summary>
         /// 落ち葉の設定
@@ -189,7 +195,7 @@ namespace mumu
                     Size = new Vector2(8f, 8f), Count = 25, MinSpeed = 30f, MaxSpeed = 70f, Sway = 15f, Rise = true, Spin = false,
                 } } },
             { 13, new Info { Name = "ice", Ambient = snow() } },
-            { 14, new Info { Name = "office", Ambient = None } },
+            { 14, new Info { Name = "office", Ambient = none } },
             { 15, new Info { Name = "space", Ambient = sparkle(new Color(1f, 1f, 1f, 0.9f), new Color(0.6f, 0.85f, 1f, 0.9f)) } },
             { 16, new Info { Name = "underwater", Ambient = bubbles() } },
             { 17, new Info { Name = "moon_forest", Ambient = fireflies() } },
@@ -213,18 +219,18 @@ namespace mumu
         };
 
         /// <summary>夜のテーマを作る昼のテーマの数（昼 1〜14 → 夜 20〜33）</summary>
-        private const int DayThemeCount = 14;
+        private const int dayThemeCount = 14;
         /// <summary>昼の ID に足すと夜の ID になる数</summary>
-        private const int NightOffset = 19;
+        private const int nightOffset = 19;
 
         /// <summary>
         /// 夜のテーマを昼のテーマから作る（名前に night_ を付け、色を暗くし、生き物は昼と同じ）
         /// </summary>
         static ThemeDefine()
         {
-            for (int day = 1; day <= DayThemeCount; day++)
+            for (int day = 1; day <= dayThemeCount; day++)
             {
-                int night = day + NightOffset;
+                int night = day + nightOffset;
                 infos[night] = new Info { Name = "night_" + infos[day].Name, Ambient = dim(infos[day].Ambient) };
                 critters[night] = critters[day];
             }
@@ -251,7 +257,7 @@ namespace mumu
         /// <param name="_themeId"></param>
         public static Color GetTint(int _themeId)
         {
-            return _themeId == BonusThemeId ? BonusTint : Color.white;
+            return _themeId == BonusThemeId ? bonusTint : Color.white;
         }
 
         /// <summary>
@@ -278,7 +284,7 @@ namespace mumu
         /// <param name="_themeId"></param>
         public static AmbientSettings GetAmbient(int _themeId)
         {
-            return infos.TryGetValue(_themeId, out Info info) ? info.Ambient : None;
+            return infos.TryGetValue(_themeId, out Info info) ? info.Ambient : none;
         }
     }
 }

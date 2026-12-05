@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using TMPro;
 using UnityEngine;
 
 namespace mumu
@@ -38,13 +37,9 @@ namespace mumu
             RectTransform story = UnityEngine.Object.Instantiate(prefab, _parent);
             story.SetAsLastSibling();
             CommonUtility.PlaySe(eSe.Chime);
-            setMessage(story, _message);
+            UiFactory.SetChildText(story, TextName, _message);
 
-            CanvasGroup group = story.GetComponent<CanvasGroup>();
-            if (group == null)
-            {
-                group = story.gameObject.AddComponent<CanvasGroup>();
-            }
+            CanvasGroup group = CommonUtility.GetOrAddComponent<CanvasGroup>(story.gameObject);
             group.alpha = 1f;
 
             if (await UniTask.Delay(TimeSpan.FromSeconds(ShowSeconds), cancellationToken: _token).SuppressCancellationThrow())
@@ -53,35 +48,11 @@ namespace mumu
                 return;
             }
 
-            float time = 0f;
-            while (time < FadeSeconds && story != null)
-            {
-                if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
-                {
-                    break;
-                }
-                time += Time.unscaledDeltaTime;
-                group.alpha = 1f - Mathf.Clamp01(time / FadeSeconds);
-            }
+            await UiTween.FadeOutGroupAsync(group, story, FadeSeconds, _token);
 
             if (story != null)
             {
                 UnityEngine.Object.Destroy(story.gameObject);
-            }
-        }
-
-        /// <summary>
-        /// text の子に文字を入れる
-        /// </summary>
-        /// <param name="_story"></param>
-        /// <param name="_message"></param>
-        private static void setMessage(RectTransform _story, string _message)
-        {
-            Transform textTransform = _story.Find(TextName);
-            TMP_Text text = textTransform != null ? textTransform.GetComponent<TMP_Text>() : null;
-            if (text != null)
-            {
-                text.text = _message;
             }
         }
     }

@@ -19,10 +19,10 @@ namespace mumu
         /// <summary>
         /// クリア演出を再生
         /// </summary>
-        /// <param name="_playerPug">走るパグ（いなければ待たない）</param>
-        /// <param name="_markGoalCleared">Goal のブロックをクリア状態にする処理</param>
-        /// <param name="_cells">経路のマス（Start から順）</param>
-        /// <param name="_getBlock">マスのブロックを取得する処理</param>
+        /// <param name="_playerPug"></param>
+        /// <param name="_markGoalCleared"></param>
+        /// <param name="_cells"></param>
+        /// <param name="_getBlock"></param>
         /// <param name="_token"></param>
         public async UniTask PlayAsync(PlayerPug _playerPug, Action _markGoalCleared, IReadOnlyList<Vector2Int> _cells, Func<Vector2Int, Block> _getBlock, CancellationToken _token)
         {

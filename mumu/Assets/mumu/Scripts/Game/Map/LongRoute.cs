@@ -9,8 +9,6 @@ namespace mumu
     /// </summary>
     public static class LongRoute
     {
-        private static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
-
         /// <summary>道が手前で止まった理由（案内の文に使う）</summary>
         public enum eStopReason
         {
@@ -73,7 +71,10 @@ namespace mumu
             {
                 Vector2Int cell = _route[i];
                 Vector2Int exit = i + 1 < _route.Count ? _route[i + 1] - cell : Vector2Int.zero;
-                eStep step = checkStep(_mapData, _path, cell, cell - previous, exit);
+                // Goal は、ここまでに道のマス数が足りていれば入れる
+                bool isGoalEnterable = isGoalCell(_mapData, cell) && _path.IndexOf(cell) < 0
+                    && _path.MoveCount + result.Count >= _path.RequiredMoveCount && _path.IsGimmickAllowedAt(cell);
+                eStep step = isGoalEnterable ? eStep.Stop : checkStep(_mapData, _path, cell, cell - previous, exit);
                 if (step == eStep.Before)
                 {
                     _reason = blockingReason(_mapData, _path, cell, cell - previous, exit);
@@ -403,7 +404,7 @@ namespace mumu
         /// <param name="_count"></param>
         public static List<RouteCandidate> PlanTopRoutes(MapData _mapData, PuzzlePath _path, Vector2Int _target, int _count)
         {
-            return planTop(_mapData, _path, _target, _count, null);
+            return planTop(_mapData, _path, _target, _count, null, false);
         }
 
         /// <summary>
@@ -414,17 +415,17 @@ namespace mumu
         /// <param name="_path"></param>
         /// <param name="_target"></param>
         /// <param name="_through"></param>
-        public static RouteCandidate PlanBestRoute(MapData _mapData, PuzzlePath _path, Vector2Int _target, Vector2Int? _through)
+        public static RouteCandidate PlanBestRoute(MapData _mapData, PuzzlePath _path, Vector2Int _target, Vector2Int? _through, bool _goalOpen = false)
         {
             if (_through.HasValue)
             {
-                List<RouteCandidate> through = planTop(_mapData, _path, _target, 1, _through);
+                List<RouteCandidate> through = planTop(_mapData, _path, _target, 1, _through, _goalOpen);
                 if (through.Count > 0)
                 {
                     return through[0];
                 }
             }
-            List<RouteCandidate> best = planTop(_mapData, _path, _target, 1, null);
+            List<RouteCandidate> best = planTop(_mapData, _path, _target, 1, null, _goalOpen);
             return best.Count > 0 ? best[0] : null;
         }
 
@@ -436,15 +437,15 @@ namespace mumu
         /// <param name="_target"></param>
         /// <param name="_count"></param>
         /// <param name="_through"></param>
-        private static List<RouteCandidate> planTop(MapData _mapData, PuzzlePath _path, Vector2Int _target, int _count, Vector2Int? _through)
+        private static List<RouteCandidate> planTop(MapData _mapData, PuzzlePath _path, Vector2Int _target, int _count, Vector2Int? _through, bool _goalOpen)
         {
             var result = new List<RouteCandidate>();
-            if (_count <= 0 || !_mapData.IsInside(_target.x, _target.y) || !isAvailableWalkable(_mapData, _path, _target))
+            if (_count <= 0 || !isRouteCell(_mapData, _path, _target, _goalOpen))
             {
                 return result;
             }
 
-            int[,] distance = distancesToTarget(_mapData, _path, _target);
+            int[,] distance = distancesToTarget(_mapData, _path, _target, _goalOpen);
             Vector2Int head = _path.Head;
             if (distance[head.x, head.y] <= 0)
             {
@@ -483,7 +484,7 @@ namespace mumu
         /// <param name="_mapData"></param>
         /// <param name="_path"></param>
         /// <param name="_target"></param>
-        private static int[,] distancesToTarget(MapData _mapData, PuzzlePath _path, Vector2Int _target)
+        private static int[,] distancesToTarget(MapData _mapData, PuzzlePath _path, Vector2Int _target, bool _goalOpen)
         {
             int[,] distance = new int[_mapData.width, _mapData.height];
             for (int x = 0; x < _mapData.width; x++)
@@ -506,14 +507,14 @@ namespace mumu
                 {
                     continue;
                 }
-                foreach (Vector2Int direction in Directions)
+                foreach (Vector2Int direction in GridUtility.Directions4)
                 {
                     Vector2Int next = cell + direction;
                     if (!_mapData.IsInside(next.x, next.y) || distance[next.x, next.y] >= 0)
                     {
                         continue;
                     }
-                    if (next != head && !isAvailableWalkable(_mapData, _path, next))
+                    if (next != head && !isRouteCell(_mapData, _path, next, _goalOpen))
                     {
                         continue;
                     }
@@ -585,10 +586,15 @@ namespace mumu
                     return;
                 }
 
-                foreach (Vector2Int direction in Directions)
+                foreach (Vector2Int direction in GridUtility.Directions4)
                 {
                     Vector2Int next = _cell + direction;
                     if (!mapData.IsInside(next.x, next.y) || distance[next.x, next.y] != distance[_cell.x, _cell.y] - 1)
+                    {
+                        continue;
+                    }
+                    // Goal は道の終わり。目標でなければ通り抜けない
+                    if (next != target && isGoalCell(mapData, next))
                     {
                         continue;
                     }
@@ -642,11 +648,16 @@ namespace mumu
         /// <summary>全マス探索用の軽量状態</summary>
         private struct RouteState
         {
+            /// <summary>現在のマス</summary>
             public readonly Vector2Int Cell;
+            /// <summary>直前の移動方向</summary>
             public readonly int Direction;
+            /// <summary>歩数</summary>
             public readonly int Steps;
+            /// <summary>曲がり角の数</summary>
             public readonly int Turns;
 
+            /// <summary>状態を作る</summary>
             public RouteState(Vector2Int _cell, int _direction, int _steps, int _turns)
             {
                 Cell = _cell;
@@ -764,12 +775,18 @@ namespace mumu
         /// <summary>探索中の1状態（現在位置・直前の移動方向・歩数・曲がり角数）</summary>
         private sealed class RouteNode
         {
+            /// <summary>現在のマス</summary>
             public readonly Vector2Int Cell;
+            /// <summary>直前の移動方向</summary>
             public readonly int Direction;
+            /// <summary>歩数</summary>
             public readonly int Steps;
+            /// <summary>曲がり角の数</summary>
             public readonly int Turns;
+            /// <summary>前の状態</summary>
             public readonly RouteNode Previous;
 
+            /// <summary>状態を作る</summary>
             public RouteNode(Vector2Int _cell, int _direction, int _steps, int _turns, RouteNode _previous)
             {
                 Cell = _cell;
@@ -789,31 +806,24 @@ namespace mumu
             return 3;
         }
 
-        /// <summary>頭からルートをたどった時の曲がり角の数</summary>
-        private static int countTurns(Vector2Int _head, List<Vector2Int> _route)
-        {
-            int turns = 0;
-            Vector2Int previousDirection = Vector2Int.zero;
-            Vector2Int previous = _head;
-            foreach (Vector2Int cell in _route)
-            {
-                Vector2Int direction = cell - previous;
-                if (previousDirection != Vector2Int.zero && direction != previousDirection)
-                {
-                    turns++;
-                }
-                previousDirection = direction;
-                previous = cell;
-            }
-            return turns;
-        }
-
         /// <summary>盤面内で、歩行可能かつ既存の経路上ではないマスか</summary>
         private static bool isAvailableWalkable(MapData _mapData, PuzzlePath _path, Vector2Int _cell)
         {
             return _mapData.IsInside(_cell.x, _cell.y)
                 && isPlannableCell(_mapData, _path, _cell)
                 && _path.IndexOf(_cell) < 0;
+        }
+
+        /// <summary>
+        /// 道を作れるマスか。_goalOpen なら Goal は今の経路の数に関係なく候補にする（入れるかは TrimRoute で数える）
+        /// </summary>
+        private static bool isRouteCell(MapData _mapData, PuzzlePath _path, Vector2Int _cell, bool _goalOpen)
+        {
+            if (_goalOpen && isGoalCell(_mapData, _cell))
+            {
+                return _mapData.IsInside(_cell.x, _cell.y) && _path.IndexOf(_cell) < 0;
+            }
+            return isAvailableWalkable(_mapData, _path, _cell);
         }
 
         /// <summary>
@@ -838,6 +848,9 @@ namespace mumu
             return _mapData.GetBlockType(_cell.x, _cell.y) == eBlockType.Goal;
         }
 
+        /// <summary>getPreferredDirections の結果を入れる一時リスト</summary>
+        private static readonly List<Vector2Int> preferredDirections = new List<Vector2Int>(4);
+
         /// <summary>
         /// 上下左右を、目標に近づく向き（長い軸が先）→ 離れる向きの順に並べる。
         /// 同じ長さ・曲がり角数の道の決定を安定させるために使う。
@@ -845,7 +858,9 @@ namespace mumu
         private static List<Vector2Int> getPreferredDirections(Vector2Int _from, Vector2Int _target)
         {
             Vector2Int delta = _target - _from;
-            var result = new List<Vector2Int>(4);
+            // 使い回す（呼び出し元は一覧を読み終えてから次を呼ぶ。読んでいる途中で呼ばない）
+            List<Vector2Int> result = preferredDirections;
+            result.Clear();
             Vector2Int towardX = new Vector2Int(delta.x > 0 ? 1 : -1, 0);
             Vector2Int towardY = new Vector2Int(0, delta.y > 0 ? 1 : -1);
             bool isXFirst = Mathf.Abs(delta.x) >= Mathf.Abs(delta.y);
@@ -859,7 +874,7 @@ namespace mumu
                 if (delta.y != 0) result.Add(towardY);
                 if (delta.x != 0) result.Add(towardX);
             }
-            foreach (Vector2Int direction in Directions)
+            foreach (Vector2Int direction in GridUtility.Directions4)
             {
                 if (!result.Contains(direction))
                 {
@@ -946,8 +961,9 @@ namespace mumu
             }
 
             eStep step = eStep.Pass;
-            foreach (eBlockSubType subType in subTypes)
+            for (int i = 0; i < subTypes.Count; i++)
             {
+                eBlockSubType subType = subTypes[i];
                 if (GimmickUtility.IsGate(subType) && !_path.IsGateOpenAt(_cell))
                 {
                     return eStep.Before;

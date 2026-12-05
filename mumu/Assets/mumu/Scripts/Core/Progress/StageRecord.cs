@@ -57,12 +57,7 @@ namespace mumu
         /// <param name="_isNoRewind"></param>
         public static bool Save(int _stageNumber, int _stars, bool _isPerfect, bool _isNoRewind)
         {
-            StageRecordData record = find(_stageNumber);
-            if (record == null)
-            {
-                record = new StageRecordData { stage = _stageNumber };
-                SaveDataManager.Data.stageRecords.Add(record);
-            }
+            StageRecordData record = findOrAdd(_stageNumber);
             record.stars = Mathf.Max(record.stars, Mathf.Clamp(_stars, 0, MaxStars));
             record.isPerfect |= _isPerfect;
             bool isFirstNoRewind = _isNoRewind && !record.isNoRewind;
@@ -78,12 +73,7 @@ namespace mumu
         /// <param name="_collected"></param>
         public static int SaveBones(int _stageNumber, int _collected)
         {
-            StageRecordData record = find(_stageNumber);
-            if (record == null)
-            {
-                record = new StageRecordData { stage = _stageNumber };
-                SaveDataManager.Data.stageRecords.Add(record);
-            }
+            StageRecordData record = findOrAdd(_stageNumber);
             int gained = Mathf.Max(0, _collected - record.bones);
             record.bones = Mathf.Max(record.bones, _collected);
             SaveDataManager.Save();
@@ -96,7 +86,30 @@ namespace mumu
         /// <param name="_stageNumber"></param>
         private static StageRecordData find(int _stageNumber)
         {
-            return SaveDataManager.Data.stageRecords.Find(_r => _r.stage == _stageNumber);
+            var records = SaveDataManager.Data.stageRecords;
+            for (int i = 0; i < records.Count; i++)
+            {
+                if (records[i].stage == _stageNumber)
+                {
+                    return records[i];
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// ステージの記録（なければ作って登録する）
+        /// </summary>
+        /// <param name="_stageNumber"></param>
+        private static StageRecordData findOrAdd(int _stageNumber)
+        {
+            StageRecordData record = find(_stageNumber);
+            if (record == null)
+            {
+                record = new StageRecordData { stage = _stageNumber };
+                SaveDataManager.Data.stageRecords.Add(record);
+            }
+            return record;
         }
     }
 }

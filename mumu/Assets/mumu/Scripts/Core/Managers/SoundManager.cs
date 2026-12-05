@@ -91,12 +91,17 @@ namespace mumu
         /// <summary>se_000041: 多く戻る時の確認が出る</summary>
         RewindConfirm = 41,
 
-        // 既存の呼び出し名（同じ番号の別名）
+        /// <summary>BlockGain の別名</summary>
         Step = BlockGain,
+        /// <summary>BlockMinus の別名</summary>
         Undo = BlockMinus,
+        /// <summary>BlockGain2 の別名</summary>
         Checkpoint = BlockGain2,
+        /// <summary>Bark2 の別名</summary>
         Refused = Bark2,
+        /// <summary>WinJingle の別名</summary>
         Clear = WinJingle,
+        /// <summary>Click の別名</summary>
         ButtonClick = Click,
     }
 

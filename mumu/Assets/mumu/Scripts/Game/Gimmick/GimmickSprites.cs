@@ -20,16 +20,25 @@ namespace mumu
         /// <param name="_parent"></param>
         /// <param name="_sprite"></param>
         /// <param name="_size"></param>
-        /// <param name="_isAnimated">コマ送りするか（false なら1コマ目のまま）</param>
+        /// <param name="_isAnimated"></param>
         public static Image CreateImage(string _name, Transform _parent, string _sprite, float _size, bool _isAnimated = true)
         {
             Sprite[] frames = LoadFrames(_sprite);
-            Image image = UiFactory.CreateImage(_name, _parent, frames.Length > 0 ? frames[0] : null, _size);
+            Image image = UiFactory.CreateImage(_name, _parent, GetFirstFrame(frames), _size);
             if (_isAnimated && frames.Length > 1)
             {
                 image.gameObject.AddComponent<SpriteFrameAnimation>().Play(frames, GimmickSetting.Current.FrameFps);
             }
             return image;
+        }
+
+        /// <summary>
+        /// コマの1コマ目（無ければ null）
+        /// </summary>
+        /// <param name="_frames"></param>
+        public static Sprite GetFirstFrame(Sprite[] _frames)
+        {
+            return _frames.Length > 0 ? _frames[0] : null;
         }
 
         /// <summary>

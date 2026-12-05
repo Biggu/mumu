@@ -20,6 +20,12 @@ namespace mumu
         private Image bg;
         [SerializeField]
         private GameObject generateRoot;
+        /// <summary>ドラッグ・長押しの操作範囲の円（マップの中心に出す。この下に置く）</summary>
+        [SerializeField]
+        private Image dragArea = null;
+
+        /// <summary>操作範囲の円</summary>
+        public Image DragArea => dragArea;
 
         /// <summary>
         /// 表示順の親（_viewOrder0, _viewOrder1, …）を generateRoot の下に並べる。無いものは作る。

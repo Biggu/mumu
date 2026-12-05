@@ -1,3 +1,4 @@
+using System.Threading;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,7 +16,8 @@ namespace mumu
         private const float PugPunchDuration = 0.3f;
 
         private readonly GameObject pug;
-        private readonly System.Threading.CancellationToken destroyToken;
+        private readonly RectTransform pugRect;
+        private readonly CancellationToken destroyToken;
         private SpriteFrameAnimation animation = null;
         private PugSprites sprites = null;
         private Vector2 basePosition = Vector2.zero;
@@ -25,9 +27,10 @@ namespace mumu
         /// </summary>
         /// <param name="_pug"></param>
         /// <param name="_destroyToken"></param>
-        public BlockPugView(GameObject _pug, System.Threading.CancellationToken _destroyToken)
+        public BlockPugView(GameObject _pug, CancellationToken _destroyToken)
         {
             pug = _pug;
+            pugRect = (RectTransform)_pug.transform;
             destroyToken = _destroyToken;
         }
 
@@ -43,8 +46,8 @@ namespace mumu
             Image pugImage = pug.GetComponent<Image>();
             UiFactory.SetPugImage(pugImage, false);
             pugImage.color = Color.white;
-            basePosition = ((RectTransform)pug.transform).anchoredPosition;
-            PugAura.Attach((RectTransform)pug.transform, sprites.GirlTier, ((RectTransform)pug.transform).sizeDelta.x);
+            basePosition = pugRect.anchoredPosition;
+            PugAura.Attach(pugRect, sprites.GirlTier, pugRect.sizeDelta.x);
 
             pug.SetActive(true);
         }
@@ -73,7 +76,7 @@ namespace mumu
             {
                 animation.Play(sprites.GirlCry, PugCryFps);
             }
-            ((RectTransform)pug.transform).anchoredPosition = basePosition + new Vector2(_isCleared ? Block.GoalPairOffset : 0f, 0f);
+            pugRect.anchoredPosition = basePosition + new Vector2(_isCleared ? Block.GoalPairOffset : 0f, 0f);
         }
 
         /// <summary>

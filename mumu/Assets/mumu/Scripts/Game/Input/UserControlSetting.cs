@@ -39,16 +39,13 @@ namespace mumu
         [Tooltip("ドラッグの操作：先端からこの範囲を押すと、指で道を描き始める（1 = 先端のマスだけ）")]
         public int DragStartRange = 1;
 
-        [Header("拡大・移動")]
-        [Tooltip("初めて表示した時、マップが画面に占める割合（横）")]
-        public float FitRateX = 0.85f;
-        [Tooltip("初めて表示した時、マップが画面に占める割合（縦）")]
-        public float FitRateY = 0.75f;
-
-        [Header("Long Press（範囲内のタッチ開始時に即座に目標選択を開始）")]
-        [Tooltip("タッチ開始時に Long Press と Drag を分ける範囲（マス数）。範囲内で開始した操作は、指を動かしても Long Press のまま")]
+        [Header("操作の範囲（ドラッグ・Long Press はマップの中心から円の中だけで有効）")]
+        [Tooltip("操作の円の大きさの倍率（1 = マップの中心から角までの距離＋余白）。大きくすると円も大きくなる")]
         [Min(0f)]
-        public float LongPressCancelRange = 2f;
+        public float DragAreaScale = 1f;
+        [Tooltip("操作の円の余白（マス数）。マップの角から円の端までの余り")]
+        [Min(0f)]
+        public float DragAreaMarginCells = 1.2f;
         [Tooltip("この数より多く戻る時は、先に確認する（マス数）")]
         [Min(0)]
         public int RewindConfirmCount = 10;

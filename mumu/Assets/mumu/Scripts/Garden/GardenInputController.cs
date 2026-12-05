@@ -7,15 +7,12 @@ namespace mumu
     /// </summary>
     public class GardenInputController : MonoBehaviour
     {
-        private MapViewController view = null;
-
         /// <summary>
         /// カメラを受け取る（固定カメラのため操作には使わない）
         /// </summary>
         /// <param name="_view"></param>
         public void Setup(MapViewController _view)
         {
-            view = _view;
         }
     }
 }

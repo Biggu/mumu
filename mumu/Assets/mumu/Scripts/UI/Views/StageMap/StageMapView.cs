@@ -267,29 +267,19 @@ namespace mumu
 
             // 今のステージは押して始められる。クリアしたステージは、もう一度遊べる（進みは変わらない）
             // ボーナスステージは一度だけ（クリアしたら押せない）
-            if (isCurrent || (isCleared && !isBonus))
+            if (isCurrent)
             {
-                node.raycastTarget = true;
-                var button = node.gameObject.AddComponent<MumuButton>();
-                button.targetGraphic = node;
-                if (isCurrent)
-                {
-                    button.SetOnClick(onClickPlayButton);
-                }
-                else
-                {
-                    int replayIndex = _index;
-                    button.SetOnClick(() => onClickReplay(replayIndex));
-                }
+                addNodeButton(node, onClickPlayButton);
+            }
+            else if (isCleared && !isBonus)
+            {
+                addNodeButton(node, () => onClickReplay(_index));
             }
 
             // 遊び終えたボーナスステージは灰色で、押すと「もう遊べない」のお知らせ
             if (isCleared && isBonus)
             {
-                node.raycastTarget = true;
-                var doneButton = node.gameObject.AddComponent<MumuButton>();
-                doneButton.targetGraphic = node;
-                doneButton.SetOnClick(() => onClickClearedBonusAsync().Forget());
+                addNodeButton(node, () => onClickClearedBonusAsync().Forget());
             }
 
             // ボーナスステージは番号の代わりにほねの絵
@@ -340,13 +330,23 @@ namespace mumu
             // 鍵のかかったステージを押すと、まだ遊べないことを音で知らせる
             if (!isCurrent && !isCleared)
             {
-                node.raycastTarget = true;
-                var lockedButton = node.gameObject.AddComponent<MumuButton>();
-                lockedButton.targetGraphic = node;
-                lockedButton.SetOnClick(onClickLocked);
+                addNodeButton(node, onClickLocked);
             }
 
             return node.rectTransform;
+        }
+
+        /// <summary>
+        /// ノードを押せるようにしてボタンを付ける
+        /// </summary>
+        /// <param name="_node"></param>
+        /// <param name="_onClick"></param>
+        private static void addNodeButton(Image _node, System.Action _onClick)
+        {
+            _node.raycastTarget = true;
+            MumuButton button = _node.gameObject.AddComponent<MumuButton>();
+            button.targetGraphic = _node;
+            button.SetOnClick(_onClick);
         }
 
         /// <summary>
@@ -586,10 +586,10 @@ namespace mumu
         }
 
         /// <summary>
-        /// ページの矢印を1つ作る
+        /// ページの矢印を1つ作る（_anchorX は 左端 0、右端 1）
         /// </summary>
         /// <param name="_sprite"></param>
-        /// <param name="_anchorX">0 = 左端、1 = 右端</param>
+        /// <param name="_anchorX"></param>
         /// <param name="_offsetX"></param>
         /// <param name="_onClick"></param>
         private MumuButton createPageButton(string _sprite, float _anchorX, float _offsetX, System.Action _onClick)

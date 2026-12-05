@@ -11,9 +11,6 @@ namespace mumu
     /// </summary>
     public class GameHeaderPart : MonoBehaviour
     {
-        /// <summary>Goal までの残り手数ゲージ</summary>
-        [SerializeField]
-        private GoalGauge goalGauge = null;
         /// <summary>★</summary>
         [SerializeField]
         private Image[] stars = null;
@@ -69,10 +66,8 @@ namespace mumu
         public void Init(InGameMap _map)
         {
             map = _map;
-            goalGauge.Setup(map.Path.RequiredMoveCount, map.PugSprites);
             setStars(map.Path.StarCount, false);
             setCrown(false);
-            updateGauge();
             updateBones();
         }
 
@@ -93,7 +88,6 @@ namespace mumu
             {
                 setStars(map.Path.StarCount, true);
             }
-            updateGauge();
             updateBones();
         }
 
@@ -138,7 +132,7 @@ namespace mumu
         public void ShowPerfectCrown()
         {
             setCrown(true);
-            CommonUtility.Punch(crownImage.transform, Vector3.one, CommonDefine.StarPunchAmount, CommonDefine.StarPunchDuration, destroyCancellationToken);
+            punchTransform(crownImage.transform);
         }
 
         /// <summary>
@@ -182,18 +176,9 @@ namespace mumu
             boneText.text = $"{collected}/{path.BoneCount}";
             if (lastBoneCount >= 0 && collected > lastBoneCount)
             {
-                CommonUtility.Punch(boneText.transform.parent, Vector3.one, CommonDefine.StarPunchAmount, CommonDefine.StarPunchDuration, destroyCancellationToken);
+                punchTransform(boneText.transform.parent);
             }
             lastBoneCount = collected;
-        }
-
-        /// <summary>
-        /// ゲージを更新
-        /// </summary>
-        private void updateGauge()
-        {
-            PuzzlePath path = map.Path;
-            goalGauge.SetRemaining(path.RequiredMoveCount - path.MoveCount, path.IsCleared);
         }
 
         /// <summary>
@@ -232,7 +217,16 @@ namespace mumu
         /// <param name="_index"></param>
         private void punchStar(int _index)
         {
-            CommonUtility.Punch(stars[_index].transform, Vector3.one, CommonDefine.StarPunchAmount, CommonDefine.StarPunchDuration, destroyCancellationToken);
+            punchTransform(stars[_index].transform);
+        }
+
+        /// <summary>
+        /// 星と同じ大きさの跳ね方で跳ねさせる
+        /// </summary>
+        /// <param name="_target"></param>
+        private void punchTransform(Transform _target)
+        {
+            CommonUtility.Punch(_target, Vector3.one, CommonDefine.StarPunchAmount, CommonDefine.StarPunchDuration, destroyCancellationToken);
         }
 
         /// <summary>
@@ -252,7 +246,7 @@ namespace mumu
             bigStar.rectTransform.sizeDelta = new Vector2(CommonDefine.BigStarSize, CommonDefine.BigStarSize);
             bigStar.rectTransform.anchoredPosition = ((RectTransform)middle.transform).anchoredPosition;
             CommonUtility.PlaySe(eSe.Sparkle);
-            CommonUtility.Punch(bigStar.transform, Vector3.one, CommonDefine.StarPunchAmount, CommonDefine.StarPunchDuration, destroyCancellationToken);
+            punchTransform(bigStar.transform);
         }
 
         /// <summary>

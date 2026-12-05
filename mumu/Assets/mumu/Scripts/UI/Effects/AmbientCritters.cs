@@ -109,8 +109,7 @@ namespace mumu
             var go = new GameObject(critter.ToString(), typeof(RectTransform), typeof(Image));
             go.transform.SetParent(transform, false);
             Image image = go.GetComponent<Image>();
-            image.raycastTarget = false;
-            image.preserveAspect = true;
+            UiImageUtility.SetKeepAspect(image, false);
             RectTransform critterRect = image.rectTransform;
             critterRect.sizeDelta = new Vector2(Size, Size);
             // 絵は右向き（ちょうちょ・キャンディは向きなし）

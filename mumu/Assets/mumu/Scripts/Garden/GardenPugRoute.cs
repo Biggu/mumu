@@ -10,7 +10,7 @@ namespace mumu
     public class GardenPugRoute
     {
         /// <summary>となりの草へ歩く最大マス数</summary>
-        private const int MaxWalkSteps = 4;
+        private const int maxWalkSteps = 4;
 
         private readonly Queue<Vector2Int> cells = new Queue<Vector2Int>();
 
@@ -46,7 +46,7 @@ namespace mumu
             cells.Clear();
             Vector2Int current = _from;
             Vector2Int previous = _from;
-            int steps = Random.Range(1, MaxWalkSteps + 1);
+            int steps = Random.Range(1, maxWalkSteps + 1);
             var candidates = new List<Vector2Int>(4);
             for (int i = 0; i < steps; i++)
             {

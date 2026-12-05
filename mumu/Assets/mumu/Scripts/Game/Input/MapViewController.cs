@@ -9,10 +9,24 @@ namespace mumu
     /// </summary>
     public class MapViewController : MonoBehaviour
     {
-        /// <summary>初期表示でマップが画面に占める割合（横）</summary>
-        private static float FitRateX => UserControlSetting.Current.FitRateX;
-        /// <summary>初期表示でマップが画面に占める割合（縦）</summary>
-        private static float FitRateY => UserControlSetting.Current.FitRateY;
+        /// <summary>マップを表示する領域の幅（px。ヘッダーの分を除く）</summary>
+        public const float MapAreaWidth = 720f;
+        /// <summary>マップを表示する領域の高さ（px。ヘッダーの分を除く）</summary>
+        public const float MapAreaHeight = 1000f;
+        /// <summary>マップの左右にあける余白（px）</summary>
+        public const float SideMarginPx = 20f;
+
+        /// <summary>
+        /// マップ全体が表示領域の四隅に届く倍率（ゲーム・おにわ・タイトルで共通）
+        /// </summary>
+        /// <param name="_bounds"></param>
+        public static float GetFitScale(Rect _bounds)
+        {
+            // 空のマップ（範囲が 0）で割らないように、最小 1 とする
+            float width = Mathf.Max(_bounds.width, 1f);
+            float height = Mathf.Max(_bounds.height, 1f);
+            return Mathf.Min((MapAreaWidth - 2f * SideMarginPx) / width, MapAreaHeight / height);
+        }
 
         /// <summary>移動・拡大する対象（自身）</summary>
         private RectTransform content = null;
@@ -46,29 +60,23 @@ namespace mumu
         }
 
         /// <summary>
-        /// 初期化。マップ全体が画面の FitRate 内に入る倍率で、中央に固定する（_startScale は使わない）
+        /// 初期化。マップ全体が表示領域の四隅に届く倍率で、中央に置く（MarginPx だけ下げる）
         /// </summary>
         /// <param name="_viewport"></param>
         /// <param name="_map"></param>
-        /// <param name="_startScale"></param>
-        public void Setup(RectTransform _viewport, IMapCameraTarget _map, float _startScale = 0f)
+        public void Setup(RectTransform _viewport, IMapCameraTarget _map)
         {
             content = (RectTransform)transform;
             viewport = _viewport;
             map = _map;
             bounds = map.GetContentBounds();
 
-            fitScale = Mathf.Min(
-                viewport.rect.width * FitRateX / bounds.width,
-                viewport.rect.height * FitRateY / bounds.height);
-            // 小さいマップが大きくなりすぎないように、拡大の上限で止める（縮小は制限しない）
-            fitScale = Mathf.Min(fitScale, MapLayoutSetting.Current.MaxZoomInScale);
+            fitScale = GetFitScale(bounds);
             setScale(fitScale);
-            // 横は中央、縦は一番下の段の下端を画面の下から BottomMarginPx だけ上に置く（入らない時は余白を小さくする）
-            float mapHeight = bounds.height * fitScale;
-            float margin = Mathf.Clamp(MapLayoutSetting.Current.BottomMarginPx, 0f, Mathf.Max(0f, viewport.rect.height - mapHeight));
-            float x = -bounds.center.x * fitScale;
-            float y = viewport.rect.yMin + margin - bounds.yMin * fitScale;
+            // マップの中心を表示の中心に置き、MarginPx だけ下げる
+            Vector2 center = viewport.rect.center;
+            float x = center.x - bounds.center.x * fitScale;
+            float y = center.y - bounds.center.y * fitScale - MapLayoutSetting.Current.MarginPx;
             content.anchoredPosition = new Vector2(x, y);
         }
 

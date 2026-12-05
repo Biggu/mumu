@@ -88,16 +88,16 @@ namespace mumu
                     foreach (int y in new[] { 1, 2, 3 }) Add(2, y, eBlockSubType.OneWayUp);
                     break;
                 case "switch_red": case "switch_blue": case "switch_yellow":
-                    Add(2, 0, switchOf(_piece)); Add(2, 2, gateOf(_piece));
+                    Add(2, 0, GimmickUtility.Switches[colorIndexOf(_piece)]); Add(2, 2, GimmickUtility.Gates[colorIndexOf(_piece)]);
                     break;
                 case "fog":
                     Add(2, 4, eBlockSubType.Fog);
                     break;
                 case "key_red": case "key_blue": case "key_yellow":
-                    Add(2, 0, keyOf(_piece)); Add(2, 2, gateOf(_piece));
+                    Add(2, 0, GimmickUtility.Keys[colorIndexOf(_piece)]); Add(2, 2, GimmickUtility.Gates[colorIndexOf(_piece)]);
                     break;
                 case "warp_red": case "warp_blue": case "warp_yellow":
-                    Add(W - 1, 0, warpInOf(_piece)); Add(W - 1, 2, warpOutOf(_piece));
+                    Add(W - 1, 0, GimmickUtility.WarpIns[colorIndexOf(_piece)]); Add(W - 1, 2, GimmickUtility.WarpOuts[colorIndexOf(_piece)]);
                     break;
                 case "turn":
                     Add(W - 1, 0, eBlockSubType.Turn); Add(W - 1, 2, eBlockSubType.Turn); Add(0, 2, eBlockSubType.Turn); Add(0, 4, eBlockSubType.Turn);
@@ -121,11 +121,12 @@ namespace mumu
         /// <summary>ピース名の末尾の色（red・blue・yellow）</summary>
         private static string colorOf(string _piece) => _piece.Substring(_piece.LastIndexOf('_') + 1);
 
-        private static eBlockSubType keyOf(string _piece) => colorOf(_piece) == "red" ? eBlockSubType.KeyRed : colorOf(_piece) == "blue" ? eBlockSubType.KeyBlue : eBlockSubType.KeyYellow;
-        private static eBlockSubType switchOf(string _piece) => colorOf(_piece) == "red" ? eBlockSubType.SwitchRed : colorOf(_piece) == "blue" ? eBlockSubType.SwitchBlue : eBlockSubType.SwitchYellow;
-        private static eBlockSubType gateOf(string _piece) => colorOf(_piece) == "red" ? eBlockSubType.GateRed : colorOf(_piece) == "blue" ? eBlockSubType.GateBlue : eBlockSubType.GateYellow;
-        private static eBlockSubType warpInOf(string _piece) => colorOf(_piece) == "red" ? eBlockSubType.WarpInRed : colorOf(_piece) == "blue" ? eBlockSubType.WarpInBlue : eBlockSubType.WarpInYellow;
-        private static eBlockSubType warpOutOf(string _piece) => colorOf(_piece) == "red" ? eBlockSubType.WarpOutRed : colorOf(_piece) == "blue" ? eBlockSubType.WarpOutBlue : eBlockSubType.WarpOutYellow;
+        /// <summary>ピース名の色の番号（0 赤 / 1 青 / 2 黄）</summary>
+        private static int colorIndexOf(string _piece)
+        {
+            string color = colorOf(_piece);
+            return color == "red" ? 0 : color == "blue" ? 1 : 2;
+        }
     }
 }
 #endif

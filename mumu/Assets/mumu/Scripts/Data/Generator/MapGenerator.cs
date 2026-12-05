@@ -9,24 +9,43 @@ namespace mumu
     /// </summary>
     public enum eMapPattern
     {
+        /// <summary>四角</summary>
         Square,
+        /// <summary>横長の四角</summary>
         WideRect,
+        /// <summary>縦長の四角</summary>
         TallRect,
+        /// <summary>円</summary>
         Circle,
+        /// <summary>楕円</summary>
         Oval,
+        /// <summary>六角形</summary>
         Hexagon,
+        /// <summary>ひし形</summary>
         Diamond,
+        /// <summary>十字</summary>
         Cross,
+        /// <summary>ドーナツ（真ん中に水）</summary>
         Donut,
+        /// <summary>L字</summary>
         LShape,
+        /// <summary>U字</summary>
         UShape,
+        /// <summary>S字</summary>
         SShape,
+        /// <summary>川</summary>
         River,
+        /// <summary>2本の川</summary>
         TwoRivers,
+        /// <summary>湖</summary>
         Lake,
+        /// <summary>島</summary>
         Islands,
+        /// <summary>海岸</summary>
         Coast,
+        /// <summary>市松模様</summary>
         Checker,
+        /// <summary>池</summary>
         Ponds,
     }
 
@@ -35,21 +54,23 @@ namespace mumu
     /// </summary>
     public static class MapGenerator
     {
+        /// <summary>難易度の最小値</summary>
         public const int MinDifficulty = 1;
+        /// <summary>難易度の最大値</summary>
         public const int MaxDifficulty = 50;
         /// <summary>Start と Goal の最低距離（間に2マス以上）</summary>
         public const int MinStartGoalDistance = 3;
 
         /// <summary>難易度カーブの基準レベル（この間は線形）</summary>
-        private static readonly int[] CurveLevels = { 1, 20, 40, 50 };
+        private static readonly int[] curveLevels = { 1, 20, 40, 50 };
         /// <summary>基準サイズ</summary>
-        private static readonly int[] SizeCurveLevels = { 1, 48, 50 };
+        private static readonly int[] sizeCurveLevels = { 1, 48, 50 };
         /// <summary>基準サイズ（レベル1 で 8、レベル 48 で最大 20、49〜50 は 20）</summary>
-        private static readonly float[] SizeCurve = { 8f, 20f, 20f };
+        private static readonly float[] sizeCurve = { 8f, 20f, 20f };
         /// <summary>通れるマスのうち経路にする割合（上がるほど難しい）</summary>
-        private static readonly float[] WaypointCurve = { 0.6f, 0.7f, 0.75f, 0.78f };
+        private static readonly float[] waypointCurve = { 0.6f, 0.7f, 0.75f, 0.78f };
         /// <summary>通れないブロックの割合。レベル 1〜50 ごとの値（index 0 = レベル 1）</summary>
-        private static readonly float[] ObstructByLevel =
+        private static readonly float[] obstructByLevel =
         {
             0.10f, 0.11f, 0.12f, 0.14f, 0.15f, 0.16f, 0.18f, 0.19f, 0.21f, 0.22f, // 1〜10
             0.23f, 0.23f, 0.24f, 0.24f, 0.25f, 0.25f, 0.25f, 0.26f, 0.26f, 0.26f, // 11〜20
@@ -57,16 +78,18 @@ namespace mumu
             0.30f, 0.30f, 0.29f, 0.29f, 0.29f, 0.29f, 0.28f, 0.28f, 0.28f, 0.28f, // 31〜40
             0.28f, 0.27f, 0.27f, 0.27f, 0.26f, 0.26f, 0.26f, 0.26f, 0.25f, 0.25f, // 41〜50
         };
-        /// <summary>Goal 解放に必要な手数（経路数に対する割合）</summary>
-        /// <summary>Goal 解放の割合（テーマ（10ステージ）の中で、1ステージ目 80% → 9ステージ目 95%）</summary>
-        private const float GoalUnlockMin = 0.8f;
-        private const float GoalUnlockMax = 0.95f;
+        /// <summary>Goal 解放の割合（テーマの中で、1ステージ目 80% → 9ステージ目 95%）</summary>
+        private const float goalUnlockMin = 0.8f;
+        private const float goalUnlockMax = 0.95f;
         /// <summary>テーマの中のステージ数（10 の最後はボーナスステージ）</summary>
         public const int StepsPerBlock = 10;
         /// <summary>Goal 解放の割合を上げるステージ数（1〜9ステージ目）</summary>
-        private const int GoalUnlockSteps = 9;
+        private const int goalUnlockSteps = 9;
 
-        private const int MinSize = 5;
+        /// <summary>形ごとの最低サイズの既定値</summary>
+        private const int minSize = 5;
+        /// <summary>おにわの地形に使う形</summary>
+        private static readonly eMapPattern[] terrainPatterns = { eMapPattern.Square, eMapPattern.Circle, eMapPattern.Oval, eMapPattern.Hexagon, eMapPattern.Diamond, eMapPattern.Donut, eMapPattern.Lake, eMapPattern.Islands, eMapPattern.Coast, eMapPattern.Ponds, eMapPattern.River, eMapPattern.Cross, eMapPattern.LShape, eMapPattern.UShape };
 
         /// <summary>マップの最大の幅（画面 720 px ÷ 1 マス 32 px で 20）</summary>
         public const int MaxWidth = 20;
@@ -80,14 +103,21 @@ namespace mumu
         {
             /// <summary>置いたギミックの数</summary>
             public GimmickCounts Gimmicks;
+            /// <summary>検証に通ったか</summary>
             public bool IsSuccess;
+            /// <summary>横のマス数</summary>
             public int Width;
+            /// <summary>縦のマス数</summary>
             public int Height;
             /// <summary>通れるマス（陸 + 橋）</summary>
             public int Moveable;
+            /// <summary>経路のマス数</summary>
             public int Waypoints;
+            /// <summary>通れないブロックの数</summary>
             public int Obstructs;
+            /// <summary>自由に通れるマスの数</summary>
             public int Free;
+            /// <summary>橋の数</summary>
             public int Bridges;
 
             /// <summary>
@@ -127,16 +157,7 @@ namespace mumu
         /// <param name="_values"></param>
         private static float evaluate(float _difficulty, float[] _values)
         {
-            float level = Mathf.Clamp(_difficulty, MinDifficulty, MaxDifficulty);
-            for (int i = 1; i < CurveLevels.Length; i++)
-            {
-                if (level <= CurveLevels[i])
-                {
-                    float t = (level - CurveLevels[i - 1]) / (float)(CurveLevels[i] - CurveLevels[i - 1]);
-                    return Mathf.Lerp(_values[i - 1], _values[i], t);
-                }
-            }
-            return _values[_values.Length - 1];
+            return evaluateOn(_difficulty, curveLevels, _values);
         }
 
         /// <summary>
@@ -146,18 +167,18 @@ namespace mumu
         /// <param name="_pattern"></param>
         public static int GetSize(float _difficulty, eMapPattern _pattern)
         {
-            int size = Mathf.RoundToInt(evaluateOn(_difficulty, SizeCurveLevels, SizeCurve));
+            int size = Mathf.RoundToInt(evaluateOn(_difficulty, sizeCurveLevels, sizeCurve));
             return Mathf.Max(size, getMinSize(_pattern));
         }
 
         /// <summary>
         /// Goal 解放に必要な手数の割合（経路数に対して）
         /// </summary>
-        /// <param name="_difficulty"></param>
+        /// <param name="_step"></param>
         public static float GetGoalUnlockRate(int _step)
         {
-            float t = Mathf.Clamp(_step, 0, GoalUnlockSteps - 1) / (float)(GoalUnlockSteps - 1);
-            return Mathf.Lerp(GoalUnlockMin, GoalUnlockMax, t);
+            float t = Mathf.Clamp(_step, 0, goalUnlockSteps - 1) / (float)(goalUnlockSteps - 1);
+            return Mathf.Lerp(goalUnlockMin, goalUnlockMax, t);
         }
 
         /// <summary>
@@ -183,7 +204,7 @@ namespace mumu
                 case eMapPattern.Coast:
                     return 6;
                 default:
-                    return MinSize;
+                    return minSize;
             }
         }
 
@@ -191,13 +212,13 @@ namespace mumu
         /// 通れるマスのうち経路にする割合
         /// </summary>
         /// <param name="_difficulty"></param>
-        public static float GetWaypointRate(float _difficulty) => evaluate(_difficulty, WaypointCurve);
+        public static float GetWaypointRate(float _difficulty) => evaluate(_difficulty, waypointCurve);
 
         /// <summary>
         /// 通れるマスのうち通れないブロックにする割合（経路・自由マスの残り）
         /// </summary>
         /// <param name="_difficulty"></param>
-        public static float GetObstructRate(float _difficulty) => ObstructByLevel[Mathf.Clamp(Mathf.FloorToInt(_difficulty), MinDifficulty, MaxDifficulty) - 1];
+        public static float GetObstructRate(float _difficulty) => obstructByLevel[Mathf.Clamp(Mathf.FloorToInt(_difficulty), MinDifficulty, MaxDifficulty) - 1];
 
         /// <summary>
         /// 通れるマスのうち自由に通れるマスの割合（経路と通れないブロックの残り）
@@ -226,6 +247,9 @@ namespace mumu
         /// <param name="_pattern"></param>
         /// <param name="_seed"></param>
         /// <param name="_isLogEnabled"></param>
+        /// <param name="_gimmicks"></param>
+        /// <param name="_fixedSize"></param>
+        /// <param name="_dimensions"></param>
         public static Result Generate(MapData _mapData, float _difficulty, eMapPattern _pattern, int _seed, bool _isLogEnabled = true, GimmickSettings _gimmicks = default, int _fixedSize = 0, Vector2Int? _dimensions = null)
         {
             var random = new System.Random(_seed);
@@ -312,8 +336,7 @@ namespace mumu
             const double ObstructRate = 0.15;
             var random = new System.Random(_seed);
             _mapData.Initialize(_width, _height);
-            eMapPattern[] patterns = { eMapPattern.Square, eMapPattern.Circle, eMapPattern.Oval, eMapPattern.Hexagon, eMapPattern.Diamond, eMapPattern.Donut, eMapPattern.Lake, eMapPattern.Islands, eMapPattern.Coast, eMapPattern.Ponds, eMapPattern.River, eMapPattern.Cross, eMapPattern.LShape, eMapPattern.UShape };
-            eMapPattern pattern = patterns[random.Next(patterns.Length)];
+            eMapPattern pattern = terrainPatterns[random.Next(terrainPatterns.Length)];
 
             eCell[,] cells = MapShape.CreateShape(pattern, _width, _height, random);
             MapShape.Vary(cells, MapShape.OutsideOf(pattern), random);

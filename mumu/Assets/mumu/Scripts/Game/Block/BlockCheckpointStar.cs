@@ -114,9 +114,7 @@ namespace mumu
                 rect.anchoredPosition = new Vector2(0f, y);
                 rect.localScale = new Vector3(scale, scale, 1f);
                 rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-                Color color = image.color;
-                color.a = passed ? 1f : CheckpointStarIdleAlpha;
-                image.color = color;
+                TweenAlpha.SetAlpha(image, passed ? 1f : CheckpointStarIdleAlpha);
             }
         }
     }

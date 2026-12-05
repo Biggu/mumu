@@ -24,7 +24,7 @@ namespace mumu
         /// <summary>未設定の位置</summary>
         public static readonly Vector2Int NoPosition = new Vector2Int(-1, -1);
         /// <summary>色つきギミックの色の名前（エラー表示用）</summary>
-        private static readonly string[] ColorNames = { "Red", "Blue", "Yellow" };
+        private static readonly string[] colorNames = { "Red", "Blue", "Yellow" };
 
         /// <summary>チェックポイントを置く waypoint の割合</summary>
         public static readonly float[] CheckpointRates = { 0.25f, 0.5f, 0.75f };
@@ -88,7 +88,7 @@ namespace mumu
         /// <param name="_y"></param>
         public bool IsInside(int _x, int _y)
         {
-            return _x >= 0 && _x < width && _y >= 0 && _y < height;
+            return MapGrid.IsInRange(_x, _y, width, height);
         }
 
         /// <summary>
@@ -488,6 +488,7 @@ namespace mumu
         /// </summary>
         /// <param name="_waypoints"></param>
         /// <param name="_error"></param>
+        /// <param name="_errorCell"></param>
         private bool validateGimmicks(Vector2Int[] _waypoints, out string _error, out Vector2Int _errorCell)
         {
             for (int y = 0; y < height; y++)
@@ -516,7 +517,7 @@ namespace mumu
             {
                 int ins = CountSubType(GimmickUtility.WarpIns[color]);
                 int outs = CountSubType(GimmickUtility.WarpOuts[color]);
-                string colorName = ColorNames[color];
+                string colorName = colorNames[color];
                 if (ins > 1 || outs > 1 || ins != outs)
                 {
                     TryFindSubType(ins > 0 ? GimmickUtility.WarpIns[color] : GimmickUtility.WarpOuts[color], out _errorCell);
@@ -549,7 +550,7 @@ namespace mumu
                 if (GimmickUtility.IsGate(exclusive) && !hasKeyIn(visited, GimmickUtility.GetColorIndex(exclusive)))
                 {
                     _errorCell = cell;
-                    _error = $"Waypoint {i} ({cell.x},{cell.y}) reaches a {ColorNames[GimmickUtility.GetColorIndex(exclusive)].ToLowerInvariant()} gate before its key";
+                    _error = $"Waypoint {i} ({cell.x},{cell.y}) reaches a {colorNames[GimmickUtility.GetColorIndex(exclusive)].ToLowerInvariant()} gate before its key";
                     return false;
                 }
 
@@ -634,6 +635,7 @@ namespace mumu
             }
             return false;
         }
+
         /// <summary>
         /// マスにギミックがあるか
         /// </summary>

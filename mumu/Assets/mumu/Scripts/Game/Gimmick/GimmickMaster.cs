@@ -12,9 +12,13 @@ namespace mumu
         public int Id;
         /// <summary>キー（arrow / turn / straight / bone）</summary>
         public string Key;
+        /// <summary>表示名（日本語）</summary>
         public string NameJa;
+        /// <summary>表示名（英語）</summary>
         public string NameEn;
+        /// <summary>説明（日本語）</summary>
         public string DescriptionJa;
+        /// <summary>説明（英語）</summary>
         public string DescriptionEn;
         /// <summary>アイコン（Resources/Sprites/Common/{Sprite}）</summary>
         public string Sprite;
@@ -33,17 +37,26 @@ namespace mumu
     /// </summary>
     public static class GimmickMaster
     {
+        /// <summary>やじるしのキー</summary>
         public const string ArrowKey = "arrow";
+        /// <summary>まがるのキー</summary>
         public const string TurnKey = "turn";
+        /// <summary>まっすぐのキー</summary>
         public const string StraightKey = "straight";
+        /// <summary>宝箱のキー</summary>
         public const string TreasureKey = "treasure";
+        /// <summary>カギのキー</summary>
         public const string KeyKey = "key";
+        /// <summary>ワープのキー</summary>
         public const string WarpKey = "warp";
+        /// <summary>こわれる橋のキー</summary>
         public const string CrumbleKey = "crumble";
+        /// <summary>霧のキー</summary>
         public const string FogKey = "fog";
+        /// <summary>一方通行のキー</summary>
         public const string OneWayKey = "oneway";
+        /// <summary>スイッチのキー</summary>
         public const string SwitchKey = "switch";
-        private const string SpriteFolder = "Sprites/Common/";
 
         private static List<GimmickData> gimmicks = null;
 
@@ -120,8 +133,7 @@ namespace mumu
             {
                 return null;
             }
-            Sprite[] frames = GimmickSprites.LoadFrames(_gimmick.Sprite);
-            return frames.Length > 0 ? frames[0] : null;
+            return GimmickSprites.GetFirstFrame(GimmickSprites.LoadFrames(_gimmick.Sprite));
         }
 
         /// <summary>

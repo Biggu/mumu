@@ -10,6 +10,7 @@ namespace mumu
     /// </summary>
     public static class SaveDataManager
     {
+        /// <summary>保存ファイル名</summary>
         public const string FileName = "save.dat";
         /// <summary>前の版の暗号化していない保存ファイル（初回に save.dat へ移して消す）</summary>
         public const string LegacyFileName = "save.json";

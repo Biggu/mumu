@@ -9,6 +9,7 @@ namespace mumu
     /// </summary>
     public class CharacterSprites
     {
+        /// <summary>キャラクター画像のフォルダ（Resources から）</summary>
         public const string Folder = "Sprites/Pugs";
         /// <summary>1 フォルダに入れるキャラの数</summary>
         private const int PerFolder = 100;

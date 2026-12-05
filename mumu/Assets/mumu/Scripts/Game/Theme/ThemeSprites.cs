@@ -10,13 +10,21 @@ namespace mumu
     /// </summary>
     public class ThemeSprites
     {
+        /// <summary>未通過の番号</summary>
         public const int UntouchedIndex = 0;
+        /// <summary>通過済みの番号</summary>
         public const int TouchedIndex = 1;
+        /// <summary>デコの最初の番号</summary>
         public const int DecoStartIndex = 2;
+        /// <summary>デコの数</summary>
         public const int DecoCount = 8;
+        /// <summary>水の番号</summary>
         public const int WaterIndex = 10;
+        /// <summary>通れないブロックの番号</summary>
         public const int ObstructIndex = 11;
+        /// <summary>橋の番号</summary>
         public const int BridgeIndex = 12;
+        /// <summary>背景のファイル名の末尾</summary>
         public const string BackgroundSuffix = "bg";
 
         /// <summary>未通過</summary>

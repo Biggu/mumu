@@ -229,7 +229,7 @@ namespace mumu
                         foreach (Vector2Int d in Directions)
                         {
                             Vector2Int n = p + d;
-                            if (IsInside(_cells, n.x, n.y) && IsMoveable(_cells[n.x, n.y]) && label[n.x, n.y] < 0)
+                            if (IsMoveableAt(_cells, n.x, n.y) && label[n.x, n.y] < 0)
                             {
                                 label[n.x, n.y] = _count;
                                 stack.Push(n);

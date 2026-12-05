@@ -20,8 +20,6 @@ MonoBehaviour:
   DragPreviewMinLength: 0.5
   DragPreviewColor: {r: 1, g: 0.82, b: 0.25, a: 0.9}
   DefaultZoomRate: 1.5
-  FitRateX: 0.85
-  FitRateY: 0.75
   MinZoomRate: 0.6
   MaxZoomRate: 2.5
   MaxScaleAbsolute: 7
@@ -36,7 +34,6 @@ MonoBehaviour:
   DoubleTapMaxDuration: 0.3
   DoubleTapInterval: 0.35
   DoubleTapDistance: 80
-  LongPressCancelRange: 6
   LongPressCommitDelay: 0.2
   LongPressPanThreshold: 100
   LongPressPanStep: 120

@@ -9,10 +9,10 @@ namespace mumu
     /// </summary>
     public class SettingsPopup : PopupBase
     {
+        /// <summary>プレハブの名前</summary>
         public const string PrefabName = "settings_popup";
 
         private const float OpenPunchAmount = 0.08f;
-        private const float OpenPunchDuration = 0.2f;
 
         /// <summary>中身のパネル（開く時に跳ねる）</summary>
         [SerializeField]
@@ -71,7 +71,7 @@ namespace mumu
             refresh();
             if (panel != null)
             {
-                UiTween.PunchScale(panel, Vector3.one, OpenPunchAmount, OpenPunchDuration, destroyCancellationToken).Forget();
+                UiTween.PopupPunch(panel, OpenPunchAmount, destroyCancellationToken).Forget();
             }
         }
 

@@ -181,6 +181,15 @@ namespace mumu
         }
 
         /// <summary>
+        /// あと {count} | {count} left
+        /// </summary>
+        /// <param name="_count"></param>
+        public static string GOAL_REMAINING(object _count)
+        {
+            return TextLocalizer.GetNamed("GOAL_REMAINING", new Dictionary<string, object> { { "count", _count } });
+        }
+
+        /// <summary>
         /// やめる | Cancel
         /// </summary>
         public static string HINT_CANCEL()
@@ -211,6 +220,14 @@ namespace mumu
         public static string HINT_USED()
         {
             return TextLocalizer.Get("HINT_USED");
+        }
+
+        /// <summary>
+        /// パッド | Joystick
+        /// </summary>
+        public static string JOYSTICK()
+        {
+            return TextLocalizer.Get("JOYSTICK");
         }
 
         /// <summary>
@@ -552,7 +569,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 橋が壊れた！ もう戻れません（やり直しはメニューから） | The bridge broke! No going back (retry from the menu)
+        /// 橋が壊れた！ もう戻れません | The bridge broke! No going back
         /// </summary>
         public static string TOAST_CRUMBLE()
         {
@@ -565,52 +582,6 @@ namespace mumu
         public static string TOAST_CRUMBLE_LOCKED()
         {
             return TextLocalizer.Get("TOAST_CRUMBLE_LOCKED");
-        }
-
-        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
-        /// <summary>
-        /// 今は戻せません（巻き戻しをオンにすると戻せます） | You can&apos;t rewind right now (turn on rewind to go back)
-        /// </summary>
-        public static string TOAST_REWIND_OFF()
-        {
-            return "今は戻せません（巻き戻しをオンにすると戻せます）";
-        }
-
-        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
-        /// <summary>
-        /// そこへは一度に行けません（扉や壊れた橋の先） | You can&apos;t get there in one move (past a gate or broken bridge)
-        /// </summary>
-        public static string TOAST_NO_PATH()
-        {
-            return "そこへは一度に行けません";
-        }
-
-        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
-        /// <summary>ここで一度止まります | Stopped here. Continue with your next move</summary>
-        public static string TOAST_STOP_KEY()
-        {
-            return "ここで一度止まります";
-        }
-
-        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
-        /// <summary>ワープの入口で止まります | Stopped at the warp entrance. Jump with your next move</summary>
-        public static string TOAST_STOP_WARP()
-        {
-            return "ワープの入口で止まります";
-        }
-
-        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
-        /// <summary>そこは通れません | You can&apos;t pass there</summary>
-        public static string TOAST_OBSTRUCT()
-        {
-            return "そこは通れません";
-        }
-
-        // TODO: 仮の実装（Unity で GenerateLocalizeText を実行すると本物に置き換わる）
-        /// <summary>進めません。巻き戻してください | You can&apos;t move. Please rewind.</summary>
-        public static string TOAST_STUCK()
-        {
-            return "進めません。巻き戻してください";
         }
 
         /// <summary>
@@ -630,11 +601,67 @@ namespace mumu
         }
 
         /// <summary>
+        /// そこへは一度に行けません | You can&apos;t get there in one move
+        /// </summary>
+        public static string TOAST_NO_PATH()
+        {
+            return TextLocalizer.Get("TOAST_NO_PATH");
+        }
+
+        /// <summary>
+        /// そこは通れません | You can&apos;t pass there
+        /// </summary>
+        public static string TOAST_OBSTRUCT()
+        {
+            return TextLocalizer.Get("TOAST_OBSTRUCT");
+        }
+
+        /// <summary>
         /// この向きからは通れません | You can&apos;t pass from this side
         /// </summary>
         public static string TOAST_ONEWAY()
         {
             return TextLocalizer.Get("TOAST_ONEWAY");
+        }
+
+        /// <summary>
+        /// 今は戻せません（巻き戻しをオンにすると戻せます） | You can&apos;t rewind right now (turn on rewind to go back)
+        /// </summary>
+        public static string TOAST_REWIND_OFF()
+        {
+            return TextLocalizer.Get("TOAST_REWIND_OFF");
+        }
+
+        /// <summary>
+        /// ここで一度止まります | Stopped here
+        /// </summary>
+        public static string TOAST_STOP_KEY()
+        {
+            return TextLocalizer.Get("TOAST_STOP_KEY");
+        }
+
+        /// <summary>
+        /// ワープの入口で止まります | Stopped at the warp entrance
+        /// </summary>
+        public static string TOAST_STOP_WARP()
+        {
+            return TextLocalizer.Get("TOAST_STOP_WARP");
+        }
+
+        /// <summary>
+        /// 進めません。巻き戻してください | You can&apos;t move. Please rewind.
+        /// </summary>
+        public static string TOAST_STUCK()
+        {
+            return TextLocalizer.Get("TOAST_STUCK");
+        }
+
+        /// <summary>
+        /// タッチ | Touch
+        /// </summary>
+        public static string TOUCH()
+        {
+            return TextLocalizer.Get("TOUCH");
         }
 
         /// <summary>

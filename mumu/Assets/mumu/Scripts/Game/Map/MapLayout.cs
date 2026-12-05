@@ -1,18 +1,19 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace mumu
 {
     /// <summary>
-    /// マスの表示位置（フラットな正方形グリッド）。InGameMap で使う。おにわ（GardenMap）は下のアイソメ用の定数を使う
+    /// マスの表示位置（フラットな正方形グリッド）。InGameMap と GardenMap（おにわ）で使う
     /// </summary>
     public class MapLayout
     {
-        /// <summary>1マスの大きさ（px）。上面は 32×32、横の間隔も行の間隔も 32。720 幅 ÷ 32 = 最大 22 マス</summary>
-        public const float CellSize = 32f;
-        /// <summary>ブロック画像の高さ（幅に対する倍率）。上面 32 px + 下の土台 8 px = 40 px</summary>
-        public const float TileHeightRate = 1.25f;
-        /// <summary>土台の高さ（幅に対する倍率）。8 / 32</summary>
-        public const float BaseRate = 0.25f;
+        /// <summary>1マスの大きさ（px）。上面は 64×64、横の間隔も行の間隔も 64。720 幅 ÷ 64 = 最大 11 マス</summary>
+        public const float CellSize = 64f;
+        /// <summary>ブロック画像の高さ（幅に対する倍率）。上面 64 px + 下の土台 32 px = 96 px</summary>
+        public const float TileHeightRate = 1.5f;
+        /// <summary>土台の高さ（幅に対する倍率）。32 / 64</summary>
+        public const float BaseRate = 0.5f;
 
         /// <summary>マスの間隔（px）＝ 1マスの大きさ ＋ MapLayoutSetting の隙間</summary>
         public static float Pitch => CellSize + MapLayoutSetting.Current.AdditionalCellSpacing;
@@ -29,20 +30,8 @@ namespace mumu
             return new Vector2(0f, -_cellSize * BaseRate * 0.5f);
         }
 
-        /// <summary>ブロックの幅（px）。おにわ（アイソメ）用</summary>
-        public const int BlockSize = 60;
-        public const int BlockSpacing = 0;
-        /// <summary>ブロック中心からキューブ上面の中心までの高さ。おにわ（アイソメ）用</summary>
-        public const float TopFaceOffsetY = BlockSize * 0.25f;
-        public const float TileWidth = BlockSize + BlockSpacing;
-        /// <summary>おにわ（アイソメ）用の半分の幅</summary>
-        public const float HalfTileWidth = TileWidth * 0.5f;
-        /// <summary>おにわ（アイソメ）用の半分の高さ</summary>
-        public const float HalfTileHeight = TileWidth * 0.25f;
-        /// <summary>通れない・通過済みブロックの持ち上げ量。おにわ（アイソメ）用</summary>
+        /// <summary>通れない・通過済みブロックの持ち上げ量（px）</summary>
         public const float RaiseHeight = 6f;
-        /// <summary>判定の高さのずれ（フラット表示では 0）</summary>
-        public const float JudgeTopCenterOffsetY = 0f;
 
         private readonly MapData mapData;
 
@@ -113,9 +102,10 @@ namespace mumu
         }
 
         /// <summary>
-        /// 空きマス以外の範囲（mapRoot の座標系）
+        /// 空きマス以外の範囲と、追加の枠のマス（mapRoot の座標系）
         /// </summary>
-        public Rect ContentBounds()
+        /// <param name="_extraCells"></param>
+        public Rect ContentBounds(IEnumerable<Vector2Int> _extraCells)
         {
             Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
             Vector2 max = new Vector2(float.MinValue, float.MinValue);
@@ -128,14 +118,29 @@ namespace mumu
                     {
                         continue;
                     }
-
-                    Vector2 center = BlockPosition(x, y);
-                    min = Vector2.Min(min, center - Vector2.one * (CellSize * 0.5f));
-                    max = Vector2.Max(max, center + Vector2.one * (CellSize * 0.5f));
+                    expandToBlock(BlockRectPosition(x, y), ref min, ref max);
                 }
             }
 
+            foreach (Vector2Int cell in _extraCells)
+            {
+                expandToBlock(BlockRectPosition(cell.x, cell.y), ref min, ref max);
+            }
+
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        /// <summary>
+        /// ブロックの画像の矩形（上面と土台の両方）を範囲に広げる
+        /// </summary>
+        /// <param name="_rectCenter"></param>
+        /// <param name="_min"></param>
+        /// <param name="_max"></param>
+        private static void expandToBlock(Vector2 _rectCenter, ref Vector2 _min, ref Vector2 _max)
+        {
+            Vector2 half = new Vector2(CellSize * 0.5f, CellSize * TileHeightRate * 0.5f);
+            _min = Vector2.Min(_min, _rectCenter - half);
+            _max = Vector2.Max(_max, _rectCenter + half);
         }
 
         /// <summary>

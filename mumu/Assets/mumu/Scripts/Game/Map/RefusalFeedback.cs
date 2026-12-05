@@ -114,7 +114,6 @@ namespace mumu
 
             refusedCell = _cell;
             playRefusedBase(_path);
-            getBlock(_cell).ShowMessage($"Need {_path.RequiredMoveCount - _path.MoveCount}");
         }
 
         /// <summary>

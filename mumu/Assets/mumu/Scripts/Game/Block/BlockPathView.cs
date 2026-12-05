@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace mumu
 {
     /// <summary>
-    /// ブロックの経路の見た目（前後への線・足あと・光る枠）
+    /// ブロックの経路の見た目（道の画像・足あと・光る枠）
     /// </summary>
     public class BlockPathView
     {
@@ -20,15 +20,17 @@ namespace mumu
         private static Sprite pawSprite = null;
 
         private readonly GameObject lineRoot;
-        private readonly RectTransform linePrevious;
-        private readonly RectTransform lineNext;
+        private readonly Image pathImage;
+        private readonly Sprite pathStraight;
+        private readonly Sprite pathRound;
+        private readonly Sprite pathEnd;
         private readonly Image highlight;
         /// <summary>枠の普通の色（赤い予告を消した時に戻す）</summary>
         private readonly Color highlightBaseColor;
 
-        /// <summary>ヒントの線がふわっと出る時間（秒）</summary>
+        /// <summary>ヒントの道がふわっと出る時間（秒）</summary>
         private const float HintFadeDuration = 0.4f;
-        /// <summary>ヒントの線を出しているか（出た時だけフェードする）</summary>
+        /// <summary>ヒントの道を出しているか（出た時だけフェードする）</summary>
         private bool isHintShown = false;
         private CancellationTokenSource hintFadeCts = null;
         private readonly CancellationToken destroyToken;
@@ -36,54 +38,55 @@ namespace mumu
         /// <summary>経路上の足あと</summary>
         private RectTransform paw = null;
         private CancellationTokenSource highlightCts = null;
-        /// <summary>Long Press の道を線で出している時は true（SetLine で普通の線に戻る）</summary>
+        /// <summary>Long Press の道を出している時は true（SetLine で普通の道に戻る）</summary>
         private bool isPreviewLine = false;
 
-        /// <summary>ヒントの線の色（通ると普通の色に戻る。設定は UserControlSetting.HintLineColor）</summary>
-        private static Color HintLineColor => UserControlSetting.Current.HintLineColor;
-        /// <summary>線の普通の色（Prefab の色）</summary>
+        /// <summary>ヒントの道の色（通ると普通の色に戻る。設定は UserControlSetting.HintLineColor）</summary>
+        private static Color hintLineColor => UserControlSetting.Current.HintLineColor;
+        /// <summary>道の普通の色（PathColor）</summary>
         private readonly Color normalLineColor = Color.white;
-        private readonly Image[] lineImages = null;
 
         /// <summary>
-        /// 線・足あと・枠を受け取る
+        /// 道の画像・足あと・枠を受け取る
         /// </summary>
         /// <param name="_lineRoot"></param>
-        /// <param name="_linePrevious"></param>
-        /// <param name="_lineNext"></param>
+        /// <param name="_pathImage"></param>
+        /// <param name="_pathStraight"></param>
+        /// <param name="_pathRound"></param>
+        /// <param name="_pathEnd"></param>
         /// <param name="_highlight"></param>
         /// <param name="_destroyToken"></param>
-        public BlockPathView(GameObject _lineRoot, RectTransform _linePrevious, RectTransform _lineNext, Image _highlight, CancellationToken _destroyToken)
+        public BlockPathView(GameObject _lineRoot, Image _pathImage, Sprite _pathStraight, Sprite _pathRound, Sprite _pathEnd, Image _highlight, CancellationToken _destroyToken)
         {
             lineRoot = _lineRoot;
-            linePrevious = _linePrevious;
-            lineNext = _lineNext;
+            pathImage = _pathImage;
+            pathStraight = _pathStraight;
+            pathRound = _pathRound;
+            pathEnd = _pathEnd;
             highlight = _highlight;
             highlightBaseColor = _highlight.color;
             destroyToken = _destroyToken;
-            lineImages = new[] { _linePrevious.GetComponent<Image>(), _lineNext.GetComponent<Image>() };
-            // 経路の線は設定の色（PathColor）
+            // 道は上面の中心（lineRoot の原点）に、上面と同じ大きさで置く
+            pathImage.rectTransform.anchoredPosition = Vector2.zero;
+            pathImage.rectTransform.sizeDelta = new Vector2(MapLayout.CellSize, MapLayout.CellSize);
+            // 光る枠は上面に合わせる（ブロックの中心から上面の中心まで）
+            highlight.rectTransform.sizeDelta = new Vector2(MapLayout.CellSize, MapLayout.CellSize);
+            highlight.rectTransform.anchoredPosition = -MapLayout.RectOffset(MapLayout.CellSize);
             normalLineColor = UserControlSetting.Current.PathColor;
-            foreach (Image image in lineImages)
-            {
-                if (image != null)
-                {
-                    image.color = normalLineColor;
-                }
-            }
+            pathImage.color = normalLineColor;
         }
 
         /// <summary>
-        /// 経路の線（前後のブロックへの方向、zero でその側なし）
+        /// 経路の道（前後のブロックへの方向、zero でその側なし）
         /// </summary>
         /// <param name="_isOnPath"></param>
         /// <param name="_toPrevious"></param>
         /// <param name="_toNext"></param>
-        /// <param name="_hasPaw">足あとを置くか（Start・Goal は置かない）</param>
-        /// <param name="_pathStep">経路上の順番（足あとを左右に交互にする）</param>
+        /// <param name="_hasPaw"></param>
+        /// <param name="_pathStep"></param>
         public void SetLine(bool _isOnPath, Vector2Int _toPrevious, Vector2Int _toNext, bool _hasPaw, int _pathStep)
         {
-            // Long Pressの線を出している間は、経路の更新で上書きしない（ClearPreviewLine で戻す）
+            // Long Press の道を出している間は、経路の更新で上書きしない（ClearPreviewLine で戻す）
             if (isPreviewLine)
             {
                 return;
@@ -94,21 +97,20 @@ namespace mumu
                 return;
             }
 
-            setLineColor(normalLineColor);
-            setLineSegment(linePrevious, _toPrevious);
-            setLineSegment(lineNext, _toNext);
+            pathImage.color = normalLineColor;
+            showPath(_toPrevious, _toNext);
             setPaw(_toPrevious, _toNext, _hasPaw, _pathStep);
         }
 
         /// <summary>
-        /// ヒントの線（経路の外にあるマスだけ。経路に乗ると SetLine で普通の色に戻る）
+        /// ヒントの道（経路の外にあるマスだけ。経路に乗ると SetLine で普通の色に戻る）
         /// </summary>
         /// <param name="_isHint"></param>
         /// <param name="_toPrevious"></param>
         /// <param name="_toNext"></param>
         public void SetHint(bool _isHint, Vector2Int _toPrevious, Vector2Int _toNext)
         {
-            // 道の線を出している間は、ヒントで上書きしない
+            // 道を出している間は、ヒントで上書きしない
             if (isPreviewLine)
             {
                 return;
@@ -128,10 +130,9 @@ namespace mumu
             }
             else
             {
-                setLineColor(HintLineColor);
+                pathImage.color = hintLineColor;
             }
-            setLineSegment(linePrevious, _toPrevious);
-            setLineSegment(lineNext, _toNext);
+            showPath(_toPrevious, _toNext);
             if (paw != null)
             {
                 paw.gameObject.SetActive(false);
@@ -139,52 +140,31 @@ namespace mumu
         }
 
         /// <summary>
-        /// ヒントの線を透明から出す（途中で消えたら止める）
+        /// ヒントの道を透明から出す（途中で消えたら止める）
         /// </summary>
         /// <param name="_token"></param>
         private async UniTaskVoid fadeHintInAsync(CancellationToken _token)
         {
             for (float time = 0f; time < HintFadeDuration; time += Time.unscaledDeltaTime)
             {
-                setLineAlpha(time / HintFadeDuration);
+                setPathAlpha(time / HintFadeDuration);
                 if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
                 {
                     return;
                 }
             }
-            setLineAlpha(1f);
+            setPathAlpha(1f);
         }
 
         /// <summary>
-        /// ヒントの線の透明度を変える（色は HintLineColor のまま）
+        /// ヒントの道の透明度を変える（色は hintLineColor のまま）
         /// </summary>
         /// <param name="_alpha"></param>
-        private void setLineAlpha(float _alpha)
+        private void setPathAlpha(float _alpha)
         {
-            Color color = HintLineColor;
+            Color color = hintLineColor;
             color.a = _alpha;
-            foreach (Image image in lineImages)
-            {
-                if (image != null)
-                {
-                    image.color = color;
-                }
-            }
-        }
-
-        /// <summary>
-        /// 線の色を変える
-        /// </summary>
-        /// <param name="_color"></param>
-        private void setLineColor(Color _color)
-        {
-            foreach (Image image in lineImages)
-            {
-                if (image != null)
-                {
-                    image.color = _color;
-                }
-            }
+            pathImage.color = color;
         }
 
         /// <summary>
@@ -200,7 +180,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// Long Pressの線を外す（この後の SetLine と SetHint で普通の表示に戻す）
+        /// Long Press の道を外す（この後の SetLine と SetHint で普通の表示に戻す）
         /// </summary>
         public void ClearPreviewLine()
         {
@@ -208,7 +188,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// Long Pressの道を線で出す（色と向きは呼ぶ側が決める。ClearPreviewLine で戻す）
+        /// Long Press の道を出す（色と向きは呼ぶ側が決める。ClearPreviewLine で戻す）
         /// </summary>
         /// <param name="_color"></param>
         /// <param name="_toPrevious"></param>
@@ -217,16 +197,15 @@ namespace mumu
         {
             isPreviewLine = true;
             lineRoot.SetActive(true);
-            setLineColor(_color);
-            setLineSegment(linePrevious, _toPrevious);
-            setLineSegment(lineNext, _toNext);
+            pathImage.color = _color;
+            showPath(_toPrevious, _toNext);
         }
 
         /// <summary>
         /// 次に進めるブロックの光る枠
         /// </summary>
         /// <param name="_isVisible"></param>
-        /// <param name="_color">色（null なら枠の普通の色）</param>
+        /// <param name="_color"></param>
         public void SetHighlight(bool _isVisible, Color? _color = null)
         {
             if (!_isVisible)
@@ -238,8 +217,7 @@ namespace mumu
 
             if (_color.HasValue)
             {
-                Color c = _color.Value;
-                highlight.color = c;
+                highlight.color = _color.Value;
             }
 
             if (highlightCts == null)
@@ -286,8 +264,7 @@ namespace mumu
             // 次のマスへ向ける（先端は前のマスから来た向き）
             Vector2Int forward = _toNext != Vector2Int.zero ? _toNext : -_toPrevious;
             paw.gameObject.SetActive(forward != Vector2Int.zero);
-            float angle = GridUtility.GetPlaneAngle(forward) - 90f;
-            paw.localRotation = Quaternion.Euler(0f, 0f, angle);
+            paw.localRotation = GimmickUtility.GetPlaneRotation(forward, -90f);
 
             // 左右の足を交互に
             float side = (_pathStep % 2 == 0 ? 1f : -1f) * PawSideOffset;
@@ -296,18 +273,59 @@ namespace mumu
         }
 
         /// <summary>
-        /// 線の片側を設定
+        /// 道の画像を、前後の向きに合わせて出す（直線・曲がり角・端）
         /// </summary>
-        /// <param name="_segment"></param>
-        /// <param name="_direction"></param>
-        private void setLineSegment(RectTransform _segment, Vector2Int _direction)
+        /// <param name="_toPrevious"></param>
+        /// <param name="_toNext"></param>
+        private void showPath(Vector2Int _toPrevious, Vector2Int _toNext)
         {
-            bool isVisible = _direction != Vector2Int.zero;
-            _segment.gameObject.SetActive(isVisible);
-            if (isVisible)
+            bool hasPrevious = _toPrevious != Vector2Int.zero;
+            bool hasNext = _toNext != Vector2Int.zero;
+            pathImage.gameObject.SetActive(hasPrevious || hasNext);
+            if (!hasPrevious && !hasNext)
             {
-                _segment.localRotation = Quaternion.Euler(0f, 0f, GridUtility.GetPlaneAngle(_direction));
+                return;
             }
+
+            if (hasPrevious && hasNext)
+            {
+                if (_toPrevious == -_toNext)
+                {
+                    pathImage.sprite = pathStraight;
+                    pathImage.rectTransform.localRotation = GimmickUtility.GetPlaneRotation(_toNext);
+                }
+                else
+                {
+                    pathImage.sprite = pathRound;
+                    pathImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, getCornerAngle(_toPrevious, _toNext));
+                }
+            }
+            else
+            {
+                Vector2Int direction = hasNext ? _toNext : _toPrevious;
+                pathImage.sprite = pathEnd;
+                pathImage.rectTransform.localRotation = GimmickUtility.GetPlaneRotation(direction);
+            }
+        }
+
+        /// <summary>
+        /// 曲がり角の回転（曲がり角の画像は右と下をつないでいる前提）
+        /// </summary>
+        /// <param name="_a"></param>
+        /// <param name="_b"></param>
+        private static float getCornerAngle(Vector2Int _a, Vector2Int _b)
+        {
+            Vector2 sum = toScreen(_a) + toScreen(_b);
+            return Mathf.Atan2(sum.y, sum.x) * Mathf.Rad2Deg + 45f;
+        }
+
+        /// <summary>
+        /// グリッドの向き → 画面の向き（エディタの下は画面の下）
+        /// </summary>
+        /// <param name="_direction"></param>
+        private static Vector2 toScreen(Vector2Int _direction)
+        {
+            return new Vector2(_direction.x, -_direction.y);
         }
 
         /// <summary>
@@ -319,9 +337,7 @@ namespace mumu
             while (!await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
             {
                 // 全ブロックで位相をそろえる
-                Color color = highlight.color;
-                color.a = TweenAlpha.PingPong(Time.unscaledTime, HighlightPulseSpeed, HighlightMinAlpha);
-                highlight.color = color;
+                TweenAlpha.SetAlpha(highlight, TweenAlpha.PingPong(Time.unscaledTime, HighlightPulseSpeed, HighlightMinAlpha));
             }
         }
     }

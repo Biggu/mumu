@@ -5,6 +5,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using mumu;
 
+/// <summary>
+/// ずかんの1匹分のカード
+/// </summary>
 public class PugBookScrollItem : MonoBehaviour
 {
     private static readonly Color DisabledColor = new Color(0.7f, 0.7f, 0.7f);
@@ -40,10 +43,19 @@ public class PugBookScrollItem : MonoBehaviour
 
     private CharacterData character = null;
     private Image tierImage = null;
+    /// <summary>交換ボタン押下時の処理</summary>
+    private Action<int> onPriceClickAction = null;
+    /// <summary>カード押下時の処理</summary>
+    private Action<int> onPlateClickAction = null;
 
+    /// <summary>
+    /// 初期化（キャラクターの表示と、押下時の処理を設定）
+    /// </summary>
     public void Setup(CharacterData _character, Action<int> _onPriceClick, Action<int> _onPlateClick)
     {
         character = _character;
+        onPriceClickAction = _onPriceClick;
+        onPlateClickAction = _onPlateClick;
         Transform tier = transform.Find("tier");
         tierImage = tier != null ? tier.GetComponent<Image>() : null;
         Image plateImage = GetComponent<Image>();
@@ -65,11 +77,16 @@ public class PugBookScrollItem : MonoBehaviour
             stars[i].gameObject.SetActive(i < character.Tier);
         }
 
-        button.SetOnClick(() => _onPriceClick?.Invoke(character.Id));
-        plateButton.SetOnClick(() => _onPlateClick?.Invoke(character.Id));
+        button.SetOnClick(onClickPrice);
+        plateButton.SetOnClick(onClickPlate);
         Refresh(SaveDataManager.Data.bones, PugCollection.EquippedId);
     }
 
+    /// <summary>
+    /// 持っているか・ほねで買えるかを反映
+    /// </summary>
+    /// <param name="_bones"></param>
+    /// <param name="_equippedId"></param>
     public void Refresh(int _bones, int _equippedId)
     {
         if (character == null)
@@ -98,6 +115,22 @@ public class PugBookScrollItem : MonoBehaviour
         {
             PugAura.Attach(characterImage.rectTransform, character.Tier, 120f);
         }
+    }
+
+    /// <summary>
+    /// 交換ボタン押下時の処理
+    /// </summary>
+    private void onClickPrice()
+    {
+        onPriceClickAction?.Invoke(character.Id);
+    }
+
+    /// <summary>
+    /// カード押下時の処理
+    /// </summary>
+    private void onClickPlate()
+    {
+        onPlateClickAction?.Invoke(character.Id);
     }
 
     private Image[] findStars()

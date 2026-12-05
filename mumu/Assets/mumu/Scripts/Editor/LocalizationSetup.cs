@@ -47,6 +47,7 @@ namespace mumu
             new[] { "ADVENTURE", "冒険", "Adventure" },
             new[] { "STROLL", "お散歩", "Stroll" },
             new[] { "STAGE", "ステージ {stage}", "Stage {stage}" },
+            new[] { "GOAL_REMAINING", "あと {count}", "{count} left" },
             new[] { "OK", "OK", "OK" },
             new[] { "YES", "はい", "Yes" },
             new[] { "NO", "いいえ", "No" },
@@ -233,7 +234,7 @@ namespace mumu
         /// <summary>
         /// ローカライズを設定
         /// </summary>
-        [MenuItem("mumu/Setup Localization")]
+        [MenuItem("Tool/Setup Localization")]
         public static void Setup()
         {
             var settings = AssetDatabase.LoadAssetAtPath<LocalizationSettings>(SettingsPath);

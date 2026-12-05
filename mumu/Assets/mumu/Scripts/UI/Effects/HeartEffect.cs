@@ -31,8 +31,7 @@ namespace mumu
             go.transform.SetParent(_parent, false);
             Image heart = go.GetComponent<Image>();
             heart.sprite = sprite;
-            heart.raycastTarget = false;
-            heart.preserveAspect = true;
+            UiImageUtility.SetKeepAspect(heart, false);
 
             RectTransform rect = heart.rectTransform;
             rect.anchorMin = _parent.pivot;

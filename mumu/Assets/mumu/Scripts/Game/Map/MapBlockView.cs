@@ -33,9 +33,13 @@ namespace mumu
         /// <summary>枠の1マス（配置と並び順）</summary>
         private struct RingCell
         {
+            /// <summary>マスの x</summary>
             public int X;
+            /// <summary>マスの y</summary>
             public int Y;
+            /// <summary>デコの番号</summary>
             public int Pick;
+            /// <summary>並び順の鍵</summary>
             public int Key;
         }
 
@@ -225,7 +229,7 @@ namespace mumu
         /// <param name="_y"></param>
         private static bool isMapCell(MapData _mapData, int _x, int _y)
         {
-            return _x >= 0 && _y >= 0 && _x < _mapData.width && _y < _mapData.height && _mapData.GetBlockType(_x, _y) != eBlockType.Empty;
+            return _mapData.IsInside(_x, _y) && _mapData.GetBlockType(_x, _y) != eBlockType.Empty;
         }
 
         /// <summary>
@@ -404,7 +408,7 @@ namespace mumu
         /// <param name="_hint"></param>
         public void ApplyCell(Vector2Int _cell, PuzzlePath _path, MapData _mapData, HintPlan _hint)
         {
-            applyCell(_cell, _path, _mapData, _hint);
+            applyCell(_cell, _path, _mapData, _hint, _path.LockedIndex);
         }
 
         /// <summary>
@@ -414,11 +418,13 @@ namespace mumu
         /// <param name="_mapData"></param>
         public void ApplyPath(PuzzlePath _path, MapData _mapData, HintPlan _hint)
         {
+            // 経路は反映中に変わらないので、こわれた橋の位置は 1 回だけ求める
+            int lockedIndex = _path.LockedIndex;
             for (int x = 0; x < _mapData.width; x++)
             {
                 for (int y = 0; y < _mapData.height; y++)
                 {
-                    applyCell(new Vector2Int(x, y), _path, _mapData, _hint);
+                    applyCell(new Vector2Int(x, y), _path, _mapData, _hint, lockedIndex);
                 }
             }
         }
@@ -429,12 +435,13 @@ namespace mumu
         /// <param name="_cell"></param>
         /// <param name="_path"></param>
         /// <param name="_mapData"></param>
-        private void applyCell(Vector2Int _cell, PuzzlePath _path, MapData _mapData, HintPlan _hint)
+        /// <param name="_hint"></param>
+        /// <param name="_lockedIndex"></param>
+        private void applyCell(Vector2Int _cell, PuzzlePath _path, MapData _mapData, HintPlan _hint, int _lockedIndex)
         {
             IReadOnlyList<Vector2Int> cells = _path.Cells;
             int last = cells.Count - 1;
             int step = _path.IndexOf(_cell);
-            int lockedIndex = _path.LockedIndex;
             bool isCleared = _path.IsCleared;
             Block block = Get(_cell);
 
@@ -457,7 +464,7 @@ namespace mumu
             bool isHint = _hint != null && step < 0 && _hint.Contains(_cell);
             block.SetHint(isHint, isHint ? _hint.PreviousDirection(_cell) : Vector2Int.zero, isHint ? _hint.NextDirection(_cell) : Vector2Int.zero);
 
-            gimmickSync.Apply(block, _cell, step, lockedIndex, _path, _mapData);
+            gimmickSync.Apply(block, _cell, step, _lockedIndex, _path, _mapData);
         }
     }
 }

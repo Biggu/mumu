@@ -10,10 +10,10 @@ namespace mumu
     /// </summary>
     public class PugBookPopup : PopupBase
     {
+        /// <summary>プレハブの名前</summary>
         public const string PrefabName = "pug_book";
 
         private const float OpenPunchAmount = 0.05f;
-        private const float OpenPunchDuration = 0.2f;
         private const string ScrollItemPrefabPath = "Prefabs/Common/pug_book_scroll_item";
         private const string FilterButtonPath = "Prefabs/Common/filter_button";
         /// <summary>フィルターボタンの、パネルの角からの距離</summary>
@@ -102,7 +102,7 @@ namespace mumu
                 return;
             }
             showTier(selectedTier);
-            UiTween.PunchScale(panel, Vector3.one, OpenPunchAmount, OpenPunchDuration, destroyCancellationToken).Forget();
+            UiTween.PopupPunch(panel, OpenPunchAmount, destroyCancellationToken).Forget();
         }
 
         /// <summary>
@@ -153,10 +153,9 @@ namespace mumu
         }
 
         /// <summary>
-        /// カードの表示を切り替える
+        /// 未所持のみの時は、持っている子を隠す
         /// </summary>
         /// <param name="_cards"></param>
-        /// <param name="_isActive"></param>
         private void applyFilter(List<Item> _cards)
         {
             foreach (Item item in _cards)

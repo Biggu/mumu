@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using TMPro;
 using UnityEngine;
 
 namespace mumu
@@ -44,13 +43,10 @@ namespace mumu
             RectTransform overlay = UnityEngine.Object.Instantiate(prefab, _parent);
             overlay.SetAsLastSibling();
             CommonUtility.PlaySe(eSe.BonusCoin);
-            setMessage(overlay, _message, _detail);
+            UiFactory.SetChildText(overlay, TextName, _message);
+            UiFactory.SetChildText(overlay, DetailName, _detail);
 
-            CanvasGroup group = overlay.GetComponent<CanvasGroup>();
-            if (group == null)
-            {
-                group = overlay.gameObject.AddComponent<CanvasGroup>();
-            }
+            CanvasGroup group = CommonUtility.GetOrAddComponent<CanvasGroup>(overlay.gameObject);
             group.alpha = 1f;
             UiTween.PunchScale(overlay, Vector3.one, PunchAmount, PunchDuration, _token).Forget();
 
@@ -61,48 +57,11 @@ namespace mumu
                 return;
             }
 
-            float time = 0f;
-            while (time < FadeSeconds && overlay != null)
-            {
-                if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
-                {
-                    break;
-                }
-                time += Time.unscaledDeltaTime;
-                group.alpha = 1f - Mathf.Clamp01(time / FadeSeconds);
-            }
+            await UiTween.FadeOutGroupAsync(group, overlay, FadeSeconds, _token);
 
             if (overlay != null)
             {
                 UnityEngine.Object.Destroy(overlay.gameObject);
-            }
-        }
-
-        /// <summary>
-        /// text と detail の子に文字を入れる
-        /// </summary>
-        /// <param name="_overlay"></param>
-        /// <param name="_message"></param>
-        /// <param name="_detail"></param>
-        private static void setMessage(RectTransform _overlay, string _message, string _detail)
-        {
-            setText(_overlay, TextName, _message);
-            setText(_overlay, DetailName, _detail);
-        }
-
-        /// <summary>
-        /// 名前の子の文字を入れる
-        /// </summary>
-        /// <param name="_overlay"></param>
-        /// <param name="_name"></param>
-        /// <param name="_message"></param>
-        private static void setText(RectTransform _overlay, string _name, string _message)
-        {
-            Transform textTransform = _overlay.Find(_name);
-            TMP_Text text = textTransform != null ? textTransform.GetComponent<TMP_Text>() : null;
-            if (text != null)
-            {
-                text.text = _message;
             }
         }
     }

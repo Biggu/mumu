@@ -18,7 +18,7 @@ namespace mumu
         /// <summary>
         /// 全部消して新しく始める（パグ1匹だけの状態）
         /// </summary>
-        [MenuItem("mumu/Save Data/Reset")]
+        [MenuItem("Tool/Save Data/Reset")]
         public static void ResetSaveData()
         {
             if (!EditorUtility.DisplayDialog("Reset Save Data", "保存データを新規ユーザーの状態に戻します。よろしいですか？", "Reset", "Cancel"))
@@ -32,7 +32,7 @@ namespace mumu
         /// <summary>
         /// 中身を読める JSON に書き出して開く
         /// </summary>
-        [MenuItem("mumu/Save Data/Export JSON")]
+        [MenuItem("Tool/Save Data/Export JSON")]
         public static void ExportJson()
         {
             File.WriteAllText(debugJsonPath, SaveDataManager.ExportJson());
@@ -43,7 +43,7 @@ namespace mumu
         /// <summary>
         /// 書き換えた JSON を読み込んで、暗号化して保存する
         /// </summary>
-        [MenuItem("mumu/Save Data/Import JSON")]
+        [MenuItem("Tool/Save Data/Import JSON")]
         public static void ImportJson()
         {
             if (!File.Exists(debugJsonPath))
@@ -58,7 +58,7 @@ namespace mumu
         /// <summary>
         /// 保存先のフォルダを開く
         /// </summary>
-        [MenuItem("mumu/Save Data/Open Folder")]
+        [MenuItem("Tool/Save Data/Open Folder")]
         public static void OpenFolder()
         {
             string path = SaveDataManager.FilePath;

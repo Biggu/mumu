@@ -10,10 +10,10 @@ namespace mumu
     /// </summary>
     public class MessagePopup : PopupBase
     {
+        /// <summary>プレハブの名前</summary>
         public const string PrefabName = "message_dialog";
 
         private const float OpenPunchAmount = 0.08f;
-        private const float OpenPunchDuration = 0.2f;
         private const float IconFps = 8f;
         /// <summary>アイコンがない時に本文を上げる量</summary>
         private const float BodyRaiseWithoutIcon = 70f;
@@ -86,7 +86,7 @@ namespace mumu
                 PugAura.Attach(iconImage.rectTransform, param.AuraTier, iconImage.rectTransform.sizeDelta.x);
             }
 
-            UiTween.PunchScale(panel, Vector3.one, OpenPunchAmount, OpenPunchDuration, destroyCancellationToken).Forget();
+            UiTween.PopupPunch(panel, OpenPunchAmount, destroyCancellationToken).Forget();
         }
 
         /// <summary>

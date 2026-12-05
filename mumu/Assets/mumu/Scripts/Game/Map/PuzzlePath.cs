@@ -37,10 +37,10 @@ namespace mumu
         public Vector2Int Head => cells[cells.Count - 1];
         /// <summary>クリア済みか</summary>
         public bool IsCleared { get; private set; }
-        /// <summary>MapData の経路数</summary>
         /// <summary>ボーナスステージの Goal 解放の割合（経路数に対して）</summary>
         public const float BonusGoalUnlockRate = 0.01f;
 
+        /// <summary>マップの経路数</summary>
         public int WaypointCount { get; }
         /// <summary>Goal に入るのに必要な最低手数</summary>
         public int RequiredMoveCount { get; }
@@ -325,6 +325,15 @@ namespace mumu
         public bool IsNextTo(Vector2Int _cell)
         {
             return !IsCleared && mapData.IsInside(_cell.x, _cell.y) && MapData.IsAdjacent(Head, _cell) && !indices.ContainsKey(_cell);
+        }
+
+        /// <summary>
+        /// そのマスにギミックの決まりで入れるか（道の計画で Goal を確かめる時に使う）
+        /// </summary>
+        /// <param name="_cell"></param>
+        public bool IsGimmickAllowedAt(Vector2Int _cell)
+        {
+            return rules.IsGimmickAllowed(_cell);
         }
 
         /// <summary>

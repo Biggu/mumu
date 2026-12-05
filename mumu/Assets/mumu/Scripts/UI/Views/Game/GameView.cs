@@ -35,6 +35,9 @@ namespace mumu
         /// <summary>長押しの目標の印（マップの親に置く）</summary>
         [SerializeField]
         private RectTransform longTargetMarker = null;
+        /// <summary>Goal までの残り手数（描いている道も引く）</summary>
+        [SerializeField]
+        private TextMeshProUGUI remainingText = null;
 
         /// <summary>クリアの演出中か</summary>
         private bool isClearing = false;
@@ -49,6 +52,8 @@ namespace mumu
         private Toast stuckNotice = null;
         /// <summary>直前に遊んだステージのテーマ（テーマが変わった時の音に使う）</summary>
         private static int lastThemeId = 0;
+        /// <summary>表示している残り手数（同じなら文字を作り直さない）</summary>
+        private int shownRemaining = -1;
 
         /// <summary>
         /// 破棄時に CSV から作ったマップデータを破棄
@@ -186,7 +191,7 @@ namespace mumu
             viewController = mapGroup.GetComponent<MapViewController>();
             inputController = mapGroup.GetComponent<MapInputController>();
             viewController.Setup((RectTransform)transform, map);
-            inputController.Setup(viewController, map, longTargetMarker);
+            inputController.Setup(viewController, map, longTargetMarker, generateManager.DragArea, generateManager.transform);
         }
 
         /// <summary>
@@ -367,6 +372,31 @@ namespace mumu
             if (isClearing && isTapped)
             {
                 isClearSkipRequested = true;
+            }
+            refreshRemainingText();
+        }
+
+        /// <summary>
+        /// Goal までの残り手数を出す（描いている道・長押しの道の分も引く。0 になったら消す）
+        /// </summary>
+        private void refreshRemainingText()
+        {
+            if (map == null)
+            {
+                return;
+            }
+            int remaining = map.Path.RequiredMoveCount - map.Path.MoveCount - map.PreviewMoveCount;
+            bool isShown = !map.Path.IsCleared && remaining > 0;
+            CommonUtility.SetActiveIfChanged(remainingText.gameObject, isShown);
+            if (!isShown || remaining == shownRemaining)
+            {
+                return;
+            }
+            shownRemaining = remaining;
+            string text = MumuText.GOAL_REMAINING(remaining);
+            if (remainingText.text != text)
+            {
+                remainingText.text = text;
             }
         }
 

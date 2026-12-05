@@ -22,6 +22,7 @@ namespace mumu
         /// <summary>輪を出しているか（先端に近い時は出さない）</summary>
         private bool isShown = false;
         private Canvas canvas = null;
+        private RectTransform rectTransform = null;
 
         /// <summary>
         /// 初期化
@@ -29,6 +30,7 @@ namespace mumu
         private void Awake()
         {
             canvas = GetComponentInParent<Canvas>();
+            rectTransform = (RectTransform)transform;
         }
 
         /// <summary>
@@ -86,7 +88,7 @@ namespace mumu
             RectTransform parent = (RectTransform)transform.parent;
             Camera eventCamera = canvas.worldCamera;
             float size = settings.TouchPadSize;
-            RectTransform rect = (RectTransform)transform;
+            RectTransform rect = rectTransform;
             rect.sizeDelta = new Vector2(size, size);
             baseImage.color = new Color(1f, 1f, 1f, settings.TouchPadAlpha);
 

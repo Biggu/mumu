@@ -14,27 +14,30 @@ namespace mumu
     /// </summary>
     public class Block : MonoBehaviour
     {
-        /// <summary>クリア時に Goal のパグが横にずれる量（もう1匹と並ぶため）</summary>
+        /// <summary>クリア時に Goal のパグが横にずれる量</summary>
         public const float GoalPairOffset = 12f;
+        /// <summary>体の子オブジェクト名</summary>
         public const string BodyName = "body";
+        /// <summary>Animator の待機（下）ステート</summary>
         public const string StateDown = "Down";
+        /// <summary>Animator の上げた状態のステート</summary>
         public const string StateUp = "Up";
+        /// <summary>Animator の跳ねるステート</summary>
         public const string StatePopUp = "PopUp";
+        /// <summary>Animator の落ちるステート</summary>
         public const string StateDrop = "Drop";
 
-        private static readonly int StateDownHash = Animator.StringToHash(StateDown);
-        private static readonly int StateUpHash = Animator.StringToHash(StateUp);
-        private static readonly int StatePopUpHash = Animator.StringToHash(StatePopUp);
-        private static readonly int StateDropHash = Animator.StringToHash(StateDrop);
+        private static readonly int stateDownHash = Animator.StringToHash(StateDown);
+        private static readonly int stateUpHash = Animator.StringToHash(StateUp);
+        private static readonly int statePopUpHash = Animator.StringToHash(StatePopUp);
+        private static readonly int stateDropHash = Animator.StringToHash(StateDrop);
 
-        /// <summary>通れないブロックの土台の色（暗くして通れる道と見分けやすくする。デコの色は変えない）</summary>
+        /// <summary>通れないブロックの土台の色</summary>
         public static readonly Color ObstructTint = new Color(0.58f, 0.56f, 0.62f);
         /// <summary>壊れた橋の色（くすませる）</summary>
-        private static readonly Color CrumbledColor = new Color(0.55f, 0.5f, 0.5f);
+        private static readonly Color crumbledColor = new Color(0.55f, 0.5f, 0.5f);
 
         /// <summary>チェックポイントの★が跳ねた時の大きさと時間</summary>
-        private const float CheckpointPunchAmount = 0.6f;
-        private const float CheckpointPunchDuration = 0.3f;
         private const float MessageDuration = 1.2f;
         private const float MessagePunchAmount = 0.3f;
         private const float MessagePunchDuration = 0.2f;
@@ -64,15 +67,21 @@ namespace mumu
         /// <summary>檻が解放で上がる高さ（ブロックの上へ）</summary>
         private const float CageLiftHeight = 60f;
         private RectTransform cageRect = null;
-        /// <summary>経路の線の親（上面に沿わせるため Y を潰している）</summary>
+        /// <summary>経路の親（原点は上面の中心）</summary>
         [SerializeField]
         private GameObject lineRoot;
-        /// <summary>前のブロックへの線</summary>
+        /// <summary>経路の道の画像（上面と同じ大きさの白い画像）</summary>
         [SerializeField]
-        private RectTransform linePrevious;
-        /// <summary>次のブロックへの線</summary>
+        private Image pathImage;
+        /// <summary>経路の直線</summary>
         [SerializeField]
-        private RectTransform lineNext;
+        private Sprite pathStraight;
+        /// <summary>経路の曲がり角（丸い角。右と下をつないでいる）</summary>
+        [SerializeField]
+        private Sprite pathRound;
+        /// <summary>経路の端（前か次のどちらか片方だけ）</summary>
+        [SerializeField]
+        private Sprite pathEnd;
 
         private Animator animator = null;
         private RectTransform body = null;
@@ -95,8 +104,7 @@ namespace mumu
         private string message = null;
         /// <summary>デバッグ表示のテキスト（null で通常表示）</summary>
         private string debugLabel = null;
-        /// <summary>チェックポイント番号（0 = なし）</summary>
-        private int checkpointNumber = 0;
+        /// <summary>一時表示テキストの停止用</summary>
         private CancellationTokenSource messageCts = null;
 
         private BlockPathView pathView = null;
@@ -117,7 +125,7 @@ namespace mumu
         private bool isGoal => blockType == eBlockType.Goal;
 
         /// <summary>
-        /// 初期化（見た目の部品を作り直す！E
+        /// 初期化（見た目の部品を作り直す）
         /// </summary>
         /// <param name="_type"></param>
         /// <param name="_subTypes"></param>
@@ -133,7 +141,7 @@ namespace mumu
             animator = GetComponent<Animator>();
             body = (RectTransform)transform.Find(BodyName);
 
-            pathView = new BlockPathView(lineRoot, linePrevious, lineNext, highlight, destroyCancellationToken);
+            pathView = new BlockPathView(lineRoot, pathImage, pathStraight, pathRound, pathEnd, highlight, destroyCancellationToken);
             if (isGoal)
             {
                 createPug();
@@ -166,7 +174,7 @@ namespace mumu
 
             // 初期状態はアニメーションなし
             IsRaised = shouldRaise();
-            playState(IsRaised ? StateUpHash : StateDownHash);
+            playState(IsRaised ? stateUpHash : stateDownHash);
         }
 
         /// <summary>
@@ -202,16 +210,11 @@ namespace mumu
             gimmickView.SetPassed(pathStep >= 0, passedTime);
             checkpointStar.SetPassed(pathStep >= 0, passedTime);
 
-            if (isPassed && checkpointNumber > 0)
-            {
-                CommonUtility.Punch(text.transform, CheckpointPunchAmount, CheckpointPunchDuration, destroyCancellationToken);
-            }
-
             bool raise = shouldRaise();
             if (raise != IsRaised)
             {
                 IsRaised = raise;
-                playState(raise ? StatePopUpHash : StateDropHash);
+                playState(raise ? statePopUpHash : stateDropHash);
             }
         }
 
@@ -314,7 +317,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// Goal の解放状慁E
+        /// Goal の解放状態
         /// </summary>
         /// <param name="_isUnlocked"></param>
         public void SetGoalUnlocked(bool _isUnlocked)
@@ -345,7 +348,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// クリア状態（パグが喜んで横にずれる！E
+        /// クリア状態（パグが喜んで横にずれる）
         /// </summary>
         /// <param name="_isCleared"></param>
         public void SetCleared(bool _isCleared)
@@ -364,7 +367,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// Goal のパグを設宁E
+        /// Goal のパグを設定
         /// </summary>
         /// <param name="_pugSprites"></param>
         public void SetupPug(PugSprites _pugSprites)
@@ -383,16 +386,15 @@ namespace mumu
         /// </summary>
         public void PlayCelebrate()
         {
-            playState(StatePopUpHash);
+            playState(statePopUpHash);
         }
 
         /// <summary>
-        /// チェックポイント番号を設定（初めて番号が付いた時に作る）
+        /// チェックポイント（★）を設定（初めて付いた時に作る）
         /// </summary>
         /// <param name="_number"></param>
         public void SetCheckpoint(int _number)
         {
-            checkpointNumber = _number;
             applyVisual();
 
             if (_number > 0 && !checkpointStar.IsCreated)
@@ -610,7 +612,7 @@ namespace mumu
             {
                 return ObstructTint;
             }
-            return isCrumbled ? CrumbledColor : Color.white;
+            return isCrumbled ? crumbledColor : Color.white;
         }
 
         /// <summary>
@@ -641,7 +643,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 表示する画僁E
+        /// 表示する画像
         /// </summary>
         private Sprite getSprite()
         {
@@ -674,7 +676,7 @@ namespace mumu
             {
                 return "S";
             }
-            return checkpointNumber > 0 ? checkpointNumber.ToString() : "";
+            return "";
         }
 
         /// <summary>

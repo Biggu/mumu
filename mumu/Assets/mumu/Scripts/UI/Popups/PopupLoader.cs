@@ -9,6 +9,7 @@ namespace mumu
     /// </summary>
     public static class PopupLoader
     {
+        /// <summary>プレハブのフォルダ</summary>
         public const string Folder = "Prefabs/Popup";
 
         /// <summary>

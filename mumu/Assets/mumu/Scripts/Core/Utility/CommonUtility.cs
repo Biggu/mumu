@@ -27,6 +27,18 @@ namespace mumu
             return component;
         }
 
+        /// <summary>
+        /// 表示が違う時だけ、オブジェクトの表示・非表示を切り替える
+        /// </summary>
+        /// <param name="_gameObject"></param>
+        /// <param name="_isActive"></param>
+        public static void SetActiveIfChanged(GameObject _gameObject, bool _isActive)
+        {
+            if (_gameObject.activeSelf != _isActive)
+            {
+                _gameObject.SetActive(_isActive);
+            }
+        }
 
         /// <summary>
         /// 大きさを一度跳ねさせる（基準の大きさは 1）

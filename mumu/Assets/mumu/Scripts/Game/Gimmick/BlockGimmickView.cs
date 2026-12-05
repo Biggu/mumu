@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -49,7 +50,7 @@ namespace mumu
         /// <param name="_visualRoot"></param>
         /// <param name="_lineRoot"></param>
         /// <param name="_sortIndex"></param>
-        public void Build(System.Collections.Generic.IReadOnlyList<eBlockSubType> _subTypes, Transform _visualRoot, GameObject _lineRoot, int _sortIndex)
+        public void Build(IReadOnlyList<eBlockSubType> _subTypes, Transform _visualRoot, GameObject _lineRoot, int _sortIndex)
         {
             visualRoot = _visualRoot;
             lineRoot = _lineRoot;
@@ -65,7 +66,7 @@ namespace mumu
                 Image icon = isUpright ? createUprightIcon(routeSprite, Color.white, exclusive) : createPlaneIcon(routeSprite, Color.white, exclusive);
                 if (GimmickUtility.IsArrow(exclusive))
                 {
-                    icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, GridUtility.GetPlaneAngle(GimmickUtility.GetArrowDirection(exclusive)));
+                    icon.rectTransform.localRotation = GimmickUtility.GetPlaneRotation(GimmickUtility.GetArrowDirection(exclusive));
                 }
                 routeIcon = icon;
             }
@@ -130,11 +131,11 @@ namespace mumu
         /// <param name="_isFogged"></param>
         public void SetFogged(bool _isFogged)
         {
-            if (fogIcon == null || fogIcon.gameObject.activeSelf == _isFogged)
+            if (fogIcon == null)
             {
                 return;
             }
-            fogIcon.gameObject.SetActive(_isFogged);
+            CommonUtility.SetActiveIfChanged(fogIcon.gameObject, _isFogged);
         }
 
         /// <summary>
@@ -218,9 +219,7 @@ namespace mumu
         {
             gateScaleY = _scaleY;
             _rect.localScale = new Vector3(gateEntry.Scale.x, gateEntry.Scale.y * _scaleY, 1f);
-            Color color = gateIcon.color;
-            color.a = _alpha;
-            gateIcon.color = color;
+            TweenAlpha.SetAlpha(gateIcon, _alpha);
         }
 
         /// <summary>

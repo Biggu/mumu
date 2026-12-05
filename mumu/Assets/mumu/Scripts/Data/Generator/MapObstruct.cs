@@ -33,13 +33,7 @@ namespace mumu
             }
 
             // シードで並べ替えて先頭から置く
-            for (int i = candidates.Count - 1; i > 0; i--)
-            {
-                int j = _random.Next(i + 1);
-                Vector2Int tmp = candidates[i];
-                candidates[i] = candidates[j];
-                candidates[j] = tmp;
-            }
+            MapGrid.Shuffle(candidates, _random);
 
             int placed = Mathf.Min(_count, candidates.Count);
             for (int i = 0; i < placed; i++)

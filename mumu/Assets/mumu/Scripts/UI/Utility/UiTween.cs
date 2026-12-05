@@ -10,6 +10,9 @@ namespace mumu
     /// </summary>
     public static class UiTween
     {
+        /// <summary>ポップアップを開く時の跳ねる時間（秒）</summary>
+        private const float PopupPunchDuration = 0.2f;
+
         /// <summary>
         /// 一瞬拡大して戻す
         /// </summary>
@@ -35,6 +38,17 @@ namespace mumu
             {
                 _target.localScale = _baseScale;
             }
+        }
+
+        /// <summary>
+        /// ポップアップを開く時の跳ね
+        /// </summary>
+        /// <param name="_panel"></param>
+        /// <param name="_amount"></param>
+        /// <param name="_token"></param>
+        public static UniTask PopupPunch(RectTransform _panel, float _amount, CancellationToken _token)
+        {
+            return PunchScale(_panel, Vector3.one, _amount, PopupPunchDuration, _token);
         }
 
         /// <summary>
@@ -124,6 +138,27 @@ namespace mumu
             if (_target != null)
             {
                 Object.Destroy(_target.gameObject);
+            }
+        }
+
+        /// <summary>
+        /// 表示を薄くしてから消す（_target が破棄されたら止める）
+        /// </summary>
+        /// <param name="_group"></param>
+        /// <param name="_target"></param>
+        /// <param name="_duration"></param>
+        /// <param name="_token"></param>
+        public static async UniTask FadeOutGroupAsync(CanvasGroup _group, Object _target, float _duration, CancellationToken _token)
+        {
+            float time = 0f;
+            while (time < _duration && _target != null)
+            {
+                if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
+                {
+                    break;
+                }
+                time += Time.unscaledDeltaTime;
+                _group.alpha = 1f - Mathf.Clamp01(time / _duration);
             }
         }
 

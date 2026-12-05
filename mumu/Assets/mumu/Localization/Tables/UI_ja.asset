@@ -628,6 +628,11 @@ MonoBehaviour:
     m_Localized: "\u30D1\u30C3\u30C9"
     m_Metadata:
       m_Items: []
+  - m_Id: 5490372268617728
+    m_Localized: "\u3042\u3068 {count}"
+    m_Metadata:
+      m_Items:
+      - rid: 4979853656306483283
   references:
     version: 2
     RefIds:
@@ -654,3 +659,4 @@ MonoBehaviour:
         - id: 1924591085776918
         - id: 1924591085776919
         - id: 414729541611533
+        - id: 5490372268617728

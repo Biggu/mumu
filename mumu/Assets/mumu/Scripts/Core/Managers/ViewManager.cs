@@ -9,9 +9,13 @@ namespace mumu
     /// </summary>
     public enum eViewType
     {
+        /// <summary>タイトル画面</summary>
         Title,
+        /// <summary>ゲーム画面</summary>
         Game,
+        /// <summary>おにわ画面</summary>
         Garden,
+        /// <summary>ステージマップ画面</summary>
         StageMap,
     }
 

@@ -10,7 +10,9 @@ namespace mumu
     /// </summary>
     public class FadeScreen : MonoBehaviour
     {
+        /// <summary>プレハブのパス</summary>
         public const string PrefabPath = "Prefabs/Common/fade";
+        /// <summary>標準の時間（秒）</summary>
         public const float DefaultDuration = 0.4f;
 
         private static FadeScreen instance = null;

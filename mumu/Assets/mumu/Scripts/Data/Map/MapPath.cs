@@ -11,7 +11,7 @@ namespace mumu
     internal static class MapPath
     {
         /// <summary>経路を作る回数（目標の長さに一番近いものを使う）</summary>
-        private const int PathAttempts = 12;
+        private const int pathAttempts = 12;
 
         /// <summary>
         /// 長い経路を作る（両端が Start・Goal。Start・Goal を除いて _waypointCount マスを目指す）
@@ -30,9 +30,9 @@ namespace mumu
 
             List<Vector2Int> best = new List<Vector2Int>();
             int bestScore = int.MinValue;
-            for (int i = 0; i < PathAttempts && starts.Count > 0; i++)
+            for (int i = 0; i < pathAttempts && starts.Count > 0; i++)
             {
-                Vector2Int start = i < PathAttempts / 2 && i < starts.Count ? starts[i] : starts[_random.Next(starts.Count)];
+                Vector2Int start = i < pathAttempts / 2 && i < starts.Count ? starts[i] : starts[_random.Next(starts.Count)];
                 List<Vector2Int> walk = walkWarnsdorff(_cells, start, _random);
                 expand(_cells, walk, targetLength, _random);
                 List<Vector2Int> path = trim(_cells, walk, targetLength);
@@ -250,13 +250,7 @@ namespace mumu
         private static Vector2Int[] shuffledDirections(System.Random _random)
         {
             var directions = (Vector2Int[])Directions.Clone();
-            for (int i = directions.Length - 1; i > 0; i--)
-            {
-                int j = _random.Next(i + 1);
-                Vector2Int tmp = directions[i];
-                directions[i] = directions[j];
-                directions[j] = tmp;
-            }
+            Shuffle(directions, _random);
             return directions;
         }
 
@@ -268,7 +262,7 @@ namespace mumu
         /// <param name="_p"></param>
         private static bool isFree(eCell[,] _cells, HashSet<Vector2Int> _visited, Vector2Int _p)
         {
-            return IsInside(_cells, _p.x, _p.y) && IsMoveable(_cells[_p.x, _p.y]) && !_visited.Contains(_p);
+            return IsMoveableAt(_cells, _p.x, _p.y) && !_visited.Contains(_p);
         }
 
         /// <summary>
@@ -282,7 +276,7 @@ namespace mumu
             foreach (Vector2Int d in Directions)
             {
                 Vector2Int n = _p + d;
-                if (IsInside(_cells, n.x, n.y) && IsMoveable(_cells[n.x, n.y])) count++;
+                if (IsMoveableAt(_cells, n.x, n.y)) count++;
             }
             return count;
         }

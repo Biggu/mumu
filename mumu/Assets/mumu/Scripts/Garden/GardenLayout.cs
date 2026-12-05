@@ -4,7 +4,7 @@ using UnityEngine;
 namespace mumu
 {
     /// <summary>
-    /// おにわの配置（25×25）。日付から決まる seed で、その日は皆同じ配置になる（MapGenerator の地形）
+    /// おにわの配置（10×10）。日付から決まる seed で、その日は皆同じ配置になる（MapGenerator の地形）
     /// </summary>
     public class GardenLayout
     {

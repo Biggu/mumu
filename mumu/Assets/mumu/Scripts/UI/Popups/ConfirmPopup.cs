@@ -10,10 +10,10 @@ namespace mumu
     /// </summary>
     public class ConfirmPopup : PopupBase
     {
+        /// <summary>プレハブの名前</summary>
         public const string PrefabName = "confirm_dialog";
 
         private const float OpenPunchAmount = 0.08f;
-        private const float OpenPunchDuration = 0.2f;
 
         /// <summary>中身のパネル（開く時に跳ねる）</summary>
         [SerializeField]
@@ -66,7 +66,7 @@ namespace mumu
                 dimButton.SetOnClick(onClickDimButton);
             }
 
-            UiTween.PunchScale(panel, Vector3.one, OpenPunchAmount, OpenPunchDuration, destroyCancellationToken).Forget();
+            UiTween.PopupPunch(panel, OpenPunchAmount, destroyCancellationToken).Forget();
         }
 
         /// <summary>

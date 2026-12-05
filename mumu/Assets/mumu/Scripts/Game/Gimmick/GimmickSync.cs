@@ -13,8 +13,8 @@ namespace mumu
         /// </summary>
         /// <param name="_block"></param>
         /// <param name="_cell"></param>
-        /// <param name="_step">経路上の順番（経路外は -1）</param>
-        /// <param name="_lockedIndex">こわれた橋の一番後ろの順番</param>
+        /// <param name="_step"></param>
+        /// <param name="_lockedIndex"></param>
         /// <param name="_path"></param>
         /// <param name="_mapData"></param>
         public void Apply(Block _block, Vector2Int _cell, int _step, int _lockedIndex, PuzzlePath _path, MapData _mapData)

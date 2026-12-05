@@ -11,6 +11,7 @@ namespace mumu
     /// </summary>
     public static class TextLocalizer
     {
+        /// <summary>UI のテーブル名</summary>
         public const string TableName = "UI";
 
         /// <summary>引数なしの文字（言語が変わったら消す）</summary>
@@ -24,8 +25,7 @@ namespace mumu
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void subscribe()
         {
-            plainCache.Clear();
-            isJapaneseCache = null;
+            clearCache();
             LocalizationSettings.SelectedLocaleChanged += onLocaleChanged;
         }
 
@@ -34,6 +34,14 @@ namespace mumu
         /// </summary>
         /// <param name="_locale"></param>
         private static void onLocaleChanged(Locale _locale)
+        {
+            clearCache();
+        }
+
+        /// <summary>
+        /// 保存している文字と日本語判定を消す
+        /// </summary>
+        private static void clearCache()
         {
             plainCache.Clear();
             isJapaneseCache = null;

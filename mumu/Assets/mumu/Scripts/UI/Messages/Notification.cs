@@ -61,16 +61,7 @@ namespace mumu
                 return;
             }
 
-            float time = 0f;
-            while (time < FadeSeconds && this != null)
-            {
-                if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
-                {
-                    break;
-                }
-                time += Time.unscaledDeltaTime;
-                group.alpha = 1f - Mathf.Clamp01(time / FadeSeconds);
-            }
+            await UiTween.FadeOutGroupAsync(group, this, FadeSeconds, _token);
 
             if (this != null)
             {

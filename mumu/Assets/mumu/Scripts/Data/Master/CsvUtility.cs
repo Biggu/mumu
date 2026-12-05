@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using UnityEngine;
 
 namespace mumu
 {
@@ -8,6 +9,19 @@ namespace mumu
     /// </summary>
     public static class CsvUtility
     {
+        /// <summary>ダブルクォートで囲みが必要な文字</summary>
+        private static readonly char[] quoteChars = { ',', '"', '\n', '\r' };
+
+        /// <summary>
+        /// Resources の CSV を行ごとに分割（見つからなければ null）
+        /// </summary>
+        /// <param name="_path"></param>
+        public static List<string[]> LoadRows(string _path)
+        {
+            var asset = ResourceManager.LoadResource<TextAsset>(_path);
+            return asset == null ? null : Parse(asset.text);
+        }
+
         /// <summary>
         /// CSV を行ごとの値に分割（空行は除く）
         /// </summary>
@@ -104,7 +118,7 @@ namespace mumu
         /// <param name="_value"></param>
         private static string escape(string _value)
         {
-            if (_value.IndexOfAny(new[] { ',', '"', '\n', '\r' }) < 0)
+            if (_value.IndexOfAny(quoteChars) < 0)
             {
                 return _value;
             }

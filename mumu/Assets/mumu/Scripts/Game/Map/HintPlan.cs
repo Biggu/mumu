@@ -22,7 +22,7 @@ namespace mumu
         /// 設計した経路（順番どおり）と、今まで使った回数からヒントを作る
         /// </summary>
         /// <param name="_designed"></param>
-        /// <param name="_useCount">使った回数（0 なら何も出さない）</param>
+        /// <param name="_useCount"></param>
         public HintPlan(Vector2Int[] _designed, int _useCount)
         {
             designed = _designed;

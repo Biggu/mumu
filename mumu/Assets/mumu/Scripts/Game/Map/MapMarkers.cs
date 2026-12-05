@@ -62,7 +62,7 @@ namespace mumu
         /// 走るパグと矢印を経路に合わせる
         /// </summary>
         /// <param name="_path"></param>
-        /// <param name="_topFacePosition">マスの上面の中心を返す処理</param>
+        /// <param name="_topFacePosition"></param>
         public void Refresh(PuzzlePath _path, Func<Vector2Int, Vector2> _topFacePosition)
         {
             IReadOnlyList<Vector2Int> cells = _path.Cells;

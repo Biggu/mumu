@@ -9,6 +9,7 @@ namespace mumu
     [RequireComponent(typeof(Image))]
     public class PointArrow : MonoBehaviour
     {
+        /// <summary>矢印の画像のパス</summary>
         public const string SpritePath = "Sprites/Common/point_arrow";
 
         private const float FollowSpeed = 18f;

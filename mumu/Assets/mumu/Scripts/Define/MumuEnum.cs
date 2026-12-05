@@ -71,6 +71,7 @@ namespace mumu
     /// </summary>
     public enum eBlockSubType
     {
+        /// <summary>なし</summary>
         None,
         /// <summary>やじるし（上 = 画面の奥、y-1 へしか通れない）</summary>
         ArrowUp,
@@ -92,30 +93,43 @@ namespace mumu
         Treasure3,
         /// <summary>カギ（赤・青・黄。経路で通ると同じ色の扉が開く）</summary>
         KeyRed,
+        /// <summary>カギ（青）</summary>
         KeyBlue,
+        /// <summary>カギ（黄）</summary>
         KeyYellow,
         /// <summary>扉（同じ色のカギを通るまで入れない）</summary>
         GateRed,
+        /// <summary>扉（青）</summary>
         GateBlue,
+        /// <summary>扉（黄）</summary>
         GateYellow,
         /// <summary>ワープの入口（乗ると同じ色の出口へ飛ぶ。出口がもう経路上なら普通のマス）</summary>
         WarpInRed,
+        /// <summary>ワープの入口（青）</summary>
         WarpInBlue,
+        /// <summary>ワープの入口（黄）</summary>
         WarpInYellow,
         /// <summary>ワープの出口</summary>
         WarpOutRed,
+        /// <summary>ワープの出口（青）</summary>
         WarpOutBlue,
+        /// <summary>ワープの出口（黄）</summary>
         WarpOutYellow,
         /// <summary>こわれる橋（降りると壊れて、そこより前には戻れない）</summary>
         Crumble,
         /// <summary>スイッチ（赤・青・黄。経路で通ると同じ色の扉が開く。カギと同じ）</summary>
         SwitchRed,
+        /// <summary>スイッチ（青）</summary>
         SwitchBlue,
+        /// <summary>スイッチ（黄）</summary>
         SwitchYellow,
         /// <summary>一方通行（やじるしと同じ決まり。決めた向きへ進む時だけ通れる）</summary>
         OneWayUp,
+        /// <summary>一方通行（下）</summary>
         OneWayDown,
+        /// <summary>一方通行（左）</summary>
         OneWayLeft,
+        /// <summary>一方通行（右）</summary>
         OneWayRight,
         /// <summary>霧（経路がそのマスか隣に来るまで隠れる。巻き戻すとまた隠れる。見た目だけ）</summary>
         Fog,

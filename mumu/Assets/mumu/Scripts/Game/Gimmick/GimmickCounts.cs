@@ -9,14 +9,23 @@ namespace mumu
     /// </summary>
     public struct GimmickSettings
     {
+        /// <summary>やじるしを使うか</summary>
         public bool Arrow;
+        /// <summary>まがるを使うか</summary>
         public bool Turn;
+        /// <summary>まっすぐを使うか</summary>
         public bool Straight;
+        /// <summary>カギと扉を使うか</summary>
         public bool Key;
+        /// <summary>ワープを使うか</summary>
         public bool Warp;
+        /// <summary>こわれる橋を使うか</summary>
         public bool Crumble;
+        /// <summary>一方通行を使うか</summary>
         public bool OneWay;
+        /// <summary>スイッチを使うか</summary>
         public bool Switch;
+        /// <summary>霧を使うか</summary>
         public bool Fog;
 
         /// <summary>どれか使うか（宝箱は指定がなくても必ず1つ置く）</summary>
@@ -37,8 +46,11 @@ namespace mumu
         /// <summary>自動生成で置く宝箱の数（必ず1つ）</summary>
         private const int TreasuresPerMap = 1;
 
+        /// <summary>やじるしの数</summary>
         public int Arrows;
+        /// <summary>まがるの数</summary>
         public int Turns;
+        /// <summary>まっすぐの数</summary>
         public int Straights;
         /// <summary>宝箱の数（種類は置く時に選ぶ）</summary>
         public int Treasures;
@@ -46,6 +58,7 @@ namespace mumu
         public int Keys;
         /// <summary>ワープの組の数（最大3色）</summary>
         public int Warps;
+        /// <summary>こわれる橋の数</summary>
         public int Crumbles;
         /// <summary>一方通行の数</summary>
         public int OneWays;

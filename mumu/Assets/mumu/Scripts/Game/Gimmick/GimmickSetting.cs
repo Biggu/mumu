@@ -40,41 +40,56 @@ namespace mumu
         [SerializeField]
         private List<GimmickIconEntry> icons = new List<GimmickIconEntry>();
 
+        /// <summary>ほねの高さ（ブロックの中心から）</summary>
         [Header("ほね・カギ・スイッチ（浮かぶもの）")]
         [Tooltip("ほねの中心からブロックの中心までの高さ")]
         public float BoneY = 28f;
+        /// <summary>ふわふわの上下の幅</summary>
         [Tooltip("ふわふわの上下の幅")]
         public float BoneBob = 2.5f;
+        /// <summary>ふわふわの速さ</summary>
         [Tooltip("ふわふわの速さ")]
         public float BoneBobSpeed = 4f;
+        /// <summary>拾ってから消えるまでの時間</summary>
         [Tooltip("拾った時に消えるまでの時間（秒）")]
         public float BonePickDuration = 0.35f;
+        /// <summary>拾った時に上へ飛ぶ距離</summary>
         [Tooltip("拾った時に上へ飛ぶ距離")]
         public float BonePickRise = 30f;
+        /// <summary>ほねとカギが同じマスの時のずれ</summary>
         [Tooltip("ほねとカギが同じマスにある時の左右のずれ")]
         public float FloatingSpacing = 30f;
 
+        /// <summary>開いた扉の縦の倍率</summary>
         [Header("扉")]
         [Tooltip("開いた扉の縦の大きさ（倍率）")]
         public float GateOpenScaleY = 0.3f;
+        /// <summary>開いた扉の濃さ</summary>
         [Tooltip("開いた扉の濃さ")]
         public float GateOpenAlpha = 0.45f;
+        /// <summary>扉が倒れる時間</summary>
         [Tooltip("扉が倒れる（起きる）時間（秒）")]
         public float GateFallDuration = 0.3f;
 
+        /// <summary>ワープの出口の濃さ</summary>
         [Header("ワープ・こわれる橋・霧")]
         [Tooltip("ワープの出口の濃さ")]
         public float WarpOutAlpha = 0.3f;
+        /// <summary>こわれる橋の板が落ちる距離</summary>
         [Tooltip("こわれる橋の板が落ちる距離")]
         public float CrumbleFall = 30f;
+        /// <summary>こわれる橋が落ちる時間</summary>
         [Tooltip("こわれる橋が落ちる時間（秒）")]
         public float CrumbleDuration = 0.5f;
 
+        /// <summary>跳ねる大きさ（倍率）</summary>
         [Header("跳ねる・ギミックの絵のコマ送り")]
         [Tooltip("進めなかった時に跳ねる大きさ（倍率）")]
         public float GimmickPunchAmount = 0.4f;
+        /// <summary>跳ねる時間</summary>
         [Tooltip("跳ねる時間（秒）")]
         public float GimmickPunchDuration = 0.25f;
+        /// <summary>コマ送りの速さ（秒あたりのコマ数）</summary>
         [Tooltip("ギミックの絵のコマ送りの速さ（秒あたりのコマ数）")]
         public float FrameFps = 6f;
 

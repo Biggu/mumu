@@ -38,12 +38,16 @@ namespace mumu
         /// <summary>エディタで読み書きするフォルダ</summary>
         public const string AssetFolder = "Assets/mumu/Resources/" + ResourceFolder;
 
-        private const string ListName = "map_list";
-        private static readonly string[] ListHeader = { "id", "name", "themeId", "width", "height", "difficulty", "bonus" };
-        private const int ListRequiredColumns = 5;
-        private static readonly string[] MapHeader = { "x", "y", "type", "waypoint", "gimmick" };
+        private const string listName = "map_list";
+        private static readonly string[] listHeader = { "id", "name", "themeId", "width", "height", "difficulty", "bonus" };
+        private const int listRequiredColumns = 5;
+        private static readonly string[] mapHeader = { "x", "y", "type", "waypoint", "gimmick" };
         /// <summary>gimmick 列の区切り</summary>
-        private const char GimmickSeparator = ';';
+        private const char gimmickSeparator = ';';
+        /// <summary>マップ一覧のパス（Resources から）</summary>
+        private const string listResourcePath = ResourceFolder + "/" + listName;
+        /// <summary>マップ一覧のファイルパス（エディタ用）</summary>
+        private const string listAssetPath = AssetFolder + "/" + listName + ".csv";
 
         /// <summary>CSV の書き出しに使う文字コード（BOM なし UTF-8）</summary>
         public static readonly Encoding FileEncoding = new UTF8Encoding(false);
@@ -51,7 +55,7 @@ namespace mumu
         /// <summary>
         /// マップ一覧のパス（Resources から、拡張子なし）
         /// </summary>
-        public static string GetListResourcePath() => $"{ResourceFolder}/{ListName}";
+        public static string GetListResourcePath() => listResourcePath;
 
         /// <summary>
         /// マップのパス（Resources から、拡張子なし）
@@ -62,7 +66,7 @@ namespace mumu
         /// <summary>
         /// マップ一覧のファイルパス（エディタ用）
         /// </summary>
-        public static string GetListAssetPath() => $"{AssetFolder}/{ListName}.csv";
+        public static string GetListAssetPath() => listAssetPath;
 
         /// <summary>
         /// マップのファイルパス（エディタ用）
@@ -75,13 +79,13 @@ namespace mumu
         /// </summary>
         public static List<MapInfo> LoadList()
         {
-            var asset = ResourceManager.LoadResource<TextAsset>(GetListResourcePath());
-            if (asset == null)
+            List<string[]> rows = CsvUtility.LoadRows(listResourcePath);
+            if (rows == null)
             {
-                Debug.LogError($"[MapCsv] Map list not found: {GetListResourcePath()}");
+                Debug.LogError($"[MapCsv] Map list not found: {listResourcePath}");
                 return new List<MapInfo>();
             }
-            return ParseList(asset.text);
+            return parseList(rows);
         }
 
         /// <summary>
@@ -99,13 +103,14 @@ namespace mumu
         /// <param name="_info"></param>
         public static MapData LoadMap(MapInfo _info)
         {
-            var asset = ResourceManager.LoadResource<TextAsset>(GetMapResourcePath(_info.Id));
-            if (asset == null)
+            string path = GetMapResourcePath(_info.Id);
+            List<string[]> rows = CsvUtility.LoadRows(path);
+            if (rows == null)
             {
-                Debug.LogError($"[MapCsv] Map not found: {GetMapResourcePath(_info.Id)}");
+                Debug.LogError($"[MapCsv] Map not found: {path}");
                 return null;
             }
-            return ParseMap(_info, asset.text);
+            return parseMap(_info, rows);
         }
 
         /// <summary>
@@ -114,12 +119,20 @@ namespace mumu
         /// <param name="_text"></param>
         public static List<MapInfo> ParseList(string _text)
         {
+            return parseList(CsvUtility.Parse(_text));
+        }
+
+        /// <summary>
+        /// 解析済みの一覧の行から作る
+        /// </summary>
+        /// <param name="_rows"></param>
+        private static List<MapInfo> parseList(List<string[]> _rows)
+        {
             var list = new List<MapInfo>();
-            List<string[]> rows = CsvUtility.Parse(_text);
-            for (int i = 1; i < rows.Count; i++)
+            for (int i = 1; i < _rows.Count; i++)
             {
-                string[] row = rows[i];
-                if (row.Length < ListRequiredColumns || !int.TryParse(row[0], out int id))
+                string[] row = _rows[i];
+                if (row.Length < listRequiredColumns || !int.TryParse(row[0], out int id))
                 {
                     Debug.LogWarning($"[MapCsv] Invalid map list row {i + 1}: {string.Join(",", row)}");
                     continue;
@@ -146,7 +159,7 @@ namespace mumu
         public static string WriteList(IEnumerable<MapInfo> _list)
         {
             var builder = new StringBuilder();
-            builder.Append(CsvUtility.ToLine(ListHeader)).Append('\n');
+            builder.Append(CsvUtility.ToLine(listHeader)).Append('\n');
             foreach (MapInfo info in _list)
             {
                 builder.Append(CsvUtility.ToLine(info.Id, info.Name, info.ThemeId, info.Width, info.Height, info.Difficulty, info.IsBonus ? 1 : 0)).Append('\n');
@@ -161,6 +174,16 @@ namespace mumu
         /// <param name="_text"></param>
         public static MapData ParseMap(MapInfo _info, string _text)
         {
+            return parseMap(_info, CsvUtility.Parse(_text));
+        }
+
+        /// <summary>
+        /// 解析済みのマップの行から作る
+        /// </summary>
+        /// <param name="_info"></param>
+        /// <param name="_rows"></param>
+        private static MapData parseMap(MapInfo _info, List<string[]> _rows)
+        {
             var mapData = ScriptableObject.CreateInstance<MapData>();
             mapData.name = $"map_{_info.Id:000000}";
             mapData.id = _info.Id;
@@ -171,10 +194,9 @@ namespace mumu
             mapData.goalStep = (_info.Id - 1) % MapGenerator.StepsPerBlock;
             mapData.Initialize(Mathf.Max(1, _info.Width), Mathf.Max(1, _info.Height));
 
-            List<string[]> rows = CsvUtility.Parse(_text);
-            for (int i = 1; i < rows.Count; i++)
+            for (int i = 1; i < _rows.Count; i++)
             {
-                string[] row = rows[i];
+                string[] row = _rows[i];
                 if (row.Length < 3 || !int.TryParse(row[0], out int x) || !int.TryParse(row[1], out int y) || !mapData.IsInside(x, y))
                 {
                     Debug.LogWarning($"[MapCsv] {mapData.name}: invalid row {i + 1}: {string.Join(",", row)}");
@@ -195,7 +217,7 @@ namespace mumu
                 // 前の版の CSV には gimmick 列がない
                 if (row.Length > 4)
                 {
-                    foreach (string name in row[4].Split(GimmickSeparator))
+                    foreach (string name in row[4].Split(gimmickSeparator))
                     {
                         if (Enum.TryParse(name.Trim(), out eBlockSubType subType) && subType != eBlockSubType.None)
                         {
@@ -218,13 +240,13 @@ namespace mumu
         public static string WriteMap(MapData _mapData)
         {
             var builder = new StringBuilder();
-            builder.Append(CsvUtility.ToLine(MapHeader)).Append('\n');
+            builder.Append(CsvUtility.ToLine(mapHeader)).Append('\n');
             for (int y = 0; y < _mapData.height; y++)
             {
                 for (int x = 0; x < _mapData.width; x++)
                 {
                     int waypoint = _mapData.GetWaypointIndex(x, y);
-                    string gimmick = string.Join(GimmickSeparator.ToString(), _mapData.GetBlockSubTypes(x, y));
+                    string gimmick = string.Join(gimmickSeparator.ToString(), _mapData.GetBlockSubTypes(x, y));
                     builder.Append(CsvUtility.ToLine(x, y, _mapData.GetBlockType(x, y), waypoint >= 0 ? (waypoint + 1).ToString() : "", gimmick)).Append('\n');
                 }
             }

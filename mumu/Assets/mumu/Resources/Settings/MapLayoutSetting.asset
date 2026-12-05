@@ -12,6 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 086069eec2a0acb4bb2569764d77bdba, type: 3}
   m_Name: MapLayoutSetting
   m_EditorClassIdentifier: 
-  MaxZoomInScale: 2
-  BottomMarginPx: 200
+  MarginPx: 0
   AdditionalCellSpacing: 0

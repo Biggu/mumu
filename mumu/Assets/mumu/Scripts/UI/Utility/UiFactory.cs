@@ -26,8 +26,7 @@ namespace mumu
             go.transform.SetParent(_parent, false);
             Image image = go.GetComponent<Image>();
             image.sprite = _sprite;
-            image.raycastTarget = false;
-            image.preserveAspect = true;
+            UiImageUtility.SetKeepAspect(image, false);
             RectTransform rect = image.rectTransform;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = _size;
@@ -55,8 +54,24 @@ namespace mumu
         /// <param name="_raycastTarget"></param>
         public static void SetPugImage(Image _image, bool _raycastTarget)
         {
-            _image.preserveAspect = true;
-            _image.raycastTarget = _raycastTarget;
+            UiImageUtility.SetKeepAspect(_image, _raycastTarget);
+        }
+
+
+        /// <summary>
+        /// 子の名前の文字に文字を入れる（無ければ何もしない）
+        /// </summary>
+        /// <param name="_root"></param>
+        /// <param name="_childName"></param>
+        /// <param name="_message"></param>
+        public static void SetChildText(RectTransform _root, string _childName, string _message)
+        {
+            Transform textTransform = _root.Find(_childName);
+            TMP_Text text = textTransform != null ? textTransform.GetComponent<TMP_Text>() : null;
+            if (text != null)
+            {
+                text.text = _message;
+            }
         }
 
 

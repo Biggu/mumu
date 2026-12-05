@@ -10,15 +10,16 @@ namespace mumu
     /// </summary>
     internal static class MapShape
     {
-        /// <summary>形の端を削る・盛る割合</summary>
         /// <summary>水・空きのかたまりの最小マス数（上下左右でつながる）</summary>
-        private const int MinClusterSize = 3;
+        private const int minClusterSize = 3;
         /// <summary>かたまりの直しを繰り返す上限</summary>
-        private const int MaxClusterRounds = 20;
-        private const double EdgeErodeRate = 0.12;
-        private const double EdgeGrowRate = 0.06;
+        private const int maxClusterRounds = 20;
+        /// <summary>端の陸を削る割合</summary>
+        private const double edgeErodeRate = 0.12;
+        /// <summary>陸に接した水・空きを陸にする割合</summary>
+        private const double edgeGrowRate = 0.06;
         /// <summary>内側に穴を開ける割合</summary>
-        private const double HoleRate = 0.03;
+        private const double holeRate = 0.03;
 
         /// <summary>
         /// 形の外側を何にするか（水がある形は水、それ以外は何もない）
@@ -186,17 +187,18 @@ namespace mumu
                 for (int x = 0; x < width; x++)
                 {
                     bool isLand = _cells[x, y] == eCell.Land;
-                    bool isEdge = countLandNeighbors(_cells, x, y) < 4 || x == 0 || y == 0 || x == width - 1 || y == height - 1;
+                    int landNeighbors = countLandNeighbors(_cells, x, y);
+                    bool isEdge = landNeighbors < 4 || x == 0 || y == 0 || x == width - 1 || y == height - 1;
 
-                    if (isLand && isEdge && _random.NextDouble() < EdgeErodeRate)
+                    if (isLand && isEdge && _random.NextDouble() < edgeErodeRate)
                     {
                         next[x, y] = _outside;
                     }
-                    else if (isLand && !isEdge && _random.NextDouble() < HoleRate)
+                    else if (isLand && !isEdge && _random.NextDouble() < holeRate)
                     {
                         next[x, y] = _outside;
                     }
-                    else if (!isLand && countLandNeighbors(_cells, x, y) > 0 && _random.NextDouble() < EdgeGrowRate)
+                    else if (!isLand && landNeighbors > 0 && _random.NextDouble() < edgeGrowRate)
                     {
                         next[x, y] = eCell.Land;
                     }
@@ -214,7 +216,7 @@ namespace mumu
         public static void EnforceClusters(eCell[,] _cells, System.Random _random)
         {
             int width = _cells.GetLength(0), height = _cells.GetLength(1);
-            for (int round = 0; round < MaxClusterRounds; round++)
+            for (int round = 0; round < maxClusterRounds; round++)
             {
                 bool changed = false;
                 var visited = new bool[width, height];
@@ -228,7 +230,7 @@ namespace mumu
                             continue;
                         }
                         List<Vector2Int> group = floodGroup(_cells, visited, x, y, kind);
-                        if (group.Count >= MinClusterSize)
+                        if (group.Count >= minClusterSize)
                         {
                             continue;
                         }
@@ -288,7 +290,7 @@ namespace mumu
         private static void growWater(eCell[,] _cells, List<Vector2Int> _group, System.Random _random)
         {
             var members = new HashSet<Vector2Int>(_group);
-            while (members.Count < MinClusterSize)
+            while (members.Count < minClusterSize)
             {
                 var land = new List<Vector2Int>();
                 var other = new List<Vector2Int>();

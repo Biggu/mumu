@@ -652,6 +652,11 @@ MonoBehaviour:
     m_Localized: Joystick
     m_Metadata:
       m_Items: []
+  - m_Id: 5490372268617728
+    m_Localized: '{count} left'
+    m_Metadata:
+      m_Items:
+      - rid: 4979853656306483282
   references:
     version: 2
     RefIds:
@@ -678,3 +683,4 @@ MonoBehaviour:
         - id: 1924591085776918
         - id: 1924591085776919
         - id: 414729541611533
+        - id: 5490372268617728

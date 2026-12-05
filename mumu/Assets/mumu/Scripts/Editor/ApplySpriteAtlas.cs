@@ -8,23 +8,26 @@ using UnityEngine.U2D;
 namespace mumu
 {
     /// <summary>
-    /// テーマごとのデコ画像（_2〜_9）を、テーマごとのスプライトアトラスにまとめる（メニュー: mumu > Apply Sprite Atlas）
+    /// テーマごとのデコ画像（_2〜_9）と道の画像を、スプライトアトラスにまとめる（メニュー: mumu > Apply Sprite Atlas）
     /// </summary>
     public static class ApplySpriteAtlas
     {
         private const string ThemesFolder = "Assets/mumu/Resources/Sprites/Themes";
+        private const string PathFolder = "Assets/mumu/Resources/Sprites/Path";
         private const string AtlasFolder = "Assets/mumu/Resources/Sprites/Atlas";
+        private const string PathAtlasName = "path";
         private const int ThemeCount = 33;
         private const int DecoFirstSlot = 2;
         private const int DecoLastSlot = 9;
 
         /// <summary>
-        /// 全テーマのデコをアトラスにまとめて、パッキングする（作り直す）
+        /// 全テーマのデコと道の画像をアトラスにまとめて、パッキングする（作り直す）
         /// </summary>
-        [MenuItem("mumu/Apply Sprite Atlas (All Themes)")]
+        [MenuItem("Tool/Apply Sprite Atlas (All Themes)")]
         public static void ApplyAll()
         {
             Apply(1, ThemeCount);
+            applyPath();
         }
 
         /// <summary>
@@ -34,11 +37,7 @@ namespace mumu
         /// <param name="_lastTheme"></param>
         private static void Apply(int _firstTheme, int _lastTheme)
         {
-            if (!AssetDatabase.IsValidFolder(AtlasFolder))
-            {
-                Directory.CreateDirectory(AtlasFolder);
-                AssetDatabase.Refresh();
-            }
+            ensureAtlasFolder();
 
             int count = 0;
             for (int theme = _firstTheme; theme <= _lastTheme; theme++)
@@ -58,10 +57,51 @@ namespace mumu
         }
 
         /// <summary>
-        /// デコを取り込み直して、1枚の静止画の設定になっているか確かめてから返す（違えば null）
+        /// 道の画像（Sprites/Path の画像すべて）を1つのアトラスにまとめる
+        /// </summary>
+        private static void applyPath()
+        {
+            ensureAtlasFolder();
+
+            var sprites = new List<Object>();
+            foreach (string file in Directory.GetFiles(PathFolder, "*.png"))
+            {
+                Sprite sprite = loadSingleSprite(PathFolder + "/" + Path.GetFileName(file));
+                if (sprite != null)
+                {
+                    sprites.Add(sprite);
+                }
+            }
+            if (sprites.Count == 0)
+            {
+                Debug.LogWarning($"[ApplySpriteAtlas] 道の画像がありません: {PathFolder}");
+                return;
+            }
+
+            SpriteAtlas atlas = createAtlas(AtlasFolder + "/" + PathAtlasName + ".spriteatlas", sprites);
+            AssetDatabase.SaveAssets();
+            SpriteAtlasUtility.PackAtlases(new[] { atlas }, EditorUserBuildSettings.activeBuildTarget);
+            AssetDatabase.Refresh();
+            Debug.Log($"[ApplySpriteAtlas] 道のアトラスを作りました（{sprites.Count} 枚）: {AtlasFolder}");
+        }
+
+        /// <summary>
+        /// アトラスの保存先フォルダが無ければ作る
+        /// </summary>
+        private static void ensureAtlasFolder()
+        {
+            if (!AssetDatabase.IsValidFolder(AtlasFolder))
+            {
+                Directory.CreateDirectory(AtlasFolder);
+                AssetDatabase.Refresh();
+            }
+        }
+
+        /// <summary>
+        /// 画像を取り込み直して、1枚の静止画の設定になっているか確かめてから返す（違えば null）
         /// </summary>
         /// <param name="_path"></param>
-        private static Sprite loadDecoSprite(string _path)
+        private static Sprite loadSingleSprite(string _path)
         {
             if (!File.Exists(_path))
             {
@@ -87,7 +127,7 @@ namespace mumu
             var sprites = new List<Object>();
             for (int slot = DecoFirstSlot; slot <= DecoLastSlot; slot++)
             {
-                Sprite sprite = loadDecoSprite(ThemesFolder + "/theme_" + id + "/" + id + "_" + slot + ".png");
+                Sprite sprite = loadSingleSprite(ThemesFolder + "/theme_" + id + "/" + id + "_" + slot + ".png");
                 if (sprite != null)
                 {
                     sprites.Add(sprite);
@@ -97,11 +137,19 @@ namespace mumu
             {
                 return null;
             }
+            return createAtlas(AtlasFolder + "/theme_" + id + "_deco.spriteatlas", sprites);
+        }
 
-            string atlasPath = AtlasFolder + "/theme_" + id + "_deco.spriteatlas";
-            if (AssetDatabase.LoadAssetAtPath<SpriteAtlas>(atlasPath) != null)
+        /// <summary>
+        /// 同じ設定でアトラスを作り直して、画像を入れる
+        /// </summary>
+        /// <param name="_atlasPath"></param>
+        /// <param name="_sprites"></param>
+        private static SpriteAtlas createAtlas(string _atlasPath, List<Object> _sprites)
+        {
+            if (AssetDatabase.LoadAssetAtPath<SpriteAtlas>(_atlasPath) != null)
             {
-                AssetDatabase.DeleteAsset(atlasPath);
+                AssetDatabase.DeleteAsset(_atlasPath);
             }
 
             var atlas = new SpriteAtlas();
@@ -120,8 +168,8 @@ namespace mumu
                 filterMode = FilterMode.Point,
             });
             atlas.SetIncludeInBuild(true);
-            AssetDatabase.CreateAsset(atlas, atlasPath);
-            SpriteAtlasExtensions.Add(atlas, sprites.ToArray());
+            AssetDatabase.CreateAsset(atlas, _atlasPath);
+            SpriteAtlasExtensions.Add(atlas, _sprites.ToArray());
             return atlas;
         }
     }

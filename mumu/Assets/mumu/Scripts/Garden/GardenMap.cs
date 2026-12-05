@@ -13,8 +13,8 @@ namespace mumu
     {
         /// <summary>おにわのテーマ</summary>
         public const int ThemeId = 1;
-        /// <summary>1マスの大きさ（px）。10 マスを 720 幅いっぱいに置くため 72（720 ÷ 10）</summary>
-        public const float CellSize = 72f;
+        /// <summary>1マスの大きさ（px）。本マップと同じ（MapLayout）</summary>
+        public const float CellSize = MapLayout.CellSize;
 
         private readonly List<Vector2Int> walkableCells = new List<Vector2Int>();
         private GardenLayout layout = null;
@@ -68,7 +68,7 @@ namespace mumu
                     blocks.Add(block);
                     blockArray[x, y] = block;
 
-                    if (type == eBlockType.Walkable || type == eBlockType.Bridge)
+                    if (BlockTypeUtility.IsWalkable(type))
                     {
                         isWalkable[x, y] = true;
                         walkableCells.Add(new Vector2Int(x, y));
@@ -91,7 +91,7 @@ namespace mumu
         /// <param name="_cell"></param>
         public bool IsWalkable(Vector2Int _cell)
         {
-            return _cell.x >= 0 && _cell.y >= 0 && _cell.x < width && _cell.y < height && isWalkable[_cell.x, _cell.y];
+            return MapGrid.IsInRange(_cell.x, _cell.y, width, height) && isWalkable[_cell.x, _cell.y];
         }
 
         /// <summary>
@@ -100,8 +100,7 @@ namespace mumu
         /// <param name="_cell"></param>
         public Block GetBlock(Vector2Int _cell)
         {
-            bool isInside = _cell.x >= 0 && _cell.y >= 0 && _cell.x < width && _cell.y < height;
-            return isInside ? blockArray[_cell.x, _cell.y] : null;
+            return MapGrid.IsInRange(_cell.x, _cell.y, width, height) ? blockArray[_cell.x, _cell.y] : null;
         }
 
         /// <summary>
@@ -157,6 +156,8 @@ namespace mumu
         {
             Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
             Vector2 max = new Vector2(float.MinValue, float.MinValue);
+            // ブロックの画像の矩形（上面と土台の両方）で囲む
+            Vector2 half = new Vector2(CellSize * 0.5f, CellSize * MapLayout.TileHeightRate * 0.5f);
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
@@ -165,7 +166,9 @@ namespace mumu
                     {
                         continue;
                     }
-                    GridUtility.ExpandBounds(getBlockPosition(x, y), CellSize, 0f, ref min, ref max);
+                    Vector2 center = getBlockPosition(x, y) + MapLayout.RectOffset(CellSize);
+                    min = Vector2.Min(min, center - half);
+                    max = Vector2.Max(max, center + half);
                 }
             }
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -27,6 +28,14 @@ namespace mumu
         private static MapData pendingMap = null;
         /// <summary>デバッグマップの場所（Resources から）</summary>
         private const string DebugMapFolder = "MapData/debug/";
+        /// <summary>GameView の非公開の map</summary>
+        private static readonly FieldInfo gameViewMapField = typeof(GameView).GetField("map", PrivateInstance);
+        /// <summary>InGameMap の非公開の hasRewound</summary>
+        private static readonly FieldInfo inGameMapHasRewoundField = typeof(InGameMap).GetField("hasRewound", PrivateInstance);
+        /// <summary>InGameMap の非公開の hint</summary>
+        private static readonly FieldInfo inGameMapHintField = typeof(InGameMap).GetField("hint", PrivateInstance);
+        /// <summary>InGameMap の非公開の refreshPath</summary>
+        private static readonly MethodInfo inGameMapRefreshPathMethod = typeof(InGameMap).GetMethod("refreshPath", PrivateInstance);
 
         /// <summary>メニューに並ぶ項目（登録した順）</summary>
         public static IReadOnlyList<DebugItem> Items => items;
@@ -123,38 +132,35 @@ namespace mumu
             Add("パグを 1匹だけ残す", keepOnePug);
             Add("おにわの喜びを 次に出す", () =>
             {
-                SaveDataManager.Data.gardenCheerPending = true;
-                SaveDataManager.Save();
+                editSave(_data => _data.gardenCheerPending = true);
             });
 
             // ほね
             Add("ほねを 最大にする", () =>
             {
-                SaveDataManager.Data.bones = MaxBones;
-                SaveDataManager.Save();
+                editSave(_data => _data.bones = MaxBones);
             });
 
             // そのほか
             Add("ヒントを消す", () =>
             {
-                SaveDataManager.Data.hintStage = 0;
-                SaveDataManager.Save();
+                editSave(_data => _data.hintStage = 0);
             });
             Add("テーマの おはなしを リセット", () =>
             {
-                SaveDataManager.Data.seenThemeStories.Clear();
-                SaveDataManager.Save();
+                editSave(_data => _data.seenThemeStories.Clear());
             });
             Add("ギミックの 説明を リセット", () =>
             {
-                SaveDataManager.Data.seenGimmicks.Clear();
-                SaveDataManager.Save();
+                editSave(_data => _data.seenGimmicks.Clear());
             });
             Add("今日のおさんぽを やり直す（回数と日付を 戻す）", () =>
             {
-                SaveDataManager.Data.dailyStrollCount = 0;
-                SaveDataManager.Data.dailyStrollDate = "";
-                SaveDataManager.Save();
+                editSave(_data =>
+                {
+                    _data.dailyStrollCount = 0;
+                    _data.dailyStrollDate = "";
+                });
             });
             Add("ゲームの速さ 2倍 ⇄ 1倍", () => Time.timeScale = Time.timeScale > 1f ? 1f : FastSpeed);
 
@@ -164,8 +170,7 @@ namespace mumu
             // ギミックのテスト（障害物なし。1種類ずつ5×5の一本道）
             foreach (string piece in GimmickTestMap.Pieces)
             {
-                string name = piece;
-                Add("ギミックテスト: " + name, () => playMap(GimmickTestMap.Build(name)));
+                Add("ギミックテスト: " + piece, () => playMap(GimmickTestMap.Build(piece)));
             }
         }
 
@@ -192,7 +197,7 @@ namespace mumu
                 return;
             }
             // 本体のコードは変えず、もどった記録の欄だけ立ててからクリアする
-            typeof(InGameMap).GetField("hasRewound", PrivateInstance).SetValue(map, true);
+            inGameMapHasRewoundField.SetValue(map, true);
             map.DebugSolve();
         }
 
@@ -210,8 +215,8 @@ namespace mumu
             var plan = new HintPlan(HintPlan.GetDesignedPath(map.MapData), 0);
             plan.SelectAll();
             // 本体のコードは変えず、非公開の欄に反映して描き直す
-            typeof(InGameMap).GetField("hint", PrivateInstance).SetValue(map, plan);
-            typeof(InGameMap).GetMethod("refreshPath", PrivateInstance).Invoke(map, null);
+            inGameMapHintField.SetValue(map, plan);
+            inGameMapRefreshPathMethod.Invoke(map, null);
         }
 
         /// <summary>
@@ -224,7 +229,7 @@ namespace mumu
             {
                 return null;
             }
-            var map = typeof(GameView).GetField("map", PrivateInstance).GetValue(view) as InGameMap;
+            var map = gameViewMapField.GetValue(view) as InGameMap;
             return map != null && map.Path != null ? map : null;
         }
 
@@ -250,11 +255,13 @@ namespace mumu
         /// </summary>
         private static void unclearAllStages()
         {
-            SaveDataManager.Data.stageRecords.Clear();
-            SaveDataManager.Data.clearedCount = 0;
-            SaveDataManager.Data.stageIndex = 0;
-            SaveDataManager.Data.hintStage = 0;
-            SaveDataManager.Save();
+            editSave(_data =>
+            {
+                _data.stageRecords.Clear();
+                _data.clearedCount = 0;
+                _data.stageIndex = 0;
+                _data.hintStage = 0;
+            });
         }
 
         /// <summary>
@@ -262,14 +269,16 @@ namespace mumu
         /// </summary>
         private static void addAllPugs()
         {
-            foreach (CharacterData character in CharacterMaster.All)
+            editSave(_data =>
             {
-                if (!SaveDataManager.Data.pugs.Contains(character.Id))
+                foreach (CharacterData character in CharacterMaster.All)
                 {
-                    SaveDataManager.Data.pugs.Add(character.Id);
+                    if (!_data.pugs.Contains(character.Id))
+                    {
+                        _data.pugs.Add(character.Id);
+                    }
                 }
-            }
-            SaveDataManager.Save();
+            });
         }
 
         /// <summary>
@@ -308,9 +317,7 @@ namespace mumu
             {
                 return;
             }
-            pendingMap = map;
-            GameSession.StartStroll();
-            ViewManager.Instance.ToGameWithFade().Forget();
+            playMap(map);
         }
 
         /// <summary>
@@ -325,7 +332,7 @@ namespace mumu
                 Debug.LogError("[DebugTools] デバッグマップがありません（マップ編集の Save Debug で保存する）");
                 return null;
             }
-            System.Collections.Generic.List<MapInfo> list = MapCsv.ParseList(listAsset.text);
+            List<MapInfo> list = MapCsv.ParseList(listAsset.text);
             return list.Count > 0 ? MapCsv.ParseMap(list[0], mapAsset.text) : null;
         }
 
@@ -335,8 +342,16 @@ namespace mumu
         /// <param name="_amount"></param>
         private static void addBones(int _amount)
         {
-            UserSaveData data = SaveDataManager.Data;
-            data.bones = (int)Math.Min((long)data.bones + _amount, int.MaxValue);
+            editSave(_data => _data.bones = (int)Math.Min((long)_data.bones + _amount, int.MaxValue));
+        }
+
+        /// <summary>
+        /// セーブデータを書き換えて保存する
+        /// </summary>
+        /// <param name="_edit"></param>
+        private static void editSave(Action<UserSaveData> _edit)
+        {
+            _edit(SaveDataManager.Data);
             SaveDataManager.Save();
         }
     }

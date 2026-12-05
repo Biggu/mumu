@@ -26,7 +26,6 @@ namespace mumu
             public Image Image;
             public Vector2 Start;
             public float Age;
-            public float Size;
         }
 
         private readonly List<Spark> sparks = new List<Spark>();
@@ -108,14 +107,13 @@ namespace mumu
             go.transform.SetParent(transform, false);
             Image image = go.GetComponent<Image>();
             image.sprite = sprite;
-            image.raycastTarget = false;
-            image.preserveAspect = true;
+            UiImageUtility.SetKeepAspect(image, false);
             float sparkSize = size * Random.Range(0.2f, 0.32f);
             image.rectTransform.sizeDelta = new Vector2(sparkSize, sparkSize);
 
             // パグの体のまわり（足元が基準なので少し上）
             Vector2 start = new Vector2(Random.Range(-0.5f, 0.5f) * size, Random.Range(0.1f, 0.85f) * size);
-            sparks.Add(new Spark { Rect = image.rectTransform, Image = image, Start = start, Size = sparkSize });
+            sparks.Add(new Spark { Rect = image.rectTransform, Image = image, Start = start });
         }
     }
 }

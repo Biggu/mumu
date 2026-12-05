@@ -26,6 +26,8 @@ namespace mumu
         /// <summary>おさんぽの難易度の幅（冒険の現在の難易度 ± この値）</summary>
         private const int StrollDifficultyRange = 10;
         private const string DateFormat = "yyyyMMdd";
+        /// <summary>マップの形の一覧（変わらないので1回だけ取る）</summary>
+        private static readonly eMapPattern[] mapPatterns = (eMapPattern[])Enum.GetValues(typeof(eMapPattern));
 
         private static int strollDifficulty = MapGenerator.MinDifficulty;
         private static eMapPattern strollPattern = eMapPattern.Square;
@@ -108,8 +110,7 @@ namespace mumu
             int max = Mathf.Min(MapGenerator.MaxDifficulty, center + StrollDifficultyRange);
             strollDifficulty = random.Next(min, max + 1);
 
-            var patterns = (eMapPattern[])Enum.GetValues(typeof(eMapPattern));
-            strollPattern = patterns[random.Next(patterns.Length)];
+            strollPattern = mapPatterns[random.Next(mapPatterns.Length)];
             strollSeed = random.Next(int.MinValue, int.MaxValue);
             strollStep = random.Next(MapGenerator.StepsPerBlock - 1);
 

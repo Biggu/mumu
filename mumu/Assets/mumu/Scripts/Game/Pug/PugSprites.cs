@@ -7,7 +7,9 @@ namespace mumu
     /// </summary>
     public class PugSprites
     {
+        /// <summary>パグのスプライトシートのパス（Resources から）</summary>
         public const string SheetPath = "Sprites/Common/pug";
+        /// <summary>泣く女の子のコマの名前の頭</summary>
         public const string GirlCryPrefix = "pug_girl_cry_";
         private const string GirlHappyPrefix = "pug_girl_happy_";
         private const string GirlSitPrefix = "pug_girl_sit_";

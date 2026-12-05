@@ -16,12 +16,12 @@ namespace mumu
         private InGameMap map = null;
         private Camera eventCamera = null;
 
-        /// <summary>押している指の数</summary>
-        private int pressedCount = 0;
         /// <summary>入力を受け付けるか</summary>
         private bool isInputEnabled = true;
         /// <summary>目標の印（GameView から渡す。進むは緑、戻すは赤）</summary>
         private RectTransform longTargetMarker = null;
+        /// <summary>目標の印の画像（最初に使う時に取る）</summary>
+        private Image longTargetImage = null;
 
         /// <summary>長押しで目標を選んでいるか（指の移動で目標が動く）</summary>
         private bool isLongDistance = false;
@@ -48,8 +48,21 @@ namespace mumu
         private readonly List<Vector2Int> manualRoute = new List<Vector2Int>();
         /// <summary>指が経路の上（戻る側）にあるか。戻る時は長押しと同じく道を自動で探す</summary>
         private bool isManualRewind = false;
-        /// <summary>戻る先のマス</summary>
-        private Vector2Int manualRewindCell = Vector2Int.zero;
+        /// <summary>描いている指の画面上の位置（目標の印をここに置く）</summary>
+        private Vector2 manualScreenPosition = Vector2.zero;
+        /// <summary>巻き戻しが禁止の知らせを、今の道で出したか（何度も出さない）</summary>
+        private bool isRewindOffNoticed = false;
+
+        /// <summary>操作の円（ドラッグ・長押しの間だけ出す）</summary>
+        private Image dragArea = null;
+        /// <summary>操作の円の RectTransform</summary>
+        private RectTransform dragAreaRect = null;
+        /// <summary>操作の円のフェードを付ける部品</summary>
+        private CanvasGroup dragAreaGroup = null;
+        /// <summary>操作の円の出る・消える時間（秒）</summary>
+        private const float DragAreaAnimSeconds = 0.2f;
+        /// <summary>操作の円の出具合（0 = 消えている、1 = 出ている）</summary>
+        private float dragAreaRate = 0f;
 
         /// <summary>
         /// 操作対象を設定
@@ -57,11 +70,22 @@ namespace mumu
         /// <param name="_view"></param>
         /// <param name="_map"></param>
         /// <param name="_longTargetMarker"></param>
-        public void Setup(MapViewController _view, InGameMap _map, RectTransform _longTargetMarker)
+        /// <param name="_dragArea"></param>
+        /// <param name="_mapRoot"></param>
+        public void Setup(MapViewController _view, InGameMap _map, RectTransform _longTargetMarker, Image _dragArea, Transform _mapRoot)
         {
             view = _view;
             map = _map;
             longTargetMarker = _longTargetMarker;
+            longTargetImage = null;
+            dragArea = _dragArea;
+            dragAreaRect = _dragArea.rectTransform;
+            dragAreaGroup = CommonUtility.GetOrAddComponent<CanvasGroup>(_dragArea.gameObject);
+            // 円の中心をマップに合わせるため、MapGenerateManager の下に置く
+            if (_dragArea.rectTransform.parent != _mapRoot)
+            {
+                Debug.LogError("[MapInputController] Drag Area は Map Generate Manager の下に置いてください");
+            }
             if (_longTargetMarker == null)
             {
                 Debug.LogError("[MapInputController] Long Target Marker が未設定です（GameView の Inspector で設定してください）");
@@ -87,10 +111,41 @@ namespace mumu
         private void Update()
         {
             updateLongPress();
+            updateDragArea();
         }
 
         /// <summary>
-        /// 押下（1本目の指だけ受け付ける。2本目は操作を取り消す）
+        /// 操作の円を、ドラッグ・長押しの間だけマップの中心に出す（大きさはマスの数から）
+        /// </summary>
+        private void updateDragArea()
+        {
+            // Setup の前（マップの読み込み中）は何もしない
+            if (map == null)
+            {
+                return;
+            }
+            bool isActive = isLongDistance || isManual;
+            dragAreaRate = Mathf.MoveTowards(dragAreaRate, isActive ? 1f : 0f, Time.unscaledDeltaTime / DragAreaAnimSeconds);
+            if (isActive)
+            {
+                CommonUtility.SetActiveIfChanged(dragArea.gameObject, true);
+            }
+            if (dragAreaRate <= 0f)
+            {
+                CommonUtility.SetActiveIfChanged(dragArea.gameObject, false);
+                return;
+            }
+
+            float diameter = map.DragAreaRadiusCells * 2f * MapLayout.CellDistance;
+            dragAreaRect.anchoredPosition = Vector2.zero;
+            dragAreaRect.sizeDelta = new Vector2(diameter, diameter);
+            // 出る時は 0 → 1 に広がってフェードイン、消える時はその逆
+            dragAreaRect.localScale = Vector3.one * dragAreaRate;
+            dragAreaGroup.alpha = dragAreaRate;
+        }
+
+        /// <summary>
+        /// 押下（操作中の2本目以降の指は無視する）
         /// </summary>
         /// <param name="_eventData"></param>
         public void OnPointerDown(PointerEventData _eventData)
@@ -100,18 +155,16 @@ namespace mumu
                 return;
             }
 
-            pressedCount++;
-            if (pressedCount > 1)
+            // 操作中に来た2本目以降の指は無視する（操作は最初の指のまま）
+            if (isLongDistance || isManual)
             {
-                // 2本目の指は操作を取り消す
-                resetPointers();
                 return;
             }
 
             eventCamera = _eventData.pressEventCamera;
 
-            // 先端を押したら指で道を描く（ドラッグ）。それ以外はブロックの近くで長押し
-            if (isNearHead(_eventData.position))
+            // 先端を押したら指で道を描く（円の中の時だけ）。それ以外は円の中で長押し
+            if (isNearHead(_eventData.position) && map.IsInDragArea(_eventData.position, eventCamera))
             {
                 startManual(_eventData.pointerId);
             }
@@ -173,7 +226,6 @@ namespace mumu
                 finishManual();
             }
 
-            pressedCount = Mathf.Max(0, pressedCount - 1);
         }
 
         /// <summary>
@@ -200,7 +252,6 @@ namespace mumu
             {
                 cancelManual();
             }
-            pressedCount = 0;
         }
 
         /// <summary>
@@ -210,7 +261,7 @@ namespace mumu
         /// <param name="_position"></param>
         private void beginLongPressInput(int _pointerId, Vector2 _position)
         {
-            if (!map.HasBlockNear(_position, eventCamera))
+            if (!map.IsInDragArea(_position, eventCamera))
             {
                 return;
             }
@@ -284,7 +335,7 @@ namespace mumu
         /// <param name="_screenPosition"></param>
         private void updateLongTarget(Vector2 _screenPosition)
         {
-            if (!map.HasBlockNear(_screenPosition, eventCamera))
+            if (!map.IsInDragArea(_screenPosition, eventCamera))
             {
                 hasLongTargetCell = false;
                 clearLongPreview();
@@ -351,6 +402,18 @@ namespace mumu
         }
 
         /// <summary>
+        /// 目標の印の画像
+        /// </summary>
+        private Image getLongTargetImage()
+        {
+            if (longTargetImage == null)
+            {
+                longTargetImage = longTargetMarker.GetComponent<Image>();
+            }
+            return longTargetImage;
+        }
+
+        /// <summary>
         /// 長押しの目標の印の表示を更新する（進むは緑、戻すは赤）
         /// </summary>
         private void refreshLongMarkers()
@@ -361,7 +424,7 @@ namespace mumu
             }
             bool hasTarget = hasLongPreview;
             Color targetColor = isLongRewindOnly ? UserControlSetting.Current.RewindTargetMarkerColor : UserControlSetting.Current.TargetMarkerColor;
-            longTargetMarker.GetComponent<Image>().color = targetColor;
+            getLongTargetImage().color = targetColor;
             setLongMarker(longTargetMarker, hasTarget, hasTarget ? map.GetCellPosition(longPreviewCell) : Vector2.zero);
         }
 
@@ -373,17 +436,11 @@ namespace mumu
         /// <param name="_position"></param>
         private void setLongMarker(RectTransform _marker, bool _isVisible, Vector2 _position)
         {
-            if (!_isVisible)
+            CommonUtility.SetActiveIfChanged(_marker.gameObject, _isVisible);
+            if (_isVisible)
             {
-                if (_marker.gameObject.activeSelf)
-                {
-                    _marker.gameObject.SetActive(false);
-                }
-                return;
+                _marker.anchoredPosition = _position;
             }
-
-            _marker.gameObject.SetActive(true);
-            _marker.anchoredPosition = _position;
         }
 
         /// <summary>
@@ -430,6 +487,7 @@ namespace mumu
             manualPointerId = _pointerId;
             manualRoute.Clear();
             isManualRewind = false;
+            isRewindOffNoticed = false;
             map.ClearLongTarget();
             refreshManualMarker();
         }
@@ -440,9 +498,15 @@ namespace mumu
         /// <param name="_screenPosition"></param>
         private void updateManual(Vector2 _screenPosition)
         {
-            if (!map.TryEstimateCellAt(_screenPosition, eventCamera, out Vector2Int cell))
+            manualScreenPosition = _screenPosition;
+            // 操作の円から出たら取り消す（円の中で盤面の外にいる時は、道はそのまま）
+            if (!map.IsInDragArea(_screenPosition, eventCamera))
             {
                 cancelManual();
+                return;
+            }
+            if (!map.TryEstimateCellAt(_screenPosition, eventCamera, out Vector2Int cell))
+            {
                 return;
             }
 
@@ -461,76 +525,120 @@ namespace mumu
                 manualRoute.Clear();
                 if (!map.IsRewindAllowed)
                 {
-                    map.ShowRewindOffMessage();
+                    // 知らせは、戻る所に入った最初の1回だけ
+                    if (!isRewindOffNoticed)
+                    {
+                        map.ShowRewindOffMessage();
+                        isRewindOffNoticed = true;
+                    }
                     isManualRewind = false;
                     map.ClearLongTarget();
                     refreshManualMarker();
                     return;
                 }
                 isManualRewind = true;
-                manualRewindCell = cell;
                 map.PreviewLongTarget(cell, cell);
                 refreshManualMarker();
                 return;
             }
 
             isManualRewind = false;
+            isRewindOffNoticed = false;
             addManualCells(cell);
             map.PreviewRoute(manualRoute);
             refreshManualMarker();
         }
 
         /// <summary>
-        /// 指のマスまで道を伸ばす（間が飛んだ時は間のマスも通る）。戻った時は、そのマスまで道を切る。
-        /// 経路の上（進んだ後のマス）は通らない
+        /// 指のマスまで、同じ行・列の一直線だけ道を伸ばす。途中に通れないマスがあれば何もしない。戻った時はそのマスまで道を切る
         /// </summary>
         /// <param name="_target"></param>
         private void addManualCells(Vector2Int _target)
         {
             Vector2Int last = manualRoute.Count > 0 ? manualRoute[manualRoute.Count - 1] : map.Path.Head;
-            for (int guard = 0; last != _target && guard < 64; guard++)
+            if (_target == last || (last.x != _target.x && last.y != _target.y))
             {
-                Vector2Int diff = _target - last;
-                Vector2Int step = Mathf.Abs(diff.x) >= Mathf.Abs(diff.y)
-                    ? new Vector2Int(sign(diff.x), 0)
-                    : new Vector2Int(0, sign(diff.y));
-                Vector2Int next = last + step;
+                return;
+            }
 
-                if (!map.IsInsideBoard(next))
+            Vector2Int step = new Vector2Int(GridUtility.Sign(_target.x - last.x), GridUtility.Sign(_target.y - last.y));
+
+            // 一直線の全マスを先に確かめる（一つでも通れなければ何も変えない）
+            int added = 0;
+            for (Vector2Int cell = last + step; ; cell += step)
+            {
+                if (!isManualCellClear(cell))
                 {
                     return;
                 }
-                if (next == map.Path.Head)
+                if (cell == _target)
+                {
+                    break;
+                }
+                // Goal は道の終わりなので、通り抜けない
+                if (map.IsGoalCell(cell))
+                {
+                    return;
+                }
+                // 描いた道の上を戻るマスは、新しく増えるマスではない
+                if (!manualRoute.Contains(cell))
+                {
+                    added++;
+                }
+            }
+
+            // Goal に入るには、描く道を含めて、入る前に必要なマス数が要る
+            if (map.IsGoalCell(_target) && map.Path.MoveCount + manualRoute.Count + added < map.Path.RequiredMoveCount)
+            {
+                return;
+            }
+
+            // 一マスずつ進む。戻った時は、そのマスまで道を切る（そのマスは残す）
+            for (Vector2Int cell = last + step; ; cell += step)
+            {
+                if (cell == map.Path.Head)
                 {
                     manualRoute.Clear();
                     return;
                 }
-                if (map.Path.IndexOf(next) >= 0)
-                {
-                    return;
-                }
 
-                // 戻った：そのマスまで道を切る（そのマスは残す）
-                int existing = manualRoute.IndexOf(next);
+                int existing = manualRoute.IndexOf(cell);
                 if (existing >= 0)
                 {
                     manualRoute.RemoveRange(existing + 1, manualRoute.Count - existing - 1);
                     return;
                 }
 
-                manualRoute.Add(next);
-                last = next;
+                manualRoute.Add(cell);
+                if (cell == _target)
+                {
+                    return;
+                }
             }
         }
 
         /// <summary>
-        /// 符号（-1, 0, 1）
+        /// 道を伸ばせるマスか（盤面の中で、通れて、経路の外。先端と描いた道の上は通ってよい）
         /// </summary>
-        /// <param name="_value"></param>
-        private static int sign(int _value)
+        /// <param name="_cell"></param>
+        private bool isManualCellClear(Vector2Int _cell)
         {
-            return _value > 0 ? 1 : _value < 0 ? -1 : 0;
+            if (!map.IsInsideBoard(_cell))
+            {
+                return false;
+            }
+            if (_cell == map.Path.Head || manualRoute.Contains(_cell))
+            {
+                return true;
+            }
+            if (map.IsGoalCell(_cell))
+            {
+                // Goal は、入るのに必要なマス数を addManualCells で確かめる
+                return map.Path.IndexOf(_cell) < 0;
+            }
+            return map.Path.IndexOf(_cell) < 0 && map.CanLongTarget(_cell);
         }
+
 
         /// <summary>
         /// 指を離した：描いた道、または戻す先へ進む。道が無ければ何もしない
@@ -582,9 +690,9 @@ namespace mumu
             }
 
             bool hasTarget = isManualRewind || manualRoute.Count > 0;
-            Vector2Int cell = isManualRewind ? manualRewindCell : (manualRoute.Count > 0 ? manualRoute[manualRoute.Count - 1] : map.Path.Head);
-            longTargetMarker.GetComponent<Image>().color = isManualRewind ? UserControlSetting.Current.RewindTargetMarkerColor : UserControlSetting.Current.TargetMarkerColor;
-            setLongMarker(longTargetMarker, hasTarget, hasTarget ? map.GetCellPosition(cell) : Vector2.zero);
+            getLongTargetImage().color = isManualRewind ? UserControlSetting.Current.RewindTargetMarkerColor : UserControlSetting.Current.TargetMarkerColor;
+            // 指の位置に置く（マスの中心には合わせない）
+            setLongMarker(longTargetMarker, hasTarget, view.ScreenToContentPosition(manualScreenPosition, eventCamera));
         }
     }
 }

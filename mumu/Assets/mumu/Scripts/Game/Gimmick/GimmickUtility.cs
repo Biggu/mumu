@@ -10,12 +10,17 @@ namespace mumu
     {
         /// <summary>色つきギミックの色の数（赤・青・黄）</summary>
         public const int ColorCount = 3;
+        /// <summary>カギの種類（赤・青・黄）</summary>
         public static readonly eBlockSubType[] Keys = { eBlockSubType.KeyRed, eBlockSubType.KeyBlue, eBlockSubType.KeyYellow };
+        /// <summary>扉の種類（赤・青・黄）</summary>
         public static readonly eBlockSubType[] Gates = { eBlockSubType.GateRed, eBlockSubType.GateBlue, eBlockSubType.GateYellow };
+        /// <summary>スイッチの種類（赤・青・黄）</summary>
         public static readonly eBlockSubType[] Switches = { eBlockSubType.SwitchRed, eBlockSubType.SwitchBlue, eBlockSubType.SwitchYellow };
         /// <summary>一方通行の向き（上・下・左・右）</summary>
         public static readonly eBlockSubType[] OneWays = { eBlockSubType.OneWayUp, eBlockSubType.OneWayDown, eBlockSubType.OneWayLeft, eBlockSubType.OneWayRight };
+        /// <summary>ワープの入口の種類（赤・青・黄）</summary>
         public static readonly eBlockSubType[] WarpIns = { eBlockSubType.WarpInRed, eBlockSubType.WarpInBlue, eBlockSubType.WarpInYellow };
+        /// <summary>ワープの出口の種類（赤・青・黄）</summary>
         public static readonly eBlockSubType[] WarpOuts = { eBlockSubType.WarpOutRed, eBlockSubType.WarpOutBlue, eBlockSubType.WarpOutYellow };
         /// <summary>色つきギミックの色（赤・青・黄）</summary>
         public static readonly Color[] Colors = { new Color(1f, 0.42f, 0.42f), new Color(0.4f, 0.62f, 1f), new Color(1f, 0.85f, 0.25f) };
@@ -23,8 +28,9 @@ namespace mumu
         /// <summary>宝箱の種類（木・銀・金）</summary>
         public static readonly eBlockSubType[] Treasures = { eBlockSubType.Treasure1, eBlockSubType.Treasure2, eBlockSubType.Treasure3 };
         /// <summary>宝箱でもらえるほね（木・銀・金）</summary>
-        private static readonly int[] TreasureBones = { 2, 4, 10 };
+        private static readonly int[] treasureBones = { 2, 4, 10 };
 
+        /// <summary>宝箱か</summary>
         public static bool IsTreasure(eBlockSubType _subType) => _subType >= eBlockSubType.Treasure1 && _subType <= eBlockSubType.Treasure3;
 
         /// <summary>
@@ -39,7 +45,7 @@ namespace mumu
         /// <summary>
         /// 通常のステージの宝箱のほね（木・銀・金）。レベルが上がると増える
         /// </summary>
-        private static readonly int[] NormalTreasureBones = { 5, 10, 25 };
+        private static readonly int[] normalTreasureBones = { 5, 10, 25 };
         /// <summary>通常のステージの宝箱の増え方の分母（レベル1 = 1倍、レベル50 = (20+49)/20 = 3.45倍）</summary>
         private const int NormalGrowthBase = 20;
 
@@ -49,7 +55,7 @@ namespace mumu
         /// <param name="_subType"></param>
         public static int GetTreasureBones(eBlockSubType _subType)
         {
-            return IsTreasure(_subType) ? TreasureBones[_subType - eBlockSubType.Treasure1] : 0;
+            return IsTreasure(_subType) ? treasureBones[_subType - eBlockSubType.Treasure1] : 0;
         }
 
         /// <summary>
@@ -64,7 +70,7 @@ namespace mumu
             {
                 if (IsTreasure(subType))
                 {
-                    int baseBones = NormalTreasureBones[subType - eBlockSubType.Treasure1];
+                    int baseBones = normalTreasureBones[subType - eBlockSubType.Treasure1];
                     bones += baseBones * (NormalGrowthBase + Mathf.Max(0, _difficulty - 1)) / NormalGrowthBase;
                 }
             }
@@ -101,12 +107,19 @@ namespace mumu
             return eBlockSubType.None;
         }
 
+        /// <summary>カギか</summary>
         public static bool IsKey(eBlockSubType _subType) => _subType >= eBlockSubType.KeyRed && _subType <= eBlockSubType.KeyYellow;
+        /// <summary>扉か</summary>
         public static bool IsGate(eBlockSubType _subType) => _subType >= eBlockSubType.GateRed && _subType <= eBlockSubType.GateYellow;
+        /// <summary>スイッチか</summary>
         public static bool IsSwitch(eBlockSubType _subType) => _subType >= eBlockSubType.SwitchRed && _subType <= eBlockSubType.SwitchYellow;
+        /// <summary>一方通行か</summary>
         public static bool IsOneWay(eBlockSubType _subType) => _subType >= eBlockSubType.OneWayUp && _subType <= eBlockSubType.OneWayRight;
+        /// <summary>霧か</summary>
         public static bool IsFog(eBlockSubType _subType) => _subType == eBlockSubType.Fog;
+        /// <summary>ワープの入口か</summary>
         public static bool IsWarpIn(eBlockSubType _subType) => _subType >= eBlockSubType.WarpInRed && _subType <= eBlockSubType.WarpInYellow;
+        /// <summary>ワープの出口か</summary>
         public static bool IsWarpOut(eBlockSubType _subType) => _subType >= eBlockSubType.WarpOutRed && _subType <= eBlockSubType.WarpOutYellow;
 
         /// <summary>
@@ -242,6 +255,16 @@ namespace mumu
             }
         }
 
+
+        /// <summary>
+        /// 向きを平面の回転にする（_offset は角度の足し分）
+        /// </summary>
+        /// <param name="_direction"></param>
+        /// <param name="_offset"></param>
+        public static Quaternion GetPlaneRotation(Vector2Int _direction, float _offset = 0f)
+        {
+            return Quaternion.Euler(0f, 0f, GridUtility.GetPlaneAngle(_direction) + _offset);
+        }
 
         /// <summary>
         /// 向き → やじるし

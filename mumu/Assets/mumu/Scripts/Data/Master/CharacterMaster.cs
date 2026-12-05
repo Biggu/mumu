@@ -38,22 +38,27 @@ namespace mumu
     /// </summary>
     public static class CharacterMaster
     {
+        /// <summary>マスターデータのフォルダ（Resources から）</summary>
         public const string Folder = "MasterData";
+        /// <summary>tier の最小値</summary>
         public const int MinTier = 1;
+        /// <summary>tier の最大値</summary>
         public const int MaxTier = 6;
+        /// <summary>CSV のパス（Resources から、拡張子なし）</summary>
+        private const string csvPath = Folder + "/character";
         /// <summary>この tier 以上はとくべつ（交換できず、持つまでずかんでシルエット）</summary>
         public const int SecretTier = 6;
         /// <summary>おさんぽでクリア時にパグがもらえる確率</summary>
         public const float StrollRewardRate = 0.2f;
         /// <summary>tier ごとのほねの値段（tier1〜6、0 = 交換できない）</summary>
-        private static readonly int[] TierPrices = { 200, 500, 1000, 2000, 5000, 0 };
+        private static readonly int[] tierPrices = { 200, 500, 1000, 2000, 5000, 0 };
         /// <summary>
         /// tier ごとのおさんぽで出る重み（tier1〜6、合計 100000 = 0.001% 単位）。
         /// tier5 = 0.5%、tier6 = 0.1%（2匹なので1匹 0.05%）
         /// </summary>
-        private static readonly int[] TierWeights = { 59400, 28000, 10000, 2000, 500, 100 };
+        private static readonly int[] tierWeights = { 59400, 28000, 10000, 2000, 500, 100 };
         /// <summary>もう持っている子をもらった時のほね（tier1〜6）</summary>
-        private static readonly int[] DuplicateBonesByTier = { 40, 100, 200, 1000, 4000, 10000 };
+        private static readonly int[] duplicateBonesByTier = { 40, 100, 200, 1000, 4000, 10000 };
 
         private static List<CharacterData> characters = null;
 
@@ -83,7 +88,7 @@ namespace mumu
         /// <param name="_tier"></param>
         public static int GetPrice(int _tier)
         {
-            return TierPrices[Mathf.Clamp(_tier, MinTier, MaxTier) - 1];
+            return tierPrices[toTierIndex(_tier)];
         }
 
         /// <summary>
@@ -92,7 +97,16 @@ namespace mumu
         /// <param name="_tier"></param>
         public static int GetDuplicateBones(int _tier)
         {
-            return DuplicateBonesByTier[Mathf.Clamp(_tier, MinTier, MaxTier) - 1];
+            return duplicateBonesByTier[toTierIndex(_tier)];
+        }
+
+        /// <summary>
+        /// tier を配列の添字に変換（範囲外は端に丸める）
+        /// </summary>
+        /// <param name="_tier"></param>
+        private static int toTierIndex(int _tier)
+        {
+            return Mathf.Clamp(_tier, MinTier, MaxTier) - 1;
         }
 
         /// <summary>
@@ -112,7 +126,7 @@ namespace mumu
             int total = 0;
             for (int tier = MinTier; tier <= MaxTier; tier++)
             {
-                total += hasTier(tier) ? TierWeights[tier - 1] : 0;
+                total += hasTier(tier) ? tierWeights[tier - 1] : 0;
             }
             if (total <= 0)
             {
@@ -126,7 +140,7 @@ namespace mumu
                 {
                     continue;
                 }
-                roll -= TierWeights[tier - 1];
+                roll -= tierWeights[tier - 1];
                 if (roll < 0)
                 {
                     List<CharacterData> candidates = characters.FindAll(_c => _c.Tier == tier);
@@ -173,14 +187,13 @@ namespace mumu
             }
 
             characters = new List<CharacterData>();
-            var asset = ResourceManager.LoadResource<TextAsset>($"{Folder}/character");
-            if (asset == null)
+            List<string[]> rows = CsvUtility.LoadRows(csvPath);
+            if (rows == null)
             {
-                Debug.LogError($"[CharacterMaster] CSV not found: {Folder}/character");
+                Debug.LogError($"[CharacterMaster] CSV not found: {csvPath}");
                 return;
             }
 
-            List<string[]> rows = CsvUtility.Parse(asset.text);
             for (int i = 1; i < rows.Count; i++)
             {
                 string[] row = rows[i];
