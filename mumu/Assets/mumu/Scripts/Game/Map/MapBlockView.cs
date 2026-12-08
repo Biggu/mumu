@@ -115,6 +115,7 @@ namespace mumu
         public void ApplyMap(MapData _mapData, ThemeSprites _sprites, PugSprites _pugSprites, IReadOnlyList<Vector2Int> _checkpoints)
         {
             buildRing(_mapData, _sprites);
+            applyObstructPaths(_mapData);
 
             for (int x = 0; x < _mapData.width; x++)
             {
@@ -184,7 +185,7 @@ namespace mumu
                 b.transform.SetParent(orders[rowOrder(cells[i].Y)], false);
                 setupRingRect((RectTransform)b.transform, cells[i]);
                 b.transform.SetAsLastSibling();
-                b.Show(_sprites.Obstruct);
+                b.Show(_sprites.Untouched);
             }
 
             int tallUsed = 0;
@@ -412,6 +413,51 @@ namespace mumu
         }
 
         /// <summary>
+        /// 通れないブロックと枠の経路を出す（同じ仲間とつながるマスだけ）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        private void applyObstructPaths(MapData _mapData)
+        {
+            var members = new HashSet<Vector2Int>(ringCells);
+            for (int x = 0; x < _mapData.width; x++)
+            {
+                for (int y = 0; y < _mapData.height; y++)
+                {
+                    if (BlockTypeUtility.IsObstruct(_mapData.GetBlockType(x, y)))
+                    {
+                        members.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+
+            bool isMember(Vector2Int _cell) => members.Contains(_cell);
+            for (int x = 0; x < _mapData.width; x++)
+            {
+                for (int y = 0; y < _mapData.height; y++)
+                {
+                    if (BlockTypeUtility.IsObstruct(_mapData.GetBlockType(x, y)))
+                    {
+                        Get(new Vector2Int(x, y)).SetObstructPath(new Vector2Int(x, y), _mapData.themeId, isMember);
+                    }
+                }
+            }
+            for (int i = 0; i < ringCells.Count; i++)
+            {
+                ring[i].SetObstructPath(ringCells[i], _mapData.themeId, isMember);
+            }
+        }
+
+        /// <summary>
+        /// 経路の下地を作って表示（マップの形と枠に沿う。ApplyMap の後に呼ぶ）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        public void ApplyBasePath(MapData _mapData)
+        {
+            Texture2D texture = BasePathBuilder.Build(_mapData, ringCells, layout, out Rect bounds);
+            generator.ShowBasePath(texture, bounds);
+        }
+
+        /// <summary>
         /// 経路を全ブロックに反映（1ブロック1回ずつ。経路に残るブロックのアニメーションを再生し直さない）
         /// </summary>
         /// <param name="_path"></param>
@@ -426,6 +472,21 @@ namespace mumu
                 {
                     applyCell(new Vector2Int(x, y), _path, _mapData, _hint, lockedIndex);
                 }
+            }
+
+            // 通ったマスの経路画像は周りの通ったマスで決まるので、経路の反映後に全ブロックで決める
+            for (int x = 0; x < _mapData.width; x++)
+            {
+                for (int y = 0; y < _mapData.height; y++)
+                {
+                    Vector2Int cell = new Vector2Int(x, y);
+                    Get(cell).SetWalkedPath(cell, _mapData.themeId, isWalkedCell);
+                }
+            }
+
+            bool isWalkedCell(Vector2Int _neighbour)
+            {
+                return _path.IndexOf(_neighbour) >= 0;
             }
         }
 

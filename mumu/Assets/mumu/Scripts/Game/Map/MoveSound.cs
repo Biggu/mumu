@@ -13,6 +13,22 @@ namespace mumu
         private const float MaxStepPitch = 2f;
 
         /// <summary>
+        /// ドラッグや長押しで目標が変わった時の効果音（進む・戻るの音と同じ）
+        /// </summary>
+        /// <param name="_isRewind"></param>
+        /// <param name="_moveCount"></param>
+        public void PlayPreview(bool _isRewind, int _moveCount)
+        {
+            SoundManager sound = SoundManager.Instance;
+            if (sound == null)
+            {
+                return;
+            }
+
+            sound.PlaySe(_isRewind ? eSe.Undo : eSe.Step, getPitch(_moveCount));
+        }
+
+        /// <summary>
         /// 移動の結果に合わせて効果音を鳴らす
         /// </summary>
         /// <param name="_result"></param>
@@ -27,7 +43,7 @@ namespace mumu
                 return;
             }
 
-            float pitch = Mathf.Min(MaxStepPitch, 1f + _moveCount * StepPitchRate);
+            float pitch = getPitch(_moveCount);
             switch (_result)
             {
                 case eMoveResult.Added:
@@ -45,6 +61,15 @@ namespace mumu
             {
                 sound.PlaySe(eSe.Checkpoint);
             }
+        }
+
+        /// <summary>
+        /// 手数に合わせた効果音のピッチ
+        /// </summary>
+        /// <param name="_moveCount"></param>
+        private float getPitch(int _moveCount)
+        {
+            return Mathf.Min(MaxStepPitch, 1f + _moveCount * StepPitchRate);
         }
     }
 }

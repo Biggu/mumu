@@ -45,6 +45,8 @@ namespace mumu
         public bool isBonus = false;
         /// <summary>テーマの中の順番（0 = 1ステージ目）。Goal 解放の割合に使う</summary>
         public int goalStep = 0;
+        /// <summary>Goal 解放の割合（0 なら goalStep から決める）</summary>
+        public float goalRate = 0f;
         /// <summary>ブロック種別（y * width + x）</summary>
         public eBlockType[] blockTypes;
         /// <summary>マスごとの追加情報（y * width + x）</summary>

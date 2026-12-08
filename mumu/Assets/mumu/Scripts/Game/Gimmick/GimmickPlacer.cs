@@ -237,6 +237,102 @@ namespace mumu
         }
 
         /// <summary>
+        /// チュートリアル用：指定した 1 種類のギミックを経路に 1 つだけ置く（置けたら true）。ほかのギミックは置かない
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_item"></param>
+        /// <param name="_random"></param>
+        public bool PlaceTutorial(MapData _mapData, eBlockSubType _item, System.Random _random)
+        {
+            _mapData.ClearSubTypes();
+            if (_item == eBlockSubType.None)
+            {
+                return true;
+            }
+            if (!_mapData.TryFindBlock(eBlockType.Start, out Vector2Int start) || !_mapData.TryFindBlock(eBlockType.Goal, out Vector2Int goal))
+            {
+                return false;
+            }
+
+            var cells = new List<Vector2Int> { start };
+            cells.AddRange(_mapData.GetWaypointPositions(out _));
+            cells.Add(goal);
+
+            // 矢印：入るのも出るのも矢印の向き
+            if (GimmickUtility.IsArrow(_item))
+            {
+                Vector2Int direction = GimmickUtility.GetArrowDirection(_item);
+                var arrows = new List<int>();
+                for (int i = 1; i < cells.Count - 1; i++)
+                {
+                    if (cells[i] - cells[i - 1] == direction && cells[i + 1] - cells[i] == direction)
+                    {
+                        arrows.Add(i);
+                    }
+                }
+                return placeOnce(_mapData, cells, arrows, _item, _random);
+            }
+
+            // まがる・まっすぐ・こわれる橋：経路の途中の 1 マス
+            var inner = new List<int>();
+            for (int i = 1; i < cells.Count - 1; i++)
+            {
+                Vector2Int inDirection = cells[i] - cells[i - 1];
+                Vector2Int outDirection = cells[i + 1] - cells[i];
+                bool isStraight = inDirection == outDirection;
+                if (_item == eBlockSubType.Straight && isStraight || _item == eBlockSubType.Turn && !isStraight || _item == eBlockSubType.Crumble)
+                {
+                    inner.Add(i);
+                }
+            }
+            if (_item == eBlockSubType.Straight || _item == eBlockSubType.Turn || _item == eBlockSubType.Crumble)
+            {
+                return placeOnce(_mapData, cells, inner, _item, _random);
+            }
+
+            // カギと扉：カギが先、扉が後（同じ色）
+            if (GimmickUtility.IsKey(_item))
+            {
+                int color = GimmickUtility.GetColorIndex(_item);
+                if (cells.Count < 6)
+                {
+                    return false;
+                }
+                int key = 1 + _random.Next(cells.Count - 4);
+                int gate = key + 1 + _random.Next(cells.Count - 2 - key);
+                _mapData.AddBlockSubType(cells[key].x, cells[key].y, GimmickUtility.Keys[color]);
+                _mapData.AddBlockSubType(cells[gate].x, cells[gate].y, GimmickUtility.Gates[color]);
+                return true;
+            }
+
+            // ワープ：入口と出口の 2 マス
+            if (GimmickUtility.IsWarpIn(_item))
+            {
+                return insertWarp(_mapData, cells, GimmickUtility.GetColorIndex(_item), _random);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 候補の中から 1 つを選んで、そのマスに置く（候補が無ければ false）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_cells"></param>
+        /// <param name="_candidates"></param>
+        /// <param name="_item"></param>
+        /// <param name="_random"></param>
+        private bool placeOnce(MapData _mapData, List<Vector2Int> _cells, List<int> _candidates, eBlockSubType _item, System.Random _random)
+        {
+            if (_candidates.Count == 0)
+            {
+                return false;
+            }
+            Vector2Int cell = _cells[_candidates[_random.Next(_candidates.Count)]];
+            _mapData.AddBlockSubType(cell.x, cell.y, _item);
+            return true;
+        }
+
+        /// <summary>
         /// 宝箱の種類を選ぶ（木 60% / 銀 30% / 金 10%）
         /// </summary>
         /// <param name="_random"></param>

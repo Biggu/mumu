@@ -35,5 +35,13 @@ namespace mumu
         /// <summary>マス同士の間に足す隙間（px）。0 = 隙間なし。横と行の両方に入る</summary>
         [Tooltip("マス同士の間に足す隙間（px）。0 で隙間なし。横と行の両方に入る")]
         public float AdditionalCellSpacing = 0f;
+
+        /// <summary>通れないブロックと枠の経路の色（画像の色に掛ける。暗くする）</summary>
+        [Tooltip("通れないブロックと枠の経路の色（画像の色に掛ける。暗くする）")]
+        public Color ObstructPathColor = new Color(0.5f, 0.46f, 0.5f);
+
+        /// <summary>マップの下の経路の太さ（マップと枠の外側のマス数）</summary>
+        [Tooltip("マップの下の経路の太さ（マップと枠の外側のマス数）")]
+        public int BasePathThickness = 1;
     }
 }

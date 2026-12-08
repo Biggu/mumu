@@ -24,11 +24,13 @@ namespace mumu
         public int Difficulty = 1;
         /// <summary>ボーナスステージか（一度だけ遊べる）</summary>
         public bool IsBonus;
+        /// <summary>Goal 解放の割合（%。0 なら自動）</summary>
+        public int GoalPercent;
     }
 
     /// <summary>
     /// マップの CSV（Resources/MapData/map_list.csv と maps/map_{id:000000}.csv）
-    /// map_list.csv: id,name,themeId,width,height,difficulty（difficulty は省略時 1）
+    /// map_list.csv: id,name,themeId,width,height,difficulty,bonus,goal_percent（difficulty は省略時 1、goal_percent は省略時・0 で自動）
     /// map_XXXXXX.csv: x,y,type,waypoint,gimmick（type は eBlockType の名前、waypoint は 1 始まりの経路順で空欄 = 経路外、gimmick は eBlockSubType の名前を ; 区切り）
     /// </summary>
     public static class MapCsv
@@ -39,7 +41,7 @@ namespace mumu
         public const string AssetFolder = "Assets/mumu/Resources/" + ResourceFolder;
 
         private const string listName = "map_list";
-        private static readonly string[] listHeader = { "id", "name", "themeId", "width", "height", "difficulty", "bonus" };
+        private static readonly string[] listHeader = { "id", "name", "themeId", "width", "height", "difficulty", "bonus", "goal_percent" };
         private const int listRequiredColumns = 5;
         private static readonly string[] mapHeader = { "x", "y", "type", "waypoint", "gimmick" };
         /// <summary>gimmick 列の区切り</summary>
@@ -147,6 +149,7 @@ namespace mumu
                     Height = parseInt(row[4], 0),
                     Difficulty = row.Length > 5 ? parseInt(row[5], 1) : 1,
                     IsBonus = row.Length > 6 && parseInt(row[6], 0) == 1,
+                    GoalPercent = row.Length > 7 ? parseInt(row[7], 0) : 0,
                 });
             }
             return list;
@@ -162,7 +165,7 @@ namespace mumu
             builder.Append(CsvUtility.ToLine(listHeader)).Append('\n');
             foreach (MapInfo info in _list)
             {
-                builder.Append(CsvUtility.ToLine(info.Id, info.Name, info.ThemeId, info.Width, info.Height, info.Difficulty, info.IsBonus ? 1 : 0)).Append('\n');
+                builder.Append(CsvUtility.ToLine(info.Id, info.Name, info.ThemeId, info.Width, info.Height, info.Difficulty, info.IsBonus ? 1 : 0, info.GoalPercent)).Append('\n');
             }
             return builder.ToString();
         }
@@ -192,6 +195,7 @@ namespace mumu
             mapData.difficulty = _info.Difficulty;
             mapData.isBonus = _info.IsBonus;
             mapData.goalStep = (_info.Id - 1) % MapGenerator.StepsPerBlock;
+            mapData.goalRate = _info.GoalPercent / 100f;
             mapData.Initialize(Mathf.Max(1, _info.Width), Mathf.Max(1, _info.Height));
 
             for (int i = 1; i < _rows.Count; i++)
@@ -268,6 +272,7 @@ namespace mumu
                 Height = _mapData.height,
                 Difficulty = _mapData.difficulty,
                 IsBonus = _mapData.isBonus,
+                GoalPercent = Mathf.RoundToInt(_mapData.goalRate * 100f),
             };
         }
 

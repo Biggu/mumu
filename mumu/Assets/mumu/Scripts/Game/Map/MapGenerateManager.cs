@@ -19,7 +19,11 @@ namespace mumu
         [SerializeField]
         private Image bg;
         [SerializeField]
+        private RawImage basePath;
+        [SerializeField]
         private GameObject generateRoot;
+        /// <summary>経路の下地の画像（作ったものを入れ替える時に消す）</summary>
+        private Texture2D baseTexture = null;
         /// <summary>ドラッグ・長押しの操作範囲の円（マップの中心に出す。この下に置く）</summary>
         [SerializeField]
         private Image dragArea = null;
@@ -76,6 +80,29 @@ namespace mumu
         public void ShowBackground(ThemeSprites _sprites)
         {
             ThemeBackground.Show(bg, _sprites);
+            bg.transform.SetAsFirstSibling();
+        }
+
+        /// <summary>
+        /// 経路の下地を出す（背景の上、ブロックの下）
+        /// </summary>
+        /// <param name="_texture"></param>
+        /// <param name="_bounds"></param>
+        public void ShowBasePath(Texture2D _texture, Rect _bounds)
+        {
+            if (baseTexture != null)
+            {
+                Object.Destroy(baseTexture);
+            }
+            baseTexture = _texture;
+            basePath.texture = _texture;
+
+            RectTransform rect = (RectTransform)basePath.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = _bounds.size;
+            rect.anchoredPosition = _bounds.center;
             bg.transform.SetAsFirstSibling();
         }
 

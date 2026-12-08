@@ -156,8 +156,8 @@ namespace mumu
             rules = new PathRules(this, _mapData);
             mapData.TryFindBlock(eBlockType.Start, out start);
             WaypointCount = mapData.GetMaxWaypointIndex() + 1;
-            // ボーナスステージは少し進めばゴールできる（宝箱は通った分だけ取れる）
-            float goalRate = _mapData.isBonus ? BonusGoalUnlockRate : MapGenerator.GetGoalUnlockRate(_mapData.goalStep);
+            // 指定があればその割合。無ければボーナスは少し進めばゴールできる（宝箱は通った分だけ取れる）
+            float goalRate = _mapData.goalRate > 0f ? _mapData.goalRate : _mapData.isBonus ? BonusGoalUnlockRate : MapGenerator.GetGoalUnlockRate(_mapData.goalStep);
             RequiredMoveCount = Mathf.CeilToInt(WaypointCount * goalRate);
             checkpoints = mapData.GetCheckpoints();
             for (int y = 0; y < mapData.height; y++)

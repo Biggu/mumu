@@ -113,6 +113,33 @@
 - 古い `Block.SetOrder`（行ごとの順）は、ガーデン（`GardenMap`）だけが使う。マップは `SetDiagonalOrder` を使う
 
 ---
+
+## 2.8 経路の画像（通ったマスの線・マップの下の経路）
+
+使う画像は両方ともテーマの経路シート `Resources/Sprites/Path/f_{テーマ6桁}`（64x64 のスライス。面は `f_NNNNNN_0`〜`_14`）。
+
+**A. 通ったマスの線（`Block.cellPathImage` / `RingBlock.cellPathImage`、コード: `BlockPathFace`）**
+- 面と回転: 周りの 4 辺（北・東・南・西）と 4 かど（両側の辺が立っていて、斜めも通っている時だけ）の組み合わせ（有効 47 通り）から、0° の 15 面（`_0`〜`_14`）を回して決める。回転は時計回り（Unity の Z は `-度`）。`BlockPathFace.GetFace`
+- つながる相手: 経路（`PuzzlePath`）の通ったマス。Start・Goal も含む
+- 通ったマス（`Block.SetWalkedPath`）: 通った順（`pathStep >= 0`）のマスに出す。白（元の色のまま）。通れないブロックと橋は線を出さない（橋の絵が道になる）
+- 通れないブロック・枠（`SetObstructPath`）: 同じ仲間（通れないブロック ∪ 枠のマス）とつながるマスだけに、暗い色で出す。色は `MapLayoutSetting.ObstructPathColor`（既定 0.5, 0.46, 0.5）。仲間とつながらないマスには出さない
+- 呼ぶ所: 経路の反映（`MapBlockView.ApplyPath` → `SetWalkedPath`）、マップの生成（`MapBlockView.ApplyMap` → `applyObstructPaths`）
+- 重なり: 通れないブロック・枠の線は土台の直後（デコの下）。通ったマスの線の並びは指定していない
+
+**B. マップの下の経路（`BasePathBuilder.Build` → `MapBlockView.ApplyBasePath` → `MapGenerateManager.ShowBasePath`）**
+- 範囲（region）: 地形のマス（Empty 以外）と枠のマス（`ringCells`）
+- 経路の場所: 範囲の外側へ `MapLayoutSetting.BasePathThickness` 層（既定 1）まで。範囲の中の空いたマスで外とつながらないもの（穴）も経路に入れる
+- 描くマス（paint）= 経路 ∪ 範囲。範囲の下も経路で埋める（ブロックの下に線が見える）
+- 面の選び方は A と同じ `BlockPathFace.GetFace`。つながりは paint で見る
+- 作り方: 面を `RenderTexture` に描いて `ReadPixels` で読み、CPU で回転して 1 枚の `Texture2D`（RGBA32、Point フィルター、Clamp）に並べる。面の画素は `pixelCache` で使い回す
+- 表示: `basePath` の RawImage。背景（`bg`）の次、ブロックの下。作り直す時は前のテクスチャを破棄する
+- 枠の厚さ（`MapBlockView.RingThickness` = 2）は定数のまま。下の経路の太さだけ設定（`MapLayoutSetting`）
+
+**設定（`Resources/Settings/MapLayoutSetting.asset`、`MapLayoutSetting`）**
+- `BasePathThickness`（既定 1）: 下の経路の太さ（マス数）
+- `ObstructPathColor`: 通れないブロックと枠の経路の色
+
+---
 ## 3. 画面と流れ
 
 ```
@@ -246,7 +273,7 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 ## 6. 画像・音の決まり
 
 - テーマ（`ThemeDefine`、19 個）: 1 meadow, 2 summer, 3 winter, 4 autumn, 5 spring, 6 sakura, 7 desert, 8 cake, 9 pudding, 10 city, 11 village, 12 sea, 13 ice, 14 office, 15 space, 16 underwater, 17 moon_forest, 18 castle, 19 mountain（それぞれ雰囲気のパーティクル設定あり）。マップ生成（mapgen）は今 1〜14 だけを使う
-- テーマ画像 `Sprites/Themes/theme_XXXXXX/XXXXXX_N`: 0 未通過 / 1 通過済み / 2〜5 高いデコ（1 枚の静止画 169x281。`TreeSway3D` で揺れる）/ 6〜9 小さい・普通のデコ（1 枚 169x281。揺れない）/ 10 水 / 11 通れないブロックの土台（`Block.ObstructTint` で暗く表示）/ 12 橋 / bg 背景タイル（4 コマのシート）。デコ 2〜9 はすべて 1 枚の画像（シートにしない）
+- テーマ画像 `Sprites/Themes/theme_XXXXXX/XXXXXX_N`: 0 未通過 / 1 通過済み / 2〜5 高いデコ（1 枚の静止画 169x281。`TreeSway3D` で揺れる）/ 6〜9 小さい・普通のデコ（1 枚 169x281。揺れない）/ 10 水 / 11 通れないブロックの土台（今は使っていない。通れないブロックと枠は 0 を使い、暗い線は `MapLayoutSetting.ObstructPathColor`。§2.8）/ 12 橋 / bg 背景タイル（4 コマのシート）。デコ 2〜9 はすべて 1 枚の画像（シートにしない）
 - **枠のデコの大きさと位置**: `DecoSetting`（`Resources/Settings/DecoSetting.asset`）の構造は テーマ → デコ 8 個（番号 0〜7）→ Deco（Position・Scale）と Shadow（Position・Scale）。テーマの設定が無ければ ThemeId -1 を使う。どちらも無ければエラー。枠のデコだけが使う（マップの中のブロックのデコは対象外）。`RingDeco.Show` が画像の元の大きさ（`SetNativeSize`）にしてから Scale を掛け、Position を anchoredPosition に当てる。位置の単位はマップの単位。Scale は倍率。既定は 1（調整はユーザーが行う）
 - **木（2〜5）**: 基本は テーマ 1 の木の形。葉の色はテーマごと（ブロックの色と名前に合わせる。1 テーマの中でも色を変える）。木の大きさはテーマ 1 と同じ
 - **特別なテーマ（葉の代わりに中身）**: 8 cake（ケーキ・ろうそく・キャンディ・はちみつ、テーマ 8 は承認済み）、27（ケーキと同じ）、9・28 pudding（クリーム・いちご）、14・33 office（秋の色の木）、15 space（地球・太陽・月・星）、13・31・32 ice（葉のない木の枝、雪）、10・29 city（普通の木）
@@ -295,7 +322,7 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 - `MapGenerator.Generate(mapData, difficulty 1〜50, eMapPattern, seed, ...)`（同じ seed なら同じマップ）
 - 19 パターン: Square, WideRect, TallRect, Circle, Oval, Hexagon, Diamond, Cross, Donut, LShape, UShape, SShape, River, TwoRivers, Lake, Islands, Coast, Checker, Ponds
 - 流れ: 形 → 崩し（削る・足す・穴）→ 島を橋でつなぐ → Warnsdorff 法で経路（寄り道を挟む・両端を伸ばす）→ 目標の長さに切る（両端は陸、Start と Goal は 3 マス以上離す）→ 障害物 → 検証
-- 難易度カーブ（レベル 1 / 20 / 40 / 50）: 大きさ 5 / 14 / 18 / 20、経路 60 / 80 / 87 / 90%、空きマス 10 / 2 / 0 / 0%、Goal 解放 60 / 72 / 84 / 90%。障害物は残り
+- 難易度カーブ（`MapGenerator.cs` の表。レベル 1 / 5 / 10 / 20 / 30 / 40 / 50 の間は線形）: 経路（通れるマスのうち）56〜75%、通れないブロック 15〜20%、残りは自由に通れるマス（レベル 1 で 30%、レベル 50 で 7%）。大きさは 8 × 12 から 20 × 30。Goal 解放は別（テーマ内で 80%→95%）
 - 弱い形: Checker・SShape・TwoRivers は目標の経路割合に届かないことがある
 - マップエディタ（Map > Edit）: マップ選択・New / Copy / Save / Reload、名前・難易度・テーマ、Visual 表示（アイソメのプレビュー）、Generate（難易度・形・seed）、マス・経路の編集
 - タイトルの背景はランダム生成（`TitleStage`、難易度 4〜9）に見本の経路を 40% 引いたもの

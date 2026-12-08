@@ -32,8 +32,6 @@ namespace mumu
         private static readonly int statePopUpHash = Animator.StringToHash(StatePopUp);
         private static readonly int stateDropHash = Animator.StringToHash(StateDrop);
 
-        /// <summary>通れないブロックの土台の色</summary>
-        public static readonly Color ObstructTint = new Color(0.58f, 0.56f, 0.62f);
         /// <summary>壊れた橋の色（くすませる）</summary>
         private static readonly Color crumbledColor = new Color(0.55f, 0.5f, 0.5f);
 
@@ -45,6 +43,9 @@ namespace mumu
         /// <summary>ブロック画像</summary>
         [SerializeField]
         private Image image;
+        /// <summary>マスの経路画像（通ったマスは通常色、通れないブロックは暗い色）</summary>
+        [SerializeField]
+        private Image cellPathImage;
         /// <summary>ブロックの上のデコ画像（通れないブロックの岩・木など）</summary>
         [SerializeField]
         private Image deco;
@@ -168,6 +169,8 @@ namespace mumu
             highlight.raycastTarget = false;
             highlight.gameObject.SetActive(false);
             lineRoot.SetActive(false);
+            cellPathImage.raycastTarget = false;
+            cellPathImage.gameObject.SetActive(false);
             gimmickView.Build(blockSubTypes, visualRoot, lineRoot, SortIndex);
 
             applyVisual();
@@ -216,6 +219,48 @@ namespace mumu
                 IsRaised = raise;
                 playState(raise ? statePopUpHash : stateDropHash);
             }
+        }
+
+        /// <summary>
+        /// 通ったマスの経路画像（通った時だけ出す。先端も通ったマスに含む）
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_themeId"></param>
+        /// <param name="_isWalked"></param>
+        public void SetWalkedPath(Vector2Int _cell, int _themeId, Func<Vector2Int, bool> _isWalked)
+        {
+            // 通れないブロックと橋は経路の線を出さない（橋の絵が道になる）
+            if (BlockTypeUtility.IsObstruct(blockType) || blockType == eBlockType.Bridge)
+            {
+                return;
+            }
+            bool isShown = pathStep >= 0;
+            cellPathImage.gameObject.SetActive(isShown);
+            if (isShown)
+            {
+                BlockPathFace.Apply(cellPathImage, _themeId, _cell, _isWalked);
+                cellPathImage.color = Color.white;
+            }
+        }
+
+        /// <summary>
+        /// 通れないブロックの経路画像（周りの仲間とつながる時だけ。デコより下に出す）
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_themeId"></param>
+        /// <param name="_isMember"></param>
+        public void SetObstructPath(Vector2Int _cell, int _themeId, Func<Vector2Int, bool> _isMember)
+        {
+            bool isShown = BlockPathFace.HasConnection(_cell, _isMember);
+            cellPathImage.gameObject.SetActive(isShown);
+            if (!isShown)
+            {
+                return;
+            }
+
+            BlockPathFace.Apply(cellPathImage, _themeId, _cell, _isMember);
+            cellPathImage.color = MapLayoutSetting.Current.ObstructPathColor;
+            cellPathImage.transform.SetSiblingIndex(image.transform.GetSiblingIndex() + 1);
         }
 
         /// <summary>
@@ -608,10 +653,6 @@ namespace mumu
         /// </summary>
         private Color getBaseColor()
         {
-            if (BlockTypeUtility.IsObstruct(blockType))
-            {
-                return ObstructTint;
-            }
             return isCrumbled ? crumbledColor : Color.white;
         }
 
@@ -635,34 +676,28 @@ namespace mumu
             DecoEntry setting = DecoSetting.Current.Get(decoThemeId, decoIndex);
             deco.SetNativeSize();
             RectTransform rect = deco.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.localScale = new Vector3(setting.Deco.Scale.x, setting.Deco.Scale.y, 1f);
-            rect.anchoredPosition = setting.Deco.Position;
+ rect.localScale = new Vector3(deco.transform.localScale.x, deco.transform.localScale.y, 1f);
+            rect.anchoredPosition = deco.transform.localPosition;
+
+          
         }
+
+       
+       
 
         /// <summary>
         /// 表示する画像
         /// </summary>
         private Sprite getSprite()
         {
-            if (BlockTypeUtility.IsObstruct(blockType))
-            {
-                return sprites.Obstruct;
-            }
-
             switch (blockType)
             {
                 case eBlockType.Water:
                     return sprites.Water;
                 case eBlockType.Bridge:
                     return sprites.Bridge;
-                case eBlockType.Start:
-                case eBlockType.Goal:
-                    return sprites.Touched;
                 default:
-                    return pathStep >= 0 || isGardenGround ? sprites.Touched : sprites.Untouched;
+                    return sprites.Untouched;
             }
         }
 

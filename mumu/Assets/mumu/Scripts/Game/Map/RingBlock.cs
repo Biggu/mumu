@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace mumu
@@ -8,6 +9,10 @@ namespace mumu
     /// </summary>
     public class RingBlock : MonoBehaviour
     {
+        /// <summary>マスの経路画像（通れないブロックと枠の経路。土台の上、デコの下）</summary>
+        [SerializeField]
+        private Image cellPathImage;
+
         private Image baseImage = null;
         private bool isReady = false;
 
@@ -23,6 +28,8 @@ namespace mumu
             isReady = true;
             baseImage = transform.Find("base").GetComponent<Image>();
             baseImage.raycastTarget = false;
+            cellPathImage.raycastTarget = false;
+            cellPathImage.gameObject.SetActive(false);
         }
 
         /// <summary>
@@ -36,7 +43,28 @@ namespace mumu
 
             baseImage.sprite = _base;
             baseImage.enabled = _base != null;
-            baseImage.color = Block.ObstructTint;
+            baseImage.color = Color.white;
+        }
+
+        /// <summary>
+        /// 通れないブロックと枠の経路を出す（周りの同じ仲間とつながる時だけ）
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_themeId"></param>
+        /// <param name="_isMember"></param>
+        public void SetObstructPath(Vector2Int _cell, int _themeId, Func<Vector2Int, bool> _isMember)
+        {
+            prepare();
+            bool isShown = BlockPathFace.HasConnection(_cell, _isMember);
+            cellPathImage.gameObject.SetActive(isShown);
+            if (!isShown)
+            {
+                return;
+            }
+
+            BlockPathFace.Apply(cellPathImage, _themeId, _cell, _isMember);
+            cellPathImage.color = MapLayoutSetting.Current.ObstructPathColor;
+            cellPathImage.transform.SetSiblingIndex(baseImage.transform.GetSiblingIndex() + 1);
         }
 
         /// <summary>

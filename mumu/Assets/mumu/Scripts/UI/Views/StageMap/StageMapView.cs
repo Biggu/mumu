@@ -20,14 +20,18 @@ namespace mumu
         private bool isBonusAlertOpen = false;
         private const float NodeSize = 96f;
         private const float NodeFontSize = 40f;
-        private const float SmallStarSize = 26f;
+        /// <summary>マップの星の大きさ（Inspector で変えられる）</summary>
+        [SerializeField]
+        private float smallStarSize = 26f;
         private const float PawSize = 18f;
         private const float PawSpacing = 34f;
         /// <summary>ノードを並べる範囲の余白（上下）</summary>
         private const float PathMarginY = 120f;
         /// <summary>くねくねの横幅（範囲の幅に対する割合）</summary>
         private const float PathSwingRate = 0.3f;
-        private const float PugSize = 64f;
+        /// <summary>パグの大きさ（Inspector で変えられる）</summary>
+        [SerializeField]
+        private float pugSize = 64f;
         private const float PugOffsetY = 34f;
         private const float WalkDuration = 0.9f;
         private const float CurrentPulseSpeed = 4f;
@@ -114,7 +118,9 @@ namespace mumu
             int current = StageProgress.GetCurrentIndex();
             mapList = list;
             currentPage = current / StagesPerPage;
-            shownPage = lastViewedPage >= 0 ? Mathf.Min(lastViewedPage, currentPage) : currentPage;
+            // クリア後に次のページへ進んだ時は、新しいページを出して下から歩かせる（前に見ていたページのままにしない）
+            bool isAfterClear = GameSession.WalkFromIndex >= 0;
+            shownPage = isAfterClear || lastViewedPage < 0 ? currentPage : Mathf.Min(lastViewedPage, currentPage);
             lastViewedPage = shownPage;
             if (list.Count > 0)
             {
@@ -157,6 +163,11 @@ namespace mumu
             {
                 ThemeBackground.Show(bgImage, sprites);
                 AmbientParticles.Create(transform, bgImage != null ? bgImage.transform.GetSiblingIndex() + 1 : 0, _themeId);
+            }
+            else
+            {
+                // 読めないと背景が前のまま（プレハブの初期の絵）に見えるので、ログに出す
+                Debug.LogError($"[StageMapView] テーマ {_themeId} の画像が読めないので、背景を変えられません");
             }
         }
 
@@ -309,20 +320,20 @@ namespace mumu
                 if (stars == 3 && StageRecord.IsNoRewind(number))
                 {
                     // 地図の上は動かさない絵（1コマ目）
-                    Image bigStar = UiFactory.CreateImage("bigStar", node.transform, RainbowStar.Still, SmallStarSize * 2f);
+                    Image bigStar = UiFactory.CreateImage("bigStar", node.transform, RainbowStar.Still, smallStarSize * 2f);
                     bigStar.rectTransform.anchoredPosition = new Vector2(0f, -NodeSize * 0.5f - 6f);
                 }
                 else
                 {
                     for (int s = 0; s < 3; s++)
                     {
-                        Image star = UiFactory.CreateImage("star", node.transform, ResourceManager.Instance.Load<Sprite>(s < stars ? StarOnPath : StarOffPath), new Vector2(SmallStarSize, SmallStarSize));
-                        star.rectTransform.anchoredPosition = new Vector2((s - 1) * SmallStarSize, -NodeSize * 0.5f - 6f);
+                        Image star = UiFactory.CreateImage("star", node.transform, ResourceManager.Instance.Load<Sprite>(s < stars ? StarOnPath : StarOffPath), new Vector2(smallStarSize, smallStarSize));
+                        star.rectTransform.anchoredPosition = new Vector2((s - 1) * smallStarSize, -NodeSize * 0.5f - 6f);
                     }
                 }
                 if (StageRecord.IsPerfect(number))
                 {
-                    Image crown = UiFactory.CreateImage("crown", node.transform, ResourceManager.Instance.Load<Sprite>(CrownPath), new Vector2(SmallStarSize * 1.4f, SmallStarSize * 1.4f));
+                    Image crown = UiFactory.CreateImage("crown", node.transform, ResourceManager.Instance.Load<Sprite>(CrownPath), new Vector2(smallStarSize * 1.4f, smallStarSize * 1.4f));
                     crown.rectTransform.anchoredPosition = new Vector2(NodeSize * 0.4f, NodeSize * 0.4f);
                 }
             }
@@ -374,13 +385,13 @@ namespace mumu
             }
             Image image = go.GetComponent<Image>();
             image.sprite = pugSprites.BoySit[0];
-            image.rectTransform.sizeDelta = new Vector2(PugSize, PugSize);
+            image.rectTransform.sizeDelta = new Vector2(pugSize, pugSize);
             pug = image.rectTransform;
             pug.pivot = new Vector2(0.5f, 0.08f);
             pug.anchoredPosition = _position + new Vector2(0f, PugOffsetY);
             pugAnimation = image.gameObject.AddComponent<SpriteFrameAnimation>();
             pugAnimation.Play(pugSprites.BoySit, 3f);
-            PugAura.Attach(pug, pugSprites.BoyTier, PugSize);
+            PugAura.Attach(pug, pugSprites.BoyTier, pugSize);
         }
 
         /// <summary>

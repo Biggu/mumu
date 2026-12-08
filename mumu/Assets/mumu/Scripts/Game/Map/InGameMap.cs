@@ -78,6 +78,8 @@ namespace mumu
         private readonly List<Vector2Int> previewTouched = new List<Vector2Int>();
         /// <summary>線を出す道（先端 → 進める道 → 進めない道）。毎回作り直さず使い回す</summary>
         private readonly List<Vector2Int> previewChain = new List<Vector2Int>();
+        /// <summary>効果音を鳴らした最後の目標（同じ目標では鳴らさない）</summary>
+        private Vector2Int previewSeTarget = GridUtility.NoCell;
         /// <summary>長押しの道が手前で止まった理由（離した時に案内を出す）</summary>
         private LongRoute.eStopReason longStopReason = LongRoute.eStopReason.None;
 
@@ -514,7 +516,18 @@ namespace mumu
         /// <param name="_target"></param>
         public void PreviewLongTarget(Vector2Int _target, Vector2Int? _through)
         {
-            ClearLongTarget();
+            clearPreview();
+            buildLongTarget(_target, _through);
+            playPreviewSe(_target);
+        }
+
+        /// <summary>
+        /// 長押しの目標の道を作る（ハイライトの元）
+        /// </summary>
+        /// <param name="_target"></param>
+        /// <param name="_through"></param>
+        private void buildLongTarget(Vector2Int _target, Vector2Int? _through)
+        {
             longTarget = _target;
             if (path.IndexOf(_target) >= 0)
             {
@@ -623,10 +636,39 @@ namespace mumu
         /// </summary>
         public void ClearLongTarget()
         {
+            clearPreview();
+            previewSeTarget = GridUtility.NoCell;
+        }
+
+        /// <summary>
+        /// 予定の道と線を消す（効果音の目標は残す）
+        /// </summary>
+        private void clearPreview()
+        {
             restorePreviewLines();
             longForward.Clear();
             longBlocked.Clear();
             longRewind.Clear();
+        }
+
+        /// <summary>
+        /// 目標が変わった時に効果音を1回鳴らす（進む道がある時は進む音、戻す時は戻す音）
+        /// </summary>
+        /// <param name="_target"></param>
+        private void playPreviewSe(Vector2Int _target)
+        {
+            if (_target == previewSeTarget)
+            {
+                return;
+            }
+            previewSeTarget = _target;
+
+            bool isRewind = longRewind.Count > 0;
+            if (!isRewind && longForward.Count == 0)
+            {
+                return;
+            }
+            moveSound.PlayPreview(isRewind, path.MoveCount + (isRewind ? 0 : longForward.Count));
         }
 
         /// <summary>
@@ -653,17 +695,30 @@ namespace mumu
                 return;
             }
 
+            // 効果音は離した時に1回だけ鳴らす（ドラッグ中に鳴っている分と重ねない）
+            bool wasGoalUnlocked = path.CanEnterGoal;
+            int passedBefore = path.PassedCheckpointCount;
+            eMoveResult lastResult = eMoveResult.None;
             foreach (Vector2Int cell in forward)
             {
                 if (!path.CanAdvanceTo(cell))
                 {
                     break;
                 }
-                eMoveResult result = applyMove(cell);
-                if (result == eMoveResult.None || result == eMoveResult.Cleared)
+                eMoveResult result = applyMoveCell(cell, false);
+                if (result == eMoveResult.None)
                 {
                     break;
                 }
+                lastResult = result;
+                if (result == eMoveResult.Cleared)
+                {
+                    break;
+                }
+            }
+            if (lastResult != eMoveResult.None)
+            {
+                moveSound.Play(lastResult, path.MoveCount, !wasGoalUnlocked && path.CanEnterGoal, path.PassedCheckpointCount > passedBefore);
             }
 
             // 止まった理由を知らせる
@@ -769,7 +824,7 @@ namespace mumu
         /// <param name="_cells"></param>
         public void PreviewRoute(List<Vector2Int> _cells)
         {
-            ClearLongTarget();
+            clearPreview();
             if (_cells.Count == 0)
             {
                 return;
@@ -779,6 +834,7 @@ namespace mumu
             longForward.AddRange(LongRoute.TrimRoute(mapData, path, _cells, target, out longStopReason, out _));
             longBlocked.AddRange(_cells.GetRange(longForward.Count, _cells.Count - longForward.Count));
             applyForwardLines();
+            playPreviewSe(target);
         }
 
         /// <summary>
@@ -902,6 +958,7 @@ namespace mumu
             blockView = new MapBlockView(layout);
             blockView.Create(blockPrefab, generateManager, mapData);
             blockView.ApplyMap(mapData, sprites, pugSprites, path.Checkpoints);
+            blockView.ApplyBasePath(mapData);
             markers.Create(mapRoot.transform, pugSprites, path, getBlock);
             refreshPath();
         }
@@ -1218,6 +1275,16 @@ namespace mumu
         /// <param name="_cell"></param>
         private eMoveResult applyMove(Vector2Int _cell)
         {
+            return applyMoveCell(_cell, true);
+        }
+
+        /// <summary>
+        /// 指定マスへ進む・巻き戻し（_isMoveSeEnabled が false なら進む・戻す効果音は鳴らさない）
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_isMoveSeEnabled"></param>
+        private eMoveResult applyMoveCell(Vector2Int _cell, bool _isMoveSeEnabled)
+        {
             // 多く戻る時は、確認が済むまで動かさない
             if (!isRewindConfirmed && path.GetRewindCount(_cell) > UserControlSetting.Current.RewindConfirmCount)
             {
@@ -1242,7 +1309,10 @@ namespace mumu
 
             refusal.Reset();
             refreshPath();
-            moveSound.Play(result, path.MoveCount, !wasGoalUnlocked && path.CanEnterGoal, path.PassedCheckpointCount > passedCheckpoints);
+            if (_isMoveSeEnabled)
+            {
+                moveSound.Play(result, path.MoveCount, !wasGoalUnlocked && path.CanEnterGoal, path.PassedCheckpointCount > passedCheckpoints);
+            }
             playGimmickSound(result, keysBefore);
 
             if (result == eMoveResult.Cleared)

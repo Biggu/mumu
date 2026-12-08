@@ -40,25 +40,10 @@ SpriteAtlas:
     bindAsDefault: 1
     isAtlasV2: 0
     cachedData: {fileID: 0}
-    packedSpriteRenderDataKeys:
-    - 34711eb485a9cdb4489e1d8e66630356: 21300000
-    - 33244d75de1a963448fce8dda0183945: 21300000
-    - 46053ee659094724a9d4278d15565dca: 21300000
-    - 605a42e9cf5625e47b072a29a26ef082: 21300000
-    - e24642cc76808ce44a6e39135ee100c9: 21300000
+    packedSpriteRenderDataKeys: []
   m_MasterAtlas: {fileID: 0}
-  m_PackedSprites:
-  - {fileID: 21300000, guid: 34711eb485a9cdb4489e1d8e66630356, type: 3}
-  - {fileID: 21300000, guid: 33244d75de1a963448fce8dda0183945, type: 3}
-  - {fileID: 21300000, guid: 46053ee659094724a9d4278d15565dca, type: 3}
-  - {fileID: 21300000, guid: 605a42e9cf5625e47b072a29a26ef082, type: 3}
-  - {fileID: 21300000, guid: e24642cc76808ce44a6e39135ee100c9, type: 3}
-  m_PackedSpriteNamesToIndex:
-  - path_round
-  - block_highlight
-  - path_straight
-  - path_end
-  - drag_area
+  m_PackedSprites: []
+  m_PackedSpriteNamesToIndex: []
   m_RenderDataMap: {}
   m_Tag: path
   m_IsVariant: 0

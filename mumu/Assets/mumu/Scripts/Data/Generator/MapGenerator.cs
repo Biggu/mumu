@@ -62,22 +62,15 @@ namespace mumu
         public const int MinStartGoalDistance = 3;
 
         /// <summary>難易度カーブの基準レベル（この間は線形）</summary>
-        private static readonly int[] curveLevels = { 1, 20, 40, 50 };
+        private static readonly int[] curveLevels = { 1, 5, 10, 20, 30, 40, 50 };
         /// <summary>基準サイズ</summary>
         private static readonly int[] sizeCurveLevels = { 1, 48, 50 };
         /// <summary>基準サイズ（レベル1 で 8、レベル 48 で最大 20、49〜50 は 20）</summary>
         private static readonly float[] sizeCurve = { 8f, 20f, 20f };
-        /// <summary>通れるマスのうち経路にする割合（上がるほど難しい）</summary>
-        private static readonly float[] waypointCurve = { 0.6f, 0.7f, 0.75f, 0.78f };
-        /// <summary>通れないブロックの割合。レベル 1〜50 ごとの値（index 0 = レベル 1）</summary>
-        private static readonly float[] obstructByLevel =
-        {
-            0.10f, 0.11f, 0.12f, 0.14f, 0.15f, 0.16f, 0.18f, 0.19f, 0.21f, 0.22f, // 1〜10
-            0.23f, 0.23f, 0.24f, 0.24f, 0.25f, 0.25f, 0.25f, 0.26f, 0.26f, 0.26f, // 11〜20
-            0.27f, 0.27f, 0.28f, 0.28f, 0.28f, 0.29f, 0.29f, 0.29f, 0.30f, 0.30f, // 21〜30
-            0.30f, 0.30f, 0.29f, 0.29f, 0.29f, 0.29f, 0.28f, 0.28f, 0.28f, 0.28f, // 31〜40
-            0.28f, 0.27f, 0.27f, 0.27f, 0.26f, 0.26f, 0.26f, 0.26f, 0.25f, 0.25f, // 41〜50
-        };
+        /// <summary>通れるマスのうち経路にする割合（curveLevels ごと。上がるほど難しい）</summary>
+        private static readonly float[] waypointCurve = { 0.55f, 0.58f, 0.62f, 0.68f, 0.71f, 0.73f, 0.75f };
+        /// <summary>通れないブロックの割合（curveLevels ごと。残りは自由に通れるマス）</summary>
+        private static readonly float[] obstructCurve = { 0.15f, 0.17f, 0.20f, 0.20f, 0.20f, 0.19f, 0.18f };
         /// <summary>Goal 解放の割合（テーマの中で、1ステージ目 80% → 9ステージ目 95%）</summary>
         private const float goalUnlockMin = 0.8f;
         private const float goalUnlockMax = 0.95f;
@@ -218,7 +211,7 @@ namespace mumu
         /// 通れるマスのうち通れないブロックにする割合（経路・自由マスの残り）
         /// </summary>
         /// <param name="_difficulty"></param>
-        public static float GetObstructRate(float _difficulty) => obstructByLevel[Mathf.Clamp(Mathf.FloorToInt(_difficulty), MinDifficulty, MaxDifficulty) - 1];
+        public static float GetObstructRate(float _difficulty) => evaluate(_difficulty, obstructCurve);
 
         /// <summary>
         /// 通れるマスのうち自由に通れるマスの割合（経路と通れないブロックの残り）
@@ -250,7 +243,8 @@ namespace mumu
         /// <param name="_gimmicks"></param>
         /// <param name="_fixedSize"></param>
         /// <param name="_dimensions"></param>
-        public static Result Generate(MapData _mapData, float _difficulty, eMapPattern _pattern, int _seed, bool _isLogEnabled = true, GimmickSettings _gimmicks = default, int _fixedSize = 0, Vector2Int? _dimensions = null)
+        /// <param name="_obstructRate">通れないブロックの割合（null なら難易度の既定）</param>
+        public static Result Generate(MapData _mapData, float _difficulty, eMapPattern _pattern, int _seed, bool _isLogEnabled = true, GimmickSettings _gimmicks = default, int _fixedSize = 0, Vector2Int? _dimensions = null, float? _obstructRate = null)
         {
             var random = new System.Random(_seed);
             // 指定があれば、その大きさ（テスト用）。次に _fixedSize があれば正方形の枠（ボーナスステージは 10×10）
@@ -286,8 +280,10 @@ namespace mumu
             result.Waypoints = Mathf.Max(0, path.Count - 2);
 
             // 自由マスは決めた割合だけ残し、経路が足りない分も含めて残りは通れないブロック
-            int freeCount = Mathf.RoundToInt(moveable.Count * GetFreeRate(_difficulty));
-            result.Obstructs = MapObstruct.Place(_mapData, cells, path, Mathf.Max(0, moveable.Count - path.Count - freeCount), random);
+            int obstructCount = _obstructRate.HasValue
+                ? Mathf.RoundToInt(moveable.Count * Mathf.Clamp01(_obstructRate.Value))
+                : Mathf.Max(0, moveable.Count - path.Count - Mathf.RoundToInt(moveable.Count * GetFreeRate(_difficulty)));
+            result.Obstructs = MapObstruct.Place(_mapData, cells, path, obstructCount, random);
             result.Free = result.Moveable - path.Count - result.Obstructs;
             // ギミックは経路を決めた後に、設計した経路に合うマスだけへ置く（seed を変えて経路の結果は変えない）
             // 宝箱は必ず1つ置くので、ギミックの指定がなくても置く

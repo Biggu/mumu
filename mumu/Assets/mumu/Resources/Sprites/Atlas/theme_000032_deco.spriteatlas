@@ -43,34 +43,10 @@ SpriteAtlas:
     bindAsDefault: 1
     isAtlasV2: 0
     cachedData: {fileID: 0}
-    packedSpriteRenderDataKeys:
-    - 25d73d0006c6d3746849517eadd31645: 21300000
-    - c6f46740dbd049039a433af83c7492f6: 21300000
-    - 8d6012b0a87c1124aaedff8d78e42a80: 21300000
-    - 6265d713206753b46a94a472924f175f: 21300000
-    - 95cd84b590092ea44b872cdf040d395b: 21300000
-    - 14955a7b0f2244b9b2ffdf8436c3fedf: 21300000
-    - fc8fff9c1be14c56981254f215f75d88: 21300000
-    - 7fe36f6edb5f4704965b0ceebaf689eb: 21300000
+    packedSpriteRenderDataKeys: []
   m_MasterAtlas: {fileID: 0}
-  m_PackedSprites:
-  - {fileID: 21300000, guid: 25d73d0006c6d3746849517eadd31645, type: 3}
-  - {fileID: 21300000, guid: c6f46740dbd049039a433af83c7492f6, type: 3}
-  - {fileID: 21300000, guid: 8d6012b0a87c1124aaedff8d78e42a80, type: 3}
-  - {fileID: 21300000, guid: 6265d713206753b46a94a472924f175f, type: 3}
-  - {fileID: 21300000, guid: 95cd84b590092ea44b872cdf040d395b, type: 3}
-  - {fileID: 21300000, guid: 14955a7b0f2244b9b2ffdf8436c3fedf, type: 3}
-  - {fileID: 21300000, guid: fc8fff9c1be14c56981254f215f75d88, type: 3}
-  - {fileID: 21300000, guid: 7fe36f6edb5f4704965b0ceebaf689eb, type: 3}
-  m_PackedSpriteNamesToIndex:
-  - 000032_9
-  - 000032_5
-  - 000032_8
-  - 000032_7
-  - 000032_6
-  - 000032_4
-  - 000032_2
-  - 000032_3
+  m_PackedSprites: []
+  m_PackedSpriteNamesToIndex: []
   m_RenderDataMap: {}
   m_Tag: theme_000032_deco
   m_IsVariant: 0
