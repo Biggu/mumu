@@ -310,19 +310,18 @@ namespace mumu
             {
                 return;
             }
-            CharacterSprites sprites = CharacterSprites.Load(character);
-            Sprite[] sitFrames = sprites != null ? sprites.Sit : null;
+            Sprite[] iconFrames = new[] { CharacterHeadIcon.Get(character.Id) };
             PopupManager popupManager = PopupManager.Instance;
 
             isConfirming = true;
             if (SaveDataManager.Data.bones < character.Price)
             {
-                await popupManager.Open(ePopup.Alert, new AlertParam(MumuText.PUG_BUY_TITLE(), MumuText.PUG_BUY_SHORT(character.Price - SaveDataManager.Data.bones), false, sitFrames), destroyCancellationToken);
+                await popupManager.Open(ePopup.Alert, new AlertParam(MumuText.PUG_BUY_TITLE(), MumuText.PUG_BUY_SHORT(character.Price - SaveDataManager.Data.bones), false, iconFrames), destroyCancellationToken);
                 isConfirming = false;
                 return;
             }
 
-            bool isYes = await popupManager.Open(ePopup.Alert, new AlertParam(MumuText.PUG_BUY_TITLE(), MumuText.PUG_BUY_BODY(character.Name, character.Price), true, sitFrames), destroyCancellationToken);
+            bool isYes = await popupManager.Open(ePopup.Alert, new AlertParam(MumuText.PUG_BUY_TITLE(), MumuText.PUG_BUY_BODY(character.Name, character.Price), true, iconFrames), destroyCancellationToken);
             if (isYes && CharacterMaster.Exchange(_characterId))
             {
                 isExchanged = true;
@@ -332,7 +331,7 @@ namespace mumu
                 {
                     sound.PlaySe(eSe.Clear);
                 }
-                await popupManager.Open(ePopup.Alert, new AlertParam(MumuText.PUG_JOINED_TITLE(), MumuText.PUG_JOINED_BODY(character.Name), false, sprites != null ? sprites.Happy : null), destroyCancellationToken);
+                await popupManager.Open(ePopup.Alert, new AlertParam(MumuText.PUG_JOINED_TITLE(), MumuText.PUG_JOINED_BODY(character.Name), false, iconFrames), destroyCancellationToken);
             }
             isConfirming = false;
         }

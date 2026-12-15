@@ -9,8 +9,6 @@ namespace mumu
     /// </summary>
     public class MapMarkers
     {
-        /// <summary>走るパグの大きさ（Goal のパグと同じ）</summary>
-        private const float PlayerPugSize = 44f;
         /// <summary>矢印の大きさ</summary>
         private const float ArrowSize = 26f;
         /// <summary>上面の中心から矢印の先端までの高さ（座っているパグの頭の上）</summary>
@@ -22,7 +20,7 @@ namespace mumu
         /// <summary>矢印を表示するか（タイトルの見本では出さない）</summary>
         private bool isArrowEnabled = true;
 
-        /// <summary>走るパグ（パグの画像がなければ null）</summary>
+        /// <summary>走るパグ</summary>
         public PlayerPug PlayerPug => playerPug;
         /// <summary>矢印を表示する設定か</summary>
         public bool IsArrowEnabled => isArrowEnabled;
@@ -31,21 +29,15 @@ namespace mumu
         /// 走るパグと矢印を作る（ブロックより手前に表示）
         /// </summary>
         /// <param name="_parent"></param>
-        /// <param name="_pugSprites"></param>
+        /// <param name="_playerCharacter"></param>
         /// <param name="_path"></param>
         /// <param name="_getBlock"></param>
-        public void Create(Transform _parent, PugSprites _pugSprites, PuzzlePath _path, Func<Vector2Int, Block> _getBlock)
+        public void Create(Transform _parent, CharacterData _playerCharacter, PuzzlePath _path, Func<Vector2Int, Block> _getBlock)
         {
-            if (_pugSprites != null)
-            {
-                playerPug = PlayerPug.Create(_parent, _pugSprites, PlayerPugSize, MapLayout.CellDistance);
-                if (playerPug != null)
-                {
-                    playerPug.SetHopCells(_path.Checkpoints);
-                    playerPug.SetBlockProvider(_getBlock);
-                    playerPug.SetWarpProvider(_path.IsWarpArrival);
-                }
-            }
+            playerPug = PlayerPug.Create(_parent, _playerCharacter, CharacterSetting.Current.PlayerPugSize, MapLayout.CellDistance);
+            playerPug.SetHopCells(_path.Checkpoints);
+            playerPug.SetBlockProvider(_getBlock);
+            playerPug.SetWarpProvider(_path.IsWarpArrival);
             pointArrow = PointArrow.Create(_parent, ArrowSize);
         }
 

@@ -72,8 +72,8 @@ namespace mumu
         protected override async UniTask onInitView()
         {
             map = new InGameMap();
-            CharacterSprites goalCharacter = CharacterSprites.Load(CharacterMaster.Get(GameSession.GetGoalCharacterId()));
-            CharacterSprites playerCharacter = CharacterSprites.Load(CharacterMaster.Get(PugCollection.EquippedId));
+            CharacterData goalCharacter = CharacterMaster.Get(GameSession.GetGoalCharacterId());
+            CharacterData playerCharacter = CharacterMaster.Get(PugCollection.EquippedId);
             if (await map.InitAsync(generateManager, destroyCancellationToken, GameSession.CreateMap(), goalCharacter, playerCharacter))
             {
                 map.SetOnPathChanged(onPathChanged);
@@ -381,7 +381,8 @@ namespace mumu
         /// </summary>
         private void refreshRemainingText()
         {
-            if (map == null)
+            // 読み込み中（InitAsync の途中）は Path がまだ無い
+            if (map == null || map.Path == null)
             {
                 return;
             }
@@ -641,7 +642,6 @@ namespace mumu
         private async UniTask showRewardAsync(int _characterId, int _duplicateBones)
         {
             CharacterData character = CharacterMaster.Get(_characterId);
-            CharacterSprites sprites = CharacterSprites.Load(character);
             if (character != null && character.Tier >= CommonDefine.RareJoinTier)
             {
                 CommonUtility.PlaySe(eSe.RareJoin);
@@ -650,7 +650,7 @@ namespace mumu
             bool isDuplicate = _duplicateBones > 0;
             string title = (isDuplicate ? MumuText.PUG_DUPLICATE_TITLE() : MumuText.PUG_JOINED_TITLE());
             string body = isDuplicate ? MumuText.PUG_DUPLICATE_BODY(character.Name, _duplicateBones) : MumuText.PUG_JOINED_BODY(character.Name);
-            await openPopupAsync(ePopup.Alert, new AlertParam(title, body, false, sprites != null ? sprites.Happy : null, character.Tier));
+            await openPopupAsync(ePopup.Alert, new AlertParam(title, body, false, new[] { CharacterHeadIcon.Get(character.Id) }, character.Tier));
         }
     }
 }

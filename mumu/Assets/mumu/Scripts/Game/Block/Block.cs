@@ -414,15 +414,15 @@ namespace mumu
         /// <summary>
         /// Goal のパグを設定
         /// </summary>
-        /// <param name="_pugSprites"></param>
-        public void SetupPug(PugSprites _pugSprites)
+        /// <param name="_girl"></param>
+        public void SetupPug(CharacterData _girl)
         {
-            if (!isGoal || _pugSprites == null || pugView == null)
+            if (!isGoal || pugView == null)
             {
                 return;
             }
 
-            pugView.Setup(_pugSprites);
+            pugView.Setup(_girl);
             applyPug();
         }
 
@@ -676,14 +676,22 @@ namespace mumu
             DecoEntry setting = DecoSetting.Current.Get(decoThemeId, decoIndex);
             deco.SetNativeSize();
             RectTransform rect = deco.rectTransform;
- rect.localScale = new Vector3(deco.transform.localScale.x, deco.transform.localScale.y, 1f);
-            rect.anchoredPosition = deco.transform.localPosition;
+            applyTransform(rect, setting.Deco);
 
-          
+            // 土台（base）より前に出す。土台が不透明でデコが隠れないように
+            deco.transform.SetAsLastSibling();
         }
 
-       
-       
+        /// <summary>
+        /// 大きさ（倍率）と位置（マップの単位）を当てる
+        /// </summary>
+        /// <param name="_rect"></param>
+        /// <param name="_transform"></param>
+        private static void applyTransform(RectTransform _rect, DecoTransform _transform)
+        {
+            _rect.localScale = new Vector3(_transform.Scale.x, _transform.Scale.y, 1f);
+            _rect.anchoredPosition = _transform.Position;
+        }
 
         /// <summary>
         /// 表示する画像

@@ -16,7 +16,8 @@ namespace mumu
         private Block blockPrefab = null;
         private MapData mapData = null;
         private ThemeSprites sprites = null;
-        private PugSprites pugSprites = null;
+        private CharacterData goalCharacter = null;
+        private CharacterData playerCharacter = null;
         private PuzzlePath path = null;
 
         private MapLayout layout = null;
@@ -108,8 +109,8 @@ namespace mumu
         public ThemeSprites Sprites => sprites;
         /// <summary>経路</summary>
         public PuzzlePath Path => path;
-        /// <summary>パグの画像（読み込めなければ null）</summary>
-        public PugSprites PugSprites => pugSprites;
+        /// <summary>Goal の子</summary>
+        public CharacterData GoalCharacter => goalCharacter;
 
         /// <summary>
         /// 読み込みとブロック生成
@@ -119,7 +120,7 @@ namespace mumu
         /// <param name="_mapData"></param>
         /// <param name="_goalCharacter"></param>
         /// <param name="_playerCharacter"></param>
-        public async UniTask<bool> InitAsync(MapGenerateManager _generator, CancellationToken _token = default, MapData _mapData = null, CharacterSprites _goalCharacter = null, CharacterSprites _playerCharacter = null)
+        public async UniTask<bool> InitAsync(MapGenerateManager _generator, CancellationToken _token = default, MapData _mapData = null, CharacterData _goalCharacter = null, CharacterData _playerCharacter = null)
         {
             generateManager = _generator;
             viewToken = _token;
@@ -144,7 +145,10 @@ namespace mumu
                 return false;
             }
 
-            pugSprites = loadPugSprites(_goalCharacter, _playerCharacter);
+            // Goal は報酬の子がいなければマップごとにランダム
+            goalCharacter = _goalCharacter ?? CharacterMaster.GetRandom();
+            // TODO: 男の子は仮。Spine の ID 2 を借りている（CharacterMaster の既定）
+            playerCharacter = _playerCharacter ?? CharacterMaster.Get(CharacterMaster.DefaultBoyId);
             build();
             return true;
         }
@@ -926,25 +930,6 @@ namespace mumu
         }
 
         /// <summary>
-        /// パグの画像（主人公・Goal の子を指定のキャラクターに差し替える）
-        /// </summary>
-        /// <param name="_goalCharacter"></param>
-        /// <param name="_playerCharacter"></param>
-        private PugSprites loadPugSprites(CharacterSprites _goalCharacter, CharacterSprites _playerCharacter)
-        {
-            PugSprites result = PugSprites.Load();
-            if (result != null && _goalCharacter != null)
-            {
-                result = result.WithGirl(_goalCharacter);
-            }
-            if (result != null && _playerCharacter != null)
-            {
-                result = result.WithBoy(_playerCharacter);
-            }
-            return result;
-        }
-
-        /// <summary>
         /// 経路と表示の部品を作り、ブロックとマーカーを並べて経路を反映する
         /// </summary>
         private void build()
@@ -957,9 +942,9 @@ namespace mumu
 
             blockView = new MapBlockView(layout);
             blockView.Create(blockPrefab, generateManager, mapData);
-            blockView.ApplyMap(mapData, sprites, pugSprites, path.Checkpoints);
+            blockView.ApplyMap(mapData, sprites, goalCharacter, path.Checkpoints);
             blockView.ApplyBasePath(mapData);
-            markers.Create(mapRoot.transform, pugSprites, path, getBlock);
+            markers.Create(mapRoot.transform, playerCharacter, path, getBlock);
             refreshPath();
         }
 

@@ -29,10 +29,6 @@ namespace mumu
         private const float PathMarginY = 120f;
         /// <summary>くねくねの横幅（範囲の幅に対する割合）</summary>
         private const float PathSwingRate = 0.3f;
-        /// <summary>パグの大きさ（Inspector で変えられる）</summary>
-        [SerializeField]
-        private float pugSize = 64f;
-        private const float PugOffsetY = 34f;
         private const float WalkDuration = 0.9f;
         private const float CurrentPulseSpeed = 4f;
         private const float CurrentPulseScale = 0.08f;
@@ -85,8 +81,7 @@ namespace mumu
         private RectTransform pageRoot = null;
         private RectTransform currentNode = null;
         private RectTransform pug = null;
-        private SpriteFrameAnimation pugAnimation = null;
-        private PugSprites pugSprites = null;
+        private CharacterUiSpine pugSpine = null;
         private bool isStarting = false;
         /// <summary>今見ているページ（0 始まり）</summary>
         private int shownPage = 0;
@@ -181,7 +176,7 @@ namespace mumu
             nodePositions.Clear();
             currentNode = null;
             pug = null;
-            pugAnimation = null;
+            pugSpine = null;
             int first = _page * StagesPerPage;
             int last = Mathf.Min(first + StagesPerPage, _list.Count) - 1;
             if (titleText != null)
@@ -366,17 +361,9 @@ namespace mumu
         /// <param name="_position"></param>
         private void createPug(Vector2 _position)
         {
-            pugSprites = PugSprites.Load();
-            if (pugSprites == null)
-            {
-                return;
-            }
-            // 連れていくパグがいればその子が歩く
-            CharacterSprites equipped = CharacterSprites.Load(CharacterMaster.Get(PugCollection.EquippedId));
-            if (equipped != null)
-            {
-                pugSprites = pugSprites.WithBoy(equipped);
-            }
+            // 連れていくパグがいればその子が歩く（いなければ既定の男の子）
+            // TODO: 仮。いつもの男の子は Spine の ID 2 を借りている（CharacterMaster の既定）
+            CharacterData boy = CharacterMaster.GetOrDefault(PugCollection.EquippedId, CharacterMaster.DefaultBoyId);
 
             GameObject go = PartsLoaderManager.Instance.Create(ePart.StagePug, pageRoot);
             if (go == null)
@@ -384,14 +371,14 @@ namespace mumu
                 return;
             }
             Image image = go.GetComponent<Image>();
-            image.sprite = pugSprites.BoySit[0];
+            float pugSize = CharacterSetting.Current.StageMapPugSize;
             image.rectTransform.sizeDelta = new Vector2(pugSize, pugSize);
             pug = image.rectTransform;
             pug.pivot = new Vector2(0.5f, 0.08f);
-            pug.anchoredPosition = _position + new Vector2(0f, PugOffsetY);
-            pugAnimation = image.gameObject.AddComponent<SpriteFrameAnimation>();
-            pugAnimation.Play(pugSprites.BoySit, 3f);
-            PugAura.Attach(pug, pugSprites.BoyTier, pugSize);
+            pug.anchoredPosition = _position + new Vector2(0f, CharacterSetting.Current.StageMapPugOffsetY);
+            pugSpine = CharacterUiSpine.Attach(go, boy.Id);
+            pugSpine.PlayMotion(CommonDefine.Motion.SitFront);
+            PugAura.Attach(pug, boy.Tier, CharacterSetting.Current.StageMapPugSize);
         }
 
         /// <summary>
@@ -407,7 +394,7 @@ namespace mumu
                 return;
             }
 
-            Vector2 end = nodePositions[_to - first] + new Vector2(0f, PugOffsetY);
+            Vector2 end = nodePositions[_to - first] + new Vector2(0f, CharacterSetting.Current.StageMapPugOffsetY);
             Vector2 start;
             if (_from < first)
             {
@@ -426,16 +413,15 @@ namespace mumu
             }
             else
             {
-                start = nodePositions[_from - first] + new Vector2(0f, PugOffsetY);
+                start = nodePositions[_from - first] + new Vector2(0f, CharacterSetting.Current.StageMapPugOffsetY);
                 pug.anchoredPosition = start;
                 if (await waitFadeInAsync())
                 {
                     return;
                 }
             }
-            pug.localScale = new Vector3(end.x < start.x ? -1f : 1f, 1f, 1f);
             CommonUtility.PlaySe(eSe.Footstep);
-            pugAnimation.Play(pugSprites.BoyRun, 12f);
+            pugSpine.PlayMotion(end.x < start.x ? CommonDefine.Motion.RunLeft : CommonDefine.Motion.RunRight);
 
             for (float time = 0f; time < WalkDuration; time += Time.unscaledDeltaTime)
             {
@@ -449,7 +435,7 @@ namespace mumu
 
             pug.anchoredPosition = end;
             pug.localScale = Vector3.one;
-            pugAnimation.Play(pugSprites.BoySit, 3f);
+            pugSpine.PlayMotion(CommonDefine.Motion.SitFront);
             UiTween.PunchScale(pug, Vector3.one, 0.3f, 0.3f, destroyCancellationToken).Forget();
         }
 

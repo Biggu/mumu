@@ -110,9 +110,9 @@ namespace mumu
         /// </summary>
         /// <param name="_mapData"></param>
         /// <param name="_sprites"></param>
-        /// <param name="_pugSprites"></param>
+        /// <param name="_goalCharacter"></param>
         /// <param name="_checkpoints"></param>
-        public void ApplyMap(MapData _mapData, ThemeSprites _sprites, PugSprites _pugSprites, IReadOnlyList<Vector2Int> _checkpoints)
+        public void ApplyMap(MapData _mapData, ThemeSprites _sprites, CharacterData _goalCharacter, IReadOnlyList<Vector2Int> _checkpoints)
         {
             buildRing(_mapData, _sprites);
             applyObstructPaths(_mapData);
@@ -126,7 +126,7 @@ namespace mumu
                     // 通れないブロックには短いデコ（小さいデコ 4〜7）を置く。Setup より前に決める
                     block.SetDecoChoice(_mapData.themeId, BlockTypeUtility.IsObstruct(type) ? TallDecoCount + hashCell(x, y, _mapData.themeId) % 4 : -1);
                     block.Setup(type, _mapData.GetBlockSubTypes(x, y), _sprites);
-                    block.SetupPug(_pugSprites);
+                    block.SetupPug(_goalCharacter);
                     block.SetDecoVisible(!_mapData.IsNearStartOrGoal(x, y));
                 }
             }
@@ -453,7 +453,7 @@ namespace mumu
         /// <param name="_mapData"></param>
         public void ApplyBasePath(MapData _mapData)
         {
-            Texture2D texture = BasePathBuilder.Build(_mapData, ringCells, layout, out Rect bounds);
+            Texture2D texture = BasePathBuilder.Build(_mapData.themeId, _mapData.width, _mapData.height, cell => _mapData.GetBlockType(cell.x, cell.y) != eBlockType.Empty, ringCells, cell => layout.BlockPosition(cell.x, cell.y), out Rect bounds);
             generator.ShowBasePath(texture, bounds);
         }
 

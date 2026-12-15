@@ -10,8 +10,6 @@ namespace mumu
     /// </summary>
     public class GoalGauge : MonoBehaviour
     {
-        private const float CryFps = 4f;
-        private const float HappyFps = 8f;
         private const float CountPunchAmount = 0.25f;
         private const float CountPunchDuration = 0.15f;
         private const float OpenPunchAmount = 0.5f;
@@ -31,8 +29,7 @@ namespace mumu
         [SerializeField]
         private Image pugIcon = null;
 
-        private SpriteFrameAnimation pugAnimation = null;
-        private PugSprites pugSprites = null;
+        private CharacterUiSpine pugSpine = null;
         private int required = 1;
         private int remaining = -1;
         private bool isCleared = false;
@@ -41,18 +38,17 @@ namespace mumu
         /// 初期化
         /// </summary>
         /// <param name="_required"></param>
-        /// <param name="_pugSprites"></param>
-        public void Setup(int _required, PugSprites _pugSprites)
+        /// <param name="_goal"></param>
+        public void Setup(int _required, CharacterData _goal)
         {
             required = Mathf.Max(1, _required);
-            pugSprites = _pugSprites;
             remaining = -1;
             isCleared = false;
 
-            if (pugIcon != null && pugSprites != null)
+            if (pugIcon != null)
             {
-                pugAnimation = CommonUtility.GetOrAddComponent<SpriteFrameAnimation>(pugIcon.gameObject);
-                pugAnimation.Play(pugSprites.GirlCry, CryFps);
+                pugSpine = CharacterUiSpine.Attach(pugIcon.gameObject, _goal.Id);
+                pugSpine.PlayMotion(CommonDefine.Motion.IdleFront);
             }
             SetRemaining(_required, false);
         }
@@ -95,9 +91,9 @@ namespace mumu
                 UiTween.PunchScale(pugIcon.transform, Vector3.one, OpenPunchAmount, OpenPunchDuration, destroyCancellationToken).Forget();
             }
 
-            if (_isCleared && !isCleared && pugAnimation != null)
+            if (_isCleared && !isCleared && pugSpine != null)
             {
-                pugAnimation.Play(pugSprites.GirlHappy, HappyFps);
+                pugSpine.PlayMotion(CommonDefine.Motion.HappyFront);
             }
             isCleared = _isCleared;
         }

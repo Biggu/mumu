@@ -150,6 +150,15 @@ namespace mumu
         }
 
         /// <summary>
+        /// 経路の下地の画像を作る（本マップと同じ作り方。マスのある所の外に経路を出す）
+        /// </summary>
+        /// <param name="_bounds"></param>
+        public Texture2D BuildBasePath(out Rect _bounds)
+        {
+            return BasePathBuilder.Build(ThemeId, layout.Width, layout.Height, cell => layout.TypeAt(cell.x, cell.y) != eBlockType.Empty, System.Array.Empty<Vector2Int>(), GetTopFacePosition, out _bounds);
+        }
+
+        /// <summary>
         /// 地形のある範囲（空きマスは含めない。mapRoot の座標系）
         /// </summary>
         public Rect GetContentBounds()
@@ -189,8 +198,7 @@ namespace mumu
         /// <param name="_y"></param>
         private Vector2 getBlockPosition(int _x, int _y)
         {
-            float pitch = CellSize + MapLayoutSetting.Current.AdditionalCellSpacing;
-            return new Vector2((_x - (width - 1) * 0.5f) * pitch, ((height - 1) * 0.5f - _y) * pitch);
+            return MapLayout.CenterPosition(_x, _y, width, height);
         }
     }
 }

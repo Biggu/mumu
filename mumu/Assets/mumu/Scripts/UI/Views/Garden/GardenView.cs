@@ -11,7 +11,6 @@ namespace mumu
     /// </summary>
     public class GardenView : ViewBase
     {
-        private const float PugSize = 44f;
         /// <summary>仲良し・ついて歩くを判定する間隔（秒）</summary>
         private const float SocialInterval = 1f;
         /// <summary>判定ごとに誰かがついて歩き始める確率</summary>
@@ -243,6 +242,7 @@ namespace mumu
             gardenMap = map;
 
             generateManager.ShowBackground(map.Sprites);
+            generateManager.ShowBasePath(map.BuildBasePath(out Rect basePathBounds), basePathBounds);
             generateManager.SetBackgroundRaycast(true);
             attachCamera(map);
             AmbientParticles.Create(mapGroup.parent, mapGroup.GetSiblingIndex() + 1, GardenMap.ThemeId);
@@ -256,8 +256,7 @@ namespace mumu
                     break;
                 }
                 CharacterData character = CharacterMaster.Get(id);
-                CharacterSprites sprites = CharacterSprites.Load(character);
-                if (sprites == null)
+                if (character == null)
                 {
                     continue;
                 }
@@ -269,7 +268,7 @@ namespace mumu
                 {
                     cells.RemoveAt(index);
                 }
-                GardenPug pug = GardenPug.Create(generateManager.transform, character, sprites, map, cell, PugSize);
+                GardenPug pug = GardenPug.Create(generateManager.transform, character, map, cell, CharacterSetting.Current.GardenPugSize);
                 pug.SetOnTapped(onPugTapped);
                 pug.SetEquipped(id == PugCollection.EquippedId);
                 pugs.Add(pug);

@@ -14,7 +14,7 @@ namespace mumu
         public string NameJa;
         /// <summary>名前（英語）</summary>
         public string NameEn;
-        /// <summary>画像（Resources/Sprites/Pugs/{Sprite}）</summary>
+        /// <summary>画像の名前（CSV の列のみ。表示は Spine の {Id} の画像を使う）</summary>
         public string Sprite;
         /// <summary>ランク（1〜6、上ほどおさんぽで出にくく、ほねの交換が高い。6 はとくべつで交換できない）</summary>
         public int Tier;
@@ -48,6 +48,9 @@ namespace mumu
         private const string csvPath = Folder + "/character";
         /// <summary>この tier 以上はとくべつ（交換できず、持つまでずかんでシルエット）</summary>
         public const int SecretTier = 6;
+        // TODO: 仮。Spine の ID 2 を借りている（決まったら差し替える）
+        /// <summary>主人公の既定の子（いつもの男の子）</summary>
+        public const int DefaultBoyId = 2;
         /// <summary>おさんぽでクリア時にパグがもらえる確率</summary>
         public const float StrollRewardRate = 0.2f;
         /// <summary>tier ごとのほねの値段（tier1〜6、0 = 交換できない）</summary>
@@ -80,6 +83,25 @@ namespace mumu
         {
             load();
             return characters.Find(_c => _c.Id == _id);
+        }
+
+        /// <summary>
+        /// ランダムなキャラクターを1人返す（マップごとの Goal で使う）
+        /// </summary>
+        public static CharacterData GetRandom()
+        {
+            load();
+            return characters[UnityEngine.Random.Range(0, characters.Count)];
+        }
+
+        /// <summary>
+        /// キャラクターを取得し、なければ既定の子を返す
+        /// </summary>
+        /// <param name="_id"></param>
+        /// <param name="_defaultId"></param>
+        public static CharacterData GetOrDefault(int _id, int _defaultId)
+        {
+            return Get(_id) ?? Get(_defaultId);
         }
 
         /// <summary>

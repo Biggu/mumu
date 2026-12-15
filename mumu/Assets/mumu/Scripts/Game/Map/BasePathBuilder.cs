@@ -19,19 +19,22 @@ namespace mumu
         /// <summary>
         /// 経路の下地の画像を作る。マップと枠（外側 PathThickness マス）の外側だけに経路を置く
         /// </summary>
-        /// <param name="_mapData"></param>
+        /// <param name="_themeId"></param>
+        /// <param name="_width"></param>
+        /// <param name="_height"></param>
+        /// <param name="_isTerrain"></param>
         /// <param name="_ringCells"></param>
-        /// <param name="_layout"></param>
+        /// <param name="_topCenter"></param>
         /// <param name="_bounds"></param>
-        public static Texture2D Build(MapData _mapData, IReadOnlyList<Vector2Int> _ringCells, MapLayout _layout, out Rect _bounds)
+        public static Texture2D Build(int _themeId, int _width, int _height, System.Func<Vector2Int, bool> _isTerrain, IReadOnlyList<Vector2Int> _ringCells, System.Func<Vector2Int, Vector2> _topCenter, out Rect _bounds)
         {
             // 地形と枠の範囲（この中は経路の下に入る）
             var region = new HashSet<Vector2Int>(_ringCells);
-            for (int x = 0; x < _mapData.width; x++)
+            for (int x = 0; x < _width; x++)
             {
-                for (int y = 0; y < _mapData.height; y++)
+                for (int y = 0; y < _height; y++)
                 {
-                    if (_mapData.GetBlockType(x, y) != eBlockType.Empty)
+                    if (_isTerrain(new Vector2Int(x, y)))
                     {
                         region.Add(new Vector2Int(x, y));
                     }
@@ -99,7 +102,7 @@ namespace mumu
             Vector2 max = new Vector2(float.MinValue, float.MinValue);
             foreach (Vector2Int cell in paint)
             {
-                Vector2 center = _layout.BlockPosition(cell.x, cell.y);
+                Vector2 center = _topCenter(cell);
                 min =Vector2.Min(min, center - new Vector2(half, half));
                 max = Vector2.Max(max, center + new Vector2(half, half));
             }
@@ -110,9 +113,9 @@ namespace mumu
             var pixels = new Color32[width * height];
             foreach (Vector2Int cell in paint)
             {
-                BlockPathFace.GetFace(_mapData.themeId, cell, isPathCell, out Sprite sprite, out int clockwise);
+                BlockPathFace.GetFace(_themeId, cell, isPathCell, out Sprite sprite, out int clockwise);
                 Color32[] tile = rotateClockwise(readPixels(sprite), clockwise / 90);
-                Vector2 center = _layout.BlockPosition(cell.x, cell.y);
+                Vector2 center = _topCenter(cell);
                 int left = Mathf.RoundToInt(center.x - half - min.x);
                 int bottom = Mathf.RoundToInt(center.y - half - min.y);
                 for (int row = 0; row < TilePixels; row++)

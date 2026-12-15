@@ -13,9 +13,6 @@ namespace mumu
     [RequireComponent(typeof(Image))]
     public class GardenPug : MonoBehaviour, IPointerClickHandler
     {
-        private const float sitFps = 3f;
-        private const float walkFps = 8f;
-        private const float happyFps = 8f;
         private const float walkSpeed = 45f;
         private const float minSitTime = 1.5f;
         private const float maxSitTime = 5f;
@@ -27,14 +24,10 @@ namespace mumu
         private const float sleepRate = 0.15f;
         private const float minSleepTime = 4f;
         private const float maxSleepTime = 8f;
-        /// <summary>お昼寝の時に見せるコマ（座りの目を閉じたコマ）</summary>
-        private const int sleepFrameIndex = 2;
         /// <summary>Zzz の出る間隔</summary>
         private const float zzzInterval = 0.9f;
         /// <summary>連れていく子の印（頭の上の★）</summary>
         private const string equippedMarkPath = "Sprites/UI/base_ui/ui_star_on";
-        private const float equippedMarkSize = 22f;
-        private const float equippedMarkY = 46f;
 
         private readonly GardenPugZzz zzz = new GardenPugZzz();
 
@@ -46,15 +39,13 @@ namespace mumu
             Sleep,
         }
 
-        private CharacterSprites sprites = null;
         private CharacterData character = null;
         private GardenMap map = null;
         /// <summary>タップされた時の処理（操作の表示を出す）</summary>
         private Action<GardenPug> onTapped = null;
         private GameObject equippedMark = null;
         private readonly GardenPugRoute route = new GardenPugRoute();
-        private SpriteFrameAnimation frameAnimation = null;
-        private Image image = null;
+        private CharacterUiSpine spine = null;
         private RectTransform rect = null;
 
         private Vector2Int cell = Vector2Int.zero;
@@ -92,16 +83,15 @@ namespace mumu
         /// </summary>
         /// <param name="_parent"></param>
         /// <param name="_character"></param>
-        /// <param name="_sprites"></param>
         /// <param name="_map"></param>
         /// <param name="_cell"></param>
         /// <param name="_size"></param>
-        public static GardenPug Create(Transform _parent, CharacterData _character, CharacterSprites _sprites, GardenMap _map, Vector2Int _cell, float _size)
+        public static GardenPug Create(Transform _parent, CharacterData _character, GardenMap _map, Vector2Int _cell, float _size)
         {
             var go = new GameObject($"pug_{_character.Id}", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(_parent, false);
             var pug = go.AddComponent<GardenPug>();
-            pug.setup(_character, _sprites, _map, _cell, _size);
+            pug.setup(_character, _map, _cell, _size);
             return pug;
         }
 
@@ -167,30 +157,25 @@ namespace mumu
         /// 初期化
         /// </summary>
         /// <param name="_character"></param>
-        /// <param name="_sprites"></param>
         /// <param name="_map"></param>
         /// <param name="_cell"></param>
         /// <param name="_size"></param>
-        private void setup(CharacterData _character, CharacterSprites _sprites, GardenMap _map, Vector2Int _cell, float _size)
+        private void setup(CharacterData _character, GardenMap _map, Vector2Int _cell, float _size)
         {
-            sprites = _sprites;
             character = _character;
             map = _map;
             cell = _cell;
             position = map.GetTopFacePosition(cell);
 
-            image = GetComponent<Image>();
-            UiFactory.SetPugImage(image, true);
-            frameAnimation = gameObject.AddComponent<SpriteFrameAnimation>();
-
             // 足元を上面の中心に合わせる（Goal のパグと同じ）
             rect = (RectTransform)transform;
             UiFactory.SetFootRect(rect, _size);
+            spine = CharacterUiSpine.Attach(gameObject, _character.Id);
 
-            equippedMark = UiFactory.CreateImage("equipped", transform, ResourceManager.Instance.Load<Sprite>(equippedMarkPath), equippedMarkSize).gameObject;
+            equippedMark = UiFactory.CreateImage("equipped", transform, ResourceManager.Instance.Load<Sprite>(equippedMarkPath), CharacterSetting.Current.GardenEquippedMarkSize).gameObject;
             var markRect = (RectTransform)equippedMark.transform;
             markRect.anchorMin = markRect.anchorMax = new Vector2(0.5f, 0f);
-            markRect.anchoredPosition = new Vector2(0f, equippedMarkY);
+            markRect.anchoredPosition = new Vector2(0f, CharacterSetting.Current.GardenEquippedMarkY);
             equippedMark.SetActive(false);
             PugAura.Attach(rect, _character.Tier, _size);
 
@@ -320,32 +305,22 @@ namespace mumu
             switch (_state)
             {
                 case eState.Walk:
-                    play(sprites.Walk, walkFps);
+                    spine.PlayMotion(CommonDefine.Motion.WalkRight);
                     break;
                 case eState.Happy:
                     rect.localScale = Vector3.one;
-                    play(sprites.Happy, happyFps);
+                    spine.PlayMotion(CommonDefine.Motion.HappyFront);
                     break;
                 case eState.Sleep:
                     CommonUtility.PlaySe(eSe.SnoreSoft);
-                    // 目を閉じたコマで止める
-                    frameAnimation.Play(new[] { sprites.Sit[Mathf.Min(sleepFrameIndex, sprites.Sit.Length - 1)] }, sitFps);
+                    // 座りの動きを止めて寝ているように見せる
+                    spine.PlayMotion(CommonDefine.Motion.SitFront, 0f);
                     break;
                 default:
                     rect.localScale = Vector3.one;
-                    play(sprites.Sit, sitFps);
+                    spine.PlayMotion(CommonDefine.Motion.SitFront);
                     break;
             }
-        }
-
-        /// <summary>
-        /// コマ送りを切り替え（同じなら続ける）
-        /// </summary>
-        /// <param name="_frames"></param>
-        /// <param name="_fps"></param>
-        private void play(Sprite[] _frames, float _fps)
-        {
-            frameAnimation.PlayIfChanged(_frames, _fps);
         }
 
         /// <summary>

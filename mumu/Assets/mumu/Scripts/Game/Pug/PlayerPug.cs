@@ -11,12 +11,6 @@ namespace mumu
     [RequireComponent(typeof(Image))]
     public class PlayerPug : MonoBehaviour
     {
-        /// <summary>座っている時のコマ送りの速さ</summary>
-        private const float SitFps = 3f;
-        /// <summary>走っている時のコマ送りの速さ</summary>
-        private const float RunFps = 12f;
-        /// <summary>喜んでいる時のコマ送りの速さ</summary>
-        private const float HappyFps = 8f;
         /// <summary>巻き戻しでこのマス数より離れたら走らずに移動</summary>
         private const int JumpThreshold = 1;
         /// <summary>跳ねの高さ</summary>
@@ -24,17 +18,12 @@ namespace mumu
         /// <summary>跳ねる時間（秒）</summary>
         private const float HopDuration = 0.35f;
 
-        /// <summary>パグの画像</summary>
-        [SerializeField]
-        private Image image = null;
-        /// <summary>コマ送り</summary>
-        [SerializeField]
-        private SpriteFrameAnimation frameAnimation = null;
-
-        /// <summary>パグのスプライト</summary>
-        private PugSprites sprites = null;
+        /// <summary>キャラクターの Spine</summary>
+        private CharacterUiSpine spine = null;
         /// <summary>自分の RectTransform</summary>
         private RectTransform rect = null;
+        /// <summary>連れていく子の tier</summary>
+        private int tier = 0;
 
         /// <summary>経路のマス</summary>
         private readonly List<Vector2Int> cells = new List<Vector2Int>();
@@ -77,13 +66,13 @@ namespace mumu
         /// 生成（PlayerPug プレハブを読み込んで付ける）
         /// </summary>
         /// <param name="_parent"></param>
-        /// <param name="_sprites"></param>
+        /// <param name="_character"></param>
         /// <param name="_size"></param>
         /// <param name="_cellDistance"></param>
-        public static PlayerPug Create(Transform _parent, PugSprites _sprites, float _size, float _cellDistance)
+        public static PlayerPug Create(Transform _parent, CharacterData _character, float _size, float _cellDistance)
         {
             var pug = PartsLoaderManager.Instance.Create(ePart.PlayerPug, _parent).GetComponent<PlayerPug>();
-            pug.setup(_sprites, _size, _cellDistance);
+            pug.setup(_character, _size, _cellDistance);
             return pug;
         }
 
@@ -166,20 +155,20 @@ namespace mumu
         /// <summary>
         /// 初期化
         /// </summary>
-        /// <param name="_sprites"></param>
+        /// <param name="_character"></param>
         /// <param name="_size"></param>
         /// <param name="_cellDistance"></param>
-        private void setup(PugSprites _sprites, float _size, float _cellDistance)
+        private void setup(CharacterData _character, float _size, float _cellDistance)
         {
-            sprites = _sprites;
-            UiFactory.SetPugImage(image, false);
+            spine = CharacterUiSpine.Attach(gameObject, _character.Id);
+            tier = _character.Tier;
 
             // Goal のパグと同じく足元を上面の中心に合わせる
             rect = (RectTransform)transform;
             UiFactory.SetFootRect(rect, _size);
 
             cellDistance = Mathf.Max(1f, _cellDistance);
-            PugAura.Attach(rect, sprites.BoyTier, _size);
+            PugAura.Attach(rect, tier, _size);
             baseSpeed = cellDistance * UserControlSetting.Current.PugBaseSpeed;
             catchUpSpeed = cellDistance * UserControlSetting.Current.PugCatchUpSpeed;
             maxSpeed = cellDistance * UserControlSetting.Current.PugMaxSpeed;
@@ -343,7 +332,6 @@ namespace mumu
 
             bool arrived = IsArrived;
             rect.anchoredPosition = position + new Vector2(0f, hopOffset());
-            rect.localScale = new Vector3(isFacingLeft ? -1f : 1f, 1f, 1f);
             applyDepth(arrived);
             playAnimation(arrived);
         }
@@ -354,24 +342,18 @@ namespace mumu
         /// <param name="_arrived"></param>
         private void playAnimation(bool _arrived)
         {
-            Sprite[] frames;
-            float fps;
             if (!_arrived)
             {
-                frames = sprites.BoyRun;
-                fps = RunFps;
+                spine.PlayMotion(isFacingLeft ? CommonDefine.Motion.RunLeft : CommonDefine.Motion.RunRight);
             }
             else if (isHappy)
             {
-                frames = sprites.BoyHappy;
-                fps = HappyFps;
+                spine.PlayMotion(CommonDefine.Motion.HappyFront);
             }
             else
             {
-                frames = sprites.BoySit;
-                fps = SitFps;
+                spine.PlayMotion(CommonDefine.Motion.SitFront);
             }
-            frameAnimation.PlayIfChanged(frames, fps);
         }
     }
 }

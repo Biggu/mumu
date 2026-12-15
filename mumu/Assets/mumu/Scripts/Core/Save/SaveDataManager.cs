@@ -264,6 +264,8 @@ namespace mumu
             {
                 _data.gardenPugs = new List<int>();
             }
+            // 今のマスターにいない子（削除した ID など）は持っていない扱いにする
+            _data.pugs.RemoveAll(_id => CharacterMaster.Get(_id) == null);
             sanitizeGarden(_data);
             _data.version = UserSaveData.CurrentVersion;
         }

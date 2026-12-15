@@ -1,25 +1,20 @@
 using System.Threading;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace mumu
 {
     /// <summary>
-    /// Goal のパグ（泣いている女の子）の見た目。クリア前は泣き、クリアで喜ぶ
+    /// Goal のパグの見た目。クリア前は待機、近くに来たら座って見る、クリアで喜ぶ
     /// </summary>
     public class BlockPugView
     {
-        private const float PugCryFps = 4f;
-        private const float PugSitFps = 3f;
-        private const float PugHappyFps = 8f;
         private const float PugPunchAmount = 0.35f;
         private const float PugPunchDuration = 0.3f;
 
         private readonly GameObject pug;
         private readonly RectTransform pugRect;
         private readonly CancellationToken destroyToken;
-        private SpriteFrameAnimation animation = null;
-        private PugSprites sprites = null;
+        private CharacterUiSpine spine = null;
         private Vector2 basePosition = Vector2.zero;
 
         /// <summary>
@@ -35,46 +30,41 @@ namespace mumu
         }
 
         /// <summary>
-        /// パグの画像を設定して表示する
+        /// キャラクターの Spine を付けて表示する
         /// </summary>
-        /// <param name="_sprites"></param>
-        public void Setup(PugSprites _sprites)
+        /// <param name="_girl"></param>
+        public void Setup(CharacterData _girl)
         {
-            sprites = _sprites;
-            animation = CommonUtility.GetOrAddComponent<SpriteFrameAnimation>(pug);
-
-            Image pugImage = pug.GetComponent<Image>();
-            UiFactory.SetPugImage(pugImage, false);
-            pugImage.color = Color.white;
+            spine = CharacterUiSpine.Attach(pug, _girl.Id);
             basePosition = pugRect.anchoredPosition;
-            PugAura.Attach(pugRect, sprites.GirlTier, pugRect.sizeDelta.x);
+            PugAura.Attach(pugRect, _girl.Tier, pugRect.sizeDelta.x);
 
             pug.SetActive(true);
         }
 
         /// <summary>
-        /// 状態に合わせてアニメーションと位置を反映
+        /// 状態に合わせて動きと位置を反映
         /// </summary>
         /// <param name="_isCleared"></param>
         /// <param name="_isNoticed"></param>
         public void Apply(bool _isCleared, bool _isNoticed)
         {
-            if (animation == null || sprites == null)
+            if (spine == null)
             {
                 return;
             }
 
             if (_isCleared)
             {
-                animation.Play(sprites.GirlHappy, PugHappyFps);
+                spine.PlayMotion(CommonDefine.Motion.HappyFront);
             }
             else if (_isNoticed)
             {
-                animation.Play(sprites.GirlSit, PugSitFps);
+                spine.PlayMotion(CommonDefine.Motion.SitFront);
             }
             else
             {
-                animation.Play(sprites.GirlCry, PugCryFps);
+                spine.PlayMotion(CommonDefine.Motion.IdleFront);
             }
             pugRect.anchoredPosition = basePosition + new Vector2(_isCleared ? Block.GoalPairOffset : 0f, 0f);
         }
@@ -84,7 +74,7 @@ namespace mumu
         /// </summary>
         public void Punch()
         {
-            if (animation != null)
+            if (spine != null)
             {
                 CommonUtility.Punch(pug.transform, PugPunchAmount, PugPunchDuration, destroyToken);
             }

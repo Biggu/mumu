@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,6 +17,8 @@ namespace mumu
         private const float Spacing = 20f;
         private const float TitleHeight = 110f;
         private const float ListMargin = 30f;
+        /// <summary>使う OS のフォント（先頭から探す。日本語が出る順）</summary>
+        private static readonly string[] FontNames = { "Yu Gothic UI", "Meiryo", "MS Gothic", "Arial" };
 
         private GameObject panel = null;
 
@@ -64,7 +65,10 @@ namespace mumu
             panel.GetComponent<Image>().color = new Color(0.05f, 0.04f, 0.03f, 0.92f);
 
             // 題名
-            var titleGo = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
+            // OS のフォント（TMP のフォントアセットは使わない）
+            Font font = Font.CreateDynamicFontFromOSFont(FontNames, 48);
+
+            var titleGo = new GameObject("Title", typeof(RectTransform), typeof(Text));
             titleGo.transform.SetParent(panel.transform, false);
             var titleRect = (RectTransform)titleGo.transform;
             titleRect.anchorMin = new Vector2(0f, 1f);
@@ -72,11 +76,12 @@ namespace mumu
             titleRect.pivot = new Vector2(0.5f, 1f);
             titleRect.offsetMin = new Vector2(0f, -TitleHeight);
             titleRect.offsetMax = Vector2.zero;
-            var title = titleGo.GetComponent<TextMeshProUGUI>();
+            var title = titleGo.GetComponent<Text>();
+            title.font = font;
             title.text = "DEBUG  （D で閉じる）";
-            title.fontSize = 48f;
+            title.fontSize = 48;
             title.color = Color.white;
-            title.alignment = TextAlignmentOptions.Center;
+            title.alignment = TextAnchor.MiddleCenter;
 
             // スクロールできる一覧
             var scrollGo = new GameObject("Scroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
@@ -115,7 +120,7 @@ namespace mumu
 
             foreach (DebugItem item in DebugTools.Items)
             {
-                createButton(contentRect, item);
+                createButton(contentRect, item, font);
             }
         }
 
@@ -138,7 +143,8 @@ namespace mumu
         /// </summary>
         /// <param name="_content"></param>
         /// <param name="_item"></param>
-        private static void createButton(Transform _content, DebugItem _item)
+        /// <param name="_font"></param>
+        private static void createButton(Transform _content, DebugItem _item, Font _font)
         {
             var go = new GameObject("Button", typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(_content, false);
@@ -148,17 +154,18 @@ namespace mumu
             button.targetGraphic = image;
             button.onClick.AddListener(_item.Press);
 
-            var textGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
             textGo.transform.SetParent(go.transform, false);
             stretch((RectTransform)textGo.transform, Vector2.zero, Vector2.zero);
-            var text = textGo.GetComponent<TextMeshProUGUI>();
+            var text = textGo.GetComponent<Text>();
+            text.font = _font;
             text.text = _item.Label;
-            text.fontSize = 40f;
+            text.fontSize = 40;
             text.color = new Color(0.29f, 0.17f, 0.06f);
-            text.alignment = TextAlignmentOptions.Center;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 22f;
-            text.fontSizeMax = 40f;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 22;
+            text.resizeTextMaxSize = 40;
         }
     }
 }

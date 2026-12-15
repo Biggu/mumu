@@ -54,9 +54,21 @@ namespace mumu
         /// <param name="_y"></param>
         public Vector2 BlockPosition(int _x, int _y)
         {
-            float x = (_x - (mapData.width - 1) * 0.5f) * Pitch;
-            float y = ((mapData.height - 1) * 0.5f - _y) * Pitch;
-            return new Vector2(x, y) - CenterOffset;
+            return CenterPosition(_x, _y, mapData.width, mapData.height) - CenterOffset;
+        }
+
+        /// <summary>
+        /// 盤面の大きさから、マスの表示位置（盤面の中心が原点、y=0 が上）を出す。本マップと箱庭で共有
+        /// </summary>
+        /// <param name="_x"></param>
+        /// <param name="_y"></param>
+        /// <param name="_width"></param>
+        /// <param name="_height"></param>
+        public static Vector2 CenterPosition(int _x, int _y, int _width, int _height)
+        {
+            float x = (_x - (_width - 1) * 0.5f) * Pitch;
+            float y = ((_height - 1) * 0.5f - _y) * Pitch;
+            return new Vector2(x, y);
         }
 
         /// <summary>

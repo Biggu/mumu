@@ -68,7 +68,7 @@ public class PugBookScrollItem : MonoBehaviour
         }
 
         tierImage.color = TierBackColors[Mathf.Clamp(character.Tier, CharacterMaster.MinTier, CharacterMaster.MaxTier) - 1];
-        characterImage.sprite = PugIcons.Get(character.Id);
+        characterImage.sprite = CharacterHeadIcon.Get(character.Id);
         nameText.text = character.Name;
         priceText.text = character.Price.ToString();
 

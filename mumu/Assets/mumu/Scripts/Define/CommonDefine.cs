@@ -41,5 +41,35 @@ namespace mumu
         public const float BigStarSize = 96f;
         /// <summary>このティア以上のパグが仲間になった時は、ファンファーレ</summary>
         public const int RareJoinTier = 4;
+
+        /// <summary>
+        /// パグの Spine の動きの名前（character_motion.json の動き名）
+        /// </summary>
+        public static class Motion
+        {
+            /// <summary>待機（正面）</summary>
+            public const string IdleFront = "idle_front";
+            /// <summary>座る（正面）</summary>
+            public const string SitFront = "sit_front";
+            /// <summary>喜ぶ（正面）</summary>
+            public const string HappyFront = "happy_front";
+            /// <summary>喜んで座る（正面）</summary>
+            public const string HappySitFront = "happy_sit_front";
+            /// <summary>歩く（正面・背面・左・右）</summary>
+            public const string WalkFront = "walk_front";
+            public const string WalkRear = "walk_rear";
+            public const string WalkLeft = "walk_left";
+            public const string WalkRight = "walk_right";
+            /// <summary>走る（正面・背面・左・右）</summary>
+            public const string RunFront = "run_front";
+            public const string RunRear = "run_rear";
+            public const string RunLeft = "run_left";
+            public const string RunRight = "run_right";
+            /// <summary>向き（歩き・走りの向き、左右は Spine の左右）</summary>
+            public const string Front = "front";
+            public const string Rear = "rear";
+            public const string Left = "left";
+            public const string Right = "right";
+        }
     }
 }

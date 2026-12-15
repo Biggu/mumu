@@ -1,0 +1,488 @@
+c_000000.png
+size: 512, 512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+rear_idle_joint_fill
+  rotate: false
+  xy: 374, 2
+  size: 69, 102
+  orig: 69, 102
+  offset: 0, 0
+  index: -1
+rear_walk_joint_fill
+  rotate: false
+  xy: 2, 2
+  size: 94, 102
+  orig: 94, 102
+  offset: 0, 0
+  index: -1
+rear_sit_joint_fill
+  rotate: false
+  xy: 2, 106
+  size: 91, 100
+  orig: 91, 100
+  offset: 0, 0
+  index: -1
+front_happy_joint_fill
+  rotate: false
+  xy: 2, 208
+  size: 91, 98
+  orig: 91, 98
+  offset: 0, 0
+  index: -1
+front_walk_joint_fill
+  rotate: false
+  xy: 2, 308
+  size: 91, 96
+  orig: 91, 96
+  offset: 0, 0
+  index: -1
+front_idle_joint_fill
+  rotate: false
+  xy: 98, 2
+  size: 80, 96
+  orig: 80, 96
+  offset: 0, 0
+  index: -1
+front_sit_joint_fill
+  rotate: false
+  xy: 2, 406
+  size: 91, 93
+  orig: 91, 93
+  offset: 0, 0
+  index: -1
+side_head
+  rotate: false
+  xy: 95, 106
+  size: 87, 90
+  orig: 87, 90
+  offset: 0, 0
+  index: -1
+rear_run_joint_fill
+  rotate: false
+  xy: 281, 2
+  size: 91, 81
+  orig: 91, 81
+  offset: 0, 0
+  index: -1
+front_happy_head
+  rotate: false
+  xy: 184, 79
+  size: 92, 77
+  orig: 92, 77
+  offset: 0, 0
+  index: -1
+side_body
+  rotate: false
+  xy: 180, 2
+  size: 99, 75
+  orig: 99, 75
+  offset: 0, 0
+  index: -1
+front_run_joint_fill
+  rotate: false
+  xy: 184, 181
+  size: 93, 74
+  orig: 93, 74
+  offset: 0, 0
+  index: -1
+front_idle_head
+  rotate: false
+  xy: 376, 106
+  size: 96, 73
+  orig: 96, 73
+  offset: 0, 0
+  index: -1
+front_walk_head
+  rotate: false
+  xy: 278, 106
+  size: 96, 73
+  orig: 96, 73
+  offset: 0, 0
+  index: -1
+front_sit_head
+  rotate: false
+  xy: 379, 181
+  size: 96, 71
+  orig: 96, 71
+  offset: 0, 0
+  index: -1
+front_run_head
+  rotate: false
+  xy: 279, 181
+  size: 98, 70
+  orig: 98, 70
+  offset: 0, 0
+  index: -1
+rear_happy_joint_fill
+  rotate: false
+  xy: 279, 253
+  size: 90, 68
+  orig: 90, 68
+  offset: 0, 0
+  index: -1
+rear_happy_head
+  rotate: false
+  xy: 371, 254
+  size: 92, 66
+  orig: 92, 66
+  offset: 0, 0
+  index: -1
+rear_idle_head
+  rotate: false
+  xy: 95, 385
+  size: 98, 61
+  orig: 98, 61
+  offset: 0, 0
+  index: -1
+rear_walk_head
+  rotate: false
+  xy: 371, 322
+  size: 98, 61
+  orig: 98, 61
+  offset: 0, 0
+  index: -1
+rear_sit_head
+  rotate: false
+  xy: 95, 448
+  size: 96, 61
+  orig: 96, 61
+  offset: 0, 0
+  index: -1
+rear_run_head
+  rotate: false
+  xy: 95, 323
+  size: 96, 57
+  orig: 96, 57
+  offset: 0, 0
+  index: -1
+rear_walk_body
+  rotate: false
+  xy: 290, 323
+  size: 75, 53
+  orig: 75, 53
+  offset: 0, 0
+  index: -1
+rear_sit_body
+  rotate: false
+  xy: 193, 448
+  size: 91, 53
+  orig: 91, 53
+  offset: 0, 0
+  index: -1
+rear_happy_body
+  rotate: false
+  xy: 286, 378
+  size: 82, 53
+  orig: 82, 53
+  offset: 0, 0
+  index: -1
+side_joint_fill
+  rotate: false
+  xy: 193, 323
+  size: 95, 53
+  orig: 95, 53
+  offset: 0, 0
+  index: -1
+side_near_ear
+  rotate: false
+  xy: 465, 254
+  size: 42, 45
+  orig: 42, 45
+  offset: 0, 0
+  index: -1
+rear_idle_body
+  rotate: false
+  xy: 95, 198
+  size: 78, 43
+  orig: 78, 43
+  offset: 0, 0
+  index: -1
+side_tail
+  rotate: false
+  xy: 471, 301
+  size: 38, 43
+  orig: 38, 43
+  offset: 0, 0
+  index: -1
+rear_run_body
+  rotate: false
+  xy: 95, 243
+  size: 78, 39
+  orig: 78, 39
+  offset: 0, 0
+  index: -1
+rear_happy_tail
+  rotate: false
+  xy: 325, 468
+  size: 37, 37
+  orig: 37, 37
+  offset: 0, 0
+  index: -1
+rear_idle_tail
+  rotate: false
+  xy: 286, 468
+  size: 37, 37
+  orig: 37, 37
+  offset: 0, 0
+  index: -1
+rear_walk_tail
+  rotate: false
+  xy: 471, 346
+  size: 37, 37
+  orig: 37, 37
+  offset: 0, 0
+  index: -1
+front_happy_body
+  rotate: false
+  xy: 95, 284
+  size: 84, 36
+  orig: 84, 36
+  offset: 0, 0
+  index: -1
+rear_sit_tail
+  rotate: false
+  xy: 364, 468
+  size: 37, 36
+  orig: 37, 36
+  offset: 0, 0
+  index: -1
+front_walk_body
+  rotate: false
+  xy: 181, 257
+  size: 74, 36
+  orig: 74, 36
+  offset: 0, 0
+  index: -1
+front_sit_body
+  rotate: false
+  xy: 195, 378
+  size: 86, 35
+  orig: 86, 35
+  offset: 0, 0
+  index: -1
+rear_run_paw_right
+  rotate: false
+  xy: 474, 74
+  size: 34, 35
+  orig: 34, 35
+  offset: 0, 0
+  index: -1
+front_run_paw_left
+  rotate: false
+  xy: 445, 38
+  size: 37, 34
+  orig: 37, 34
+  offset: 0, 0
+  index: -1
+rear_run_paw_left
+  rotate: false
+  xy: 474, 111
+  size: 35, 34
+  orig: 35, 34
+  offset: 0, 0
+  index: -1
+rear_run_tail
+  rotate: false
+  xy: 445, 2
+  size: 37, 34
+  orig: 37, 34
+  offset: 0, 0
+  index: -1
+front_run_paw_right
+  rotate: false
+  xy: 370, 385
+  size: 35, 33
+  orig: 35, 33
+  offset: 0, 0
+  index: -1
+front_walk_paw_right
+  rotate: false
+  xy: 365, 433
+  size: 35, 33
+  orig: 35, 33
+  offset: 0, 0
+  index: -1
+rear_walk_paw_right
+  rotate: false
+  xy: 477, 147
+  size: 33, 33
+  orig: 33, 33
+  offset: 0, 0
+  index: -1
+front_run_body
+  rotate: false
+  xy: 286, 433
+  size: 77, 33
+  orig: 77, 33
+  offset: 0, 0
+  index: -1
+rear_idle_paw_left
+  rotate: false
+  xy: 477, 182
+  size: 33, 30
+  orig: 33, 30
+  offset: 0, 0
+  index: -1
+rear_idle_paw_right
+  rotate: false
+  xy: 402, 420
+  size: 34, 30
+  orig: 34, 30
+  offset: 0, 0
+  index: -1
+rear_walk_paw_left
+  rotate: false
+  xy: 477, 214
+  size: 32, 30
+  orig: 32, 30
+  offset: 0, 0
+  index: -1
+front_idle_body
+  rotate: false
+  xy: 195, 415
+  size: 75, 28
+  orig: 75, 28
+  offset: 0, 0
+  index: -1
+front_idle_paw_left
+  rotate: false
+  xy: 403, 452
+  size: 34, 28
+  orig: 34, 28
+  offset: 0, 0
+  index: -1
+front_idle_paw_right
+  rotate: false
+  xy: 407, 385
+  size: 34, 28
+  orig: 34, 28
+  offset: 0, 0
+  index: -1
+front_walk_paw_left
+  rotate: false
+  xy: 403, 482
+  size: 32, 28
+  orig: 32, 28
+  offset: 0, 0
+  index: -1
+side_near_hind_upper
+  rotate: false
+  xy: 443, 385
+  size: 32, 25
+  orig: 32, 25
+  offset: 0, 0
+  index: -1
+side_far_ear
+  rotate: false
+  xy: 480, 385
+  size: 29, 23
+  orig: 29, 23
+  offset: 0, 0
+  index: -1
+rear_happy_paw_left
+  rotate: false
+  xy: 231, 158
+  size: 44, 21
+  orig: 44, 21
+  offset: 0, 0
+  index: -1
+rear_happy_paw_right
+  rotate: false
+  xy: 480, 410
+  size: 30, 21
+  orig: 30, 21
+  offset: 0, 0
+  index: -1
+rear_sit_paw_left
+  rotate: false
+  xy: 226, 295
+  size: 42, 21
+  orig: 42, 21
+  offset: 0, 0
+  index: -1
+rear_sit_paw_right
+  rotate: false
+  xy: 181, 295
+  size: 43, 21
+  orig: 43, 21
+  offset: 0, 0
+  index: -1
+front_happy_paw_left
+  rotate: false
+  xy: 184, 158
+  size: 45, 21
+  orig: 45, 21
+  offset: 0, 0
+  index: -1
+front_happy_paw_right
+  rotate: false
+  xy: 439, 437
+  size: 34, 21
+  orig: 34, 21
+  offset: 0, 0
+  index: -1
+front_sit_paw_left
+  rotate: false
+  xy: 437, 482
+  size: 41, 20
+  orig: 41, 20
+  offset: 0, 0
+  index: -1
+front_sit_paw_right
+  rotate: false
+  xy: 438, 415
+  size: 40, 20
+  orig: 40, 20
+  offset: 0, 0
+  index: -1
+side_near_fore_upper
+  rotate: false
+  xy: 439, 460
+  size: 31, 20
+  orig: 31, 20
+  offset: 0, 0
+  index: -1
+side_near_fore_lower
+  rotate: false
+  xy: 278, 85
+  size: 36, 19
+  orig: 36, 19
+  offset: 0, 0
+  index: -1
+side_near_hind_lower
+  rotate: false
+  xy: 316, 85
+  size: 31, 19
+  orig: 31, 19
+  offset: 0, 0
+  index: -1
+side_far_fore_lower
+  rotate: false
+  xy: 484, 2
+  size: 26, 17
+  orig: 26, 17
+  offset: 0, 0
+  index: -1
+side_far_hind_lower
+  rotate: false
+  xy: 484, 21
+  size: 24, 15
+  orig: 24, 15
+  offset: 0, 0
+  index: -1
+side_far_hind_upper
+  rotate: false
+  xy: 484, 38
+  size: 24, 14
+  orig: 24, 14
+  offset: 0, 0
+  index: -1
+side_far_fore_upper
+  rotate: false
+  xy: 349, 85
+  size: 21, 13
+  orig: 21, 13
+  offset: 0, 0
+  index: -1
