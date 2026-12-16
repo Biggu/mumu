@@ -43,5 +43,17 @@ namespace mumu
         /// <summary>マップの下の経路の太さ（マップと枠の外側のマス数）</summary>
         [Tooltip("マップの下の経路の太さ（マップと枠の外側のマス数）")]
         public int BasePathThickness = 1;
+
+        [Header("ブロックの見た目の位置（Y を上へ。px。経路・枠の線は動かない）")]
+        [Tooltip("通るブロック（Start・Goal を含む）の上へ上げる量（px）")]
+        public float BlockPaddingY = 0f;
+        [Tooltip("橋の上へ上げる量（px）")]
+        public float BridgePaddingY = 0f;
+        [Tooltip("水の上へ上げる量（px）")]
+        public float WaterPaddingY = 0f;
+        [Tooltip("通れないブロック（岩・木など）の上へ上げる量（px）")]
+        public float ObstructPaddingY = 0f;
+        [Tooltip("マップを囲む枠のブロックの上へ上げる量（px）")]
+        public float RingPaddingY = 0f;
     }
 }

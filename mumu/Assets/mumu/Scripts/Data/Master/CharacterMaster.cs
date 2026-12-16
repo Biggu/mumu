@@ -223,6 +223,16 @@ namespace mumu
                 {
                     continue;
                 }
+                if (row.Length < 9)
+                {
+                    Debug.LogError($"[CharacterMaster] playable 列がありません: id {row[0]}");
+                    continue;
+                }
+                // playable が 1 以外の子は、ずかん・おさんぽ・Goal などに出さない（チェックポイントの表示だけに使う）
+                if (row[8].Trim() != "1")
+                {
+                    continue;
+                }
                 characters.Add(new CharacterData
                 {
                     Id = id,

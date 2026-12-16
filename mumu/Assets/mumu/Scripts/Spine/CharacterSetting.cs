@@ -28,11 +28,15 @@ namespace mumu
 
         /// <summary>マップ上のプレイヤーのパグの大きさ（px）</summary>
         [Tooltip("マップ上のプレイヤーのパグの大きさ（px）")]
-        public float PlayerPugSize = 44f;
+        public Vector2 PlayerPugSize = new Vector2(44f, 44f);
+
+        /// <summary>チェックポイントのパグの大きさ（幅・高さ px）</summary>
+        [Tooltip("チェックポイントのパグの大きさ（幅・高さ px）")]
+        public Vector2 CheckpointPugSize = new Vector2(44f, 44f);
 
         /// <summary>箱庭のパグの大きさ（px）</summary>
         [Tooltip("箱庭のパグの大きさ（px）")]
-        public float GardenPugSize = 44f;
+        public Vector2 GardenPugSize = new Vector2(44f, 44f);
 
         /// <summary>箱庭で装備中のマークの大きさ（px）</summary>
         [Tooltip("箱庭で装備中のマークの大きさ（px）")]
@@ -44,7 +48,7 @@ namespace mumu
 
         /// <summary>ステージマップのパグの大きさ（px）</summary>
         [Tooltip("ステージマップのパグの大きさ（px）")]
-        public float StageMapPugSize = 64f;
+        public Vector2 StageMapPugSize = new Vector2(64f, 64f);
 
         /// <summary>ステージマップのパグの表示位置の Y ずらし（px）</summary>
         [Tooltip("ステージマップのパグの表示位置の Y ずらし（px）")]

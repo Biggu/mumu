@@ -14,24 +14,8 @@ namespace mumu
     /// </summary>
     public class Block : MonoBehaviour
     {
-        /// <summary>クリア時に Goal のパグが横にずれる量</summary>
-        public const float GoalPairOffset = 12f;
         /// <summary>体の子オブジェクト名</summary>
         public const string BodyName = "body";
-        /// <summary>Animator の待機（下）ステート</summary>
-        public const string StateDown = "Down";
-        /// <summary>Animator の上げた状態のステート</summary>
-        public const string StateUp = "Up";
-        /// <summary>Animator の跳ねるステート</summary>
-        public const string StatePopUp = "PopUp";
-        /// <summary>Animator の落ちるステート</summary>
-        public const string StateDrop = "Drop";
-
-        private static readonly int stateDownHash = Animator.StringToHash(StateDown);
-        private static readonly int stateUpHash = Animator.StringToHash(StateUp);
-        private static readonly int statePopUpHash = Animator.StringToHash(StatePopUp);
-        private static readonly int stateDropHash = Animator.StringToHash(StateDrop);
-
         /// <summary>壊れた橋の色（くすませる）</summary>
         private static readonly Color crumbledColor = new Color(0.55f, 0.5f, 0.5f);
 
@@ -59,15 +43,6 @@ namespace mumu
         /// <summary>次に進めるブロックの上面の光る枠</summary>
         [SerializeField]
         private Image highlight;
-        /// <summary>Goal のパグ（泣いている女の子）。Goal のときだけ goal_pug を読み込んで作る</summary>
-        private GameObject pug = null;
-        /// <summary>Goal のパグのプレハブ（Resources から）</summary>
-        private const string GoalPugPath = "Prefabs/InGame/goal_pug";
-        /// <summary>パグを隠す檻（goal_pug の子）</summary>
-        private const string CageChildName = "cage";
-        /// <summary>檻が解放で上がる高さ（ブロックの上へ）</summary>
-        private const float CageLiftHeight = 60f;
-        private RectTransform cageRect = null;
         /// <summary>経路の親（原点は上面の中心）</summary>
         [SerializeField]
         private GameObject lineRoot;
@@ -83,8 +58,13 @@ namespace mumu
         /// <summary>経路の端（前か次のどちらか片方だけ）</summary>
         [SerializeField]
         private Sprite pathEnd;
+        /// <summary>Goal の目印（解放前の赤）</summary>
+        [SerializeField]
+        private Image redPilla;
+        /// <summary>Start の目印（先端がいる間）と Goal の目印（解放後）の緑</summary>
+        [SerializeField]
+        private Image greenPilla;
 
-        private Animator animator = null;
         private RectTransform body = null;
         private eBlockType blockType = eBlockType.Empty;
         private readonly List<eBlockSubType> blockSubTypes = new List<eBlockSubType>();
@@ -94,10 +74,6 @@ namespace mumu
         private int pathStep = -1;
         /// <summary>経路に初めて乗った時刻（拾う・跳ねる演出用）</summary>
         private float passedTime = float.NegativeInfinity;
-        private bool isCleared = false;
-        /// <summary>男の子が近くに来て Goal の子が泣きやんでいるか</summary>
-        private bool isGoalNoticed = false;
-        private bool isGoalUnlocked = false;
         /// <summary>おにわの地面（通れるブロックを最初から草にする）</summary>
         private bool isGardenGround = false;
         private bool isCrumbled = false;
@@ -109,7 +85,6 @@ namespace mumu
         private CancellationTokenSource messageCts = null;
 
         private BlockPathView pathView = null;
-        private BlockPugView pugView = null;
         private BlockGimmickView gimmickView = null;
         private BlockCheckpointStar checkpointStar = null;
         private BlockShake shake = null;
@@ -118,12 +93,9 @@ namespace mumu
         public int SortIndex { get; private set; }
         /// <summary>ブロック種別</summary>
         public eBlockType BlockType => blockType;
-        /// <summary>持ち上がっているか（アニメーション中も最終状態）</summary>
-        public bool IsRaised { get; private set; }
 
         /// <summary>ギミック・★を置く親（body があればそこ、なければ自身）</summary>
         private Transform visualRoot => body != null ? body : transform;
-        private bool isGoal => blockType == eBlockType.Goal;
 
         /// <summary>
         /// 初期化（見た目の部品を作り直す）
@@ -139,22 +111,10 @@ namespace mumu
             blockSubTypes.Clear();
             blockSubTypes.AddRange(_subTypes);
             sprites = _sprites;
-            animator = GetComponent<Animator>();
             body = (RectTransform)transform.Find(BodyName);
+            body.anchoredPosition = new Vector2(0f, getPaddingY(_type));
 
             pathView = new BlockPathView(lineRoot, pathImage, pathStraight, pathRound, pathEnd, highlight, destroyCancellationToken);
-            if (isGoal)
-            {
-                createPug();
-            }
-            else
-            {
-                if (pug != null)
-                {
-                    pug.SetActive(false);
-                }
-                pugView = null;
-            }
             gimmickView = new BlockGimmickView(destroyCancellationToken);
             checkpointStar = new BlockCheckpointStar(destroyCancellationToken);
             shake = new BlockShake(destroyCancellationToken);
@@ -165,7 +125,6 @@ namespace mumu
             text.raycastTarget = false;
             applyDeco();
 
-            // パグは SetupPug で画像が設定されるまで非表示（createPug で作ったときは非表示のまま）
             highlight.raycastTarget = false;
             highlight.gameObject.SetActive(false);
             lineRoot.SetActive(false);
@@ -174,10 +133,6 @@ namespace mumu
             gimmickView.Build(blockSubTypes, visualRoot, lineRoot, SortIndex);
 
             applyVisual();
-
-            // 初期状態はアニメーションなし
-            IsRaised = shouldRaise();
-            playState(IsRaised ? stateUpHash : stateDownHash);
         }
 
         /// <summary>
@@ -212,13 +167,19 @@ namespace mumu
             }
             gimmickView.SetPassed(pathStep >= 0, passedTime);
             checkpointStar.SetPassed(pathStep >= 0, passedTime);
+        }
 
-            bool raise = shouldRaise();
-            if (raise != IsRaised)
-            {
-                IsRaised = raise;
-                playState(raise ? statePopUpHash : stateDropHash);
-            }
+        /// <summary>
+        /// Start・Goal の目印を反映（クリア後は隠す）
+        /// </summary>
+        /// <param name="_isHead"></param>
+        /// <param name="_isGoalUnlocked"></param>
+        /// <param name="_isFinished"></param>
+        public void SetPills(bool _isHead, bool _isGoalUnlocked, bool _isFinished)
+        {
+            bool isGoalBlock = blockType == eBlockType.Goal;
+            greenPilla.gameObject.SetActive(!_isFinished && ((blockType == eBlockType.Start && _isHead) || (isGoalBlock && _isGoalUnlocked)));
+            redPilla.gameObject.SetActive(!_isFinished && isGoalBlock && !_isGoalUnlocked);
         }
 
         /// <summary>
@@ -343,108 +304,17 @@ namespace mumu
         }
 
         /// <summary>
-        /// 男の子が近くに来たか（Goal の子が泣きやんでこっちを見る）
-        /// </summary>
-        /// <param name="_isNoticed"></param>
-        public void SetGoalNoticed(bool _isNoticed)
-        {
-            if (!isGoal || isGoalNoticed == _isNoticed)
-            {
-                return;
-            }
-
-            isGoalNoticed = _isNoticed;
-            applyPug();
-            if (_isNoticed)
-            {
-                punchPug();
-            }
-        }
-
-        /// <summary>
-        /// Goal の解放状態
-        /// </summary>
-        /// <param name="_isUnlocked"></param>
-        public void SetGoalUnlocked(bool _isUnlocked)
-        {
-            if (!isGoal || isGoalUnlocked == _isUnlocked)
-            {
-                return;
-            }
-
-            isGoalUnlocked = _isUnlocked;
-            applyCage();
-            if (_isUnlocked)
-            {
-                punchPug();
-            }
-        }
-
-        /// <summary>
-        /// 檻の位置（解放で上に上がり、戻すと下りてパグを隠す）
-        /// </summary>
-        private void applyCage()
-        {
-            if (cageRect == null)
-            {
-                return;
-            }
-            cageRect.anchoredPosition = new Vector2(0f, isGoalUnlocked ? CageLiftHeight : 0f);
-        }
-
-        /// <summary>
-        /// クリア状態（パグが喜んで横にずれる）
-        /// </summary>
-        /// <param name="_isCleared"></param>
-        public void SetCleared(bool _isCleared)
-        {
-            if (!isGoal || isCleared == _isCleared)
-            {
-                return;
-            }
-
-            isCleared = _isCleared;
-            applyPug();
-            if (_isCleared)
-            {
-                punchPug();
-            }
-        }
-
-        /// <summary>
-        /// Goal のパグを設定
-        /// </summary>
-        /// <param name="_girl"></param>
-        public void SetupPug(CharacterData _girl)
-        {
-            if (!isGoal || pugView == null)
-            {
-                return;
-            }
-
-            pugView.Setup(_girl);
-            applyPug();
-        }
-
-        /// <summary>
-        /// クリア演出
-        /// </summary>
-        public void PlayCelebrate()
-        {
-            playState(statePopUpHash);
-        }
-
-        /// <summary>
         /// チェックポイント（★）を設定（初めて付いた時に作る）
         /// </summary>
         /// <param name="_number"></param>
-        public void SetCheckpoint(int _number)
+        /// <param name="_pugId"></param>
+        public void SetCheckpoint(int _number, int _pugId)
         {
             applyVisual();
 
             if (_number > 0 && !checkpointStar.IsCreated)
             {
-                checkpointStar.Create(visualRoot, SortIndex);
+                checkpointStar.Create(visualRoot, SortIndex, _pugId);
             }
             checkpointStar.SetVisible(_number > 0);
         }
@@ -567,67 +437,24 @@ namespace mumu
         }
 
         /// <summary>
-        /// 持ち上げるか
+        /// 種類ごとの上げる量（MapLayoutSetting）
         /// </summary>
-        private bool shouldRaise()
+        /// <param name="_type"></param>
+        private static float getPaddingY(eBlockType _type)
         {
-            return blockType == eBlockType.Start || pathStep >= 0;
-        }
-
-        /// <summary>
-        /// Animator のステートを再生
-        /// </summary>
-        /// <param name="_stateHash"></param>
-        private void playState(int _stateHash)
-        {
-            if (animator != null && animator.isActiveAndEnabled)
+            MapLayoutSetting setting = MapLayoutSetting.Current;
+            if (BlockTypeUtility.IsObstruct(_type))
             {
-                animator.Play(_stateHash, 0, 0f);
+                return setting.ObstructPaddingY;
             }
-        }
-
-        /// <summary>
-        /// パグのアニメーションを反映（クリア前は泣き、クリアで喜ぶ）
-        /// </summary>
-        private void applyPug()
-        {
-            if (pugView != null)
+            switch (_type)
             {
-                pugView.Apply(isCleared, isGoalNoticed);
-            }
-        }
-
-        /// <summary>
-        /// Goal のパグを作る（Goal のときだけ。既にあれば作り直さない）
-        /// </summary>
-        private void createPug()
-        {
-            if (pug == null)
-            {
-                GameObject prefab = ResourceManager.Instance.Load<GameObject>(GoalPugPath);
-                if (prefab == null)
-                {
-                    Debug.LogWarning($"[Block] Goal のパグのプレハブがありません: {GoalPugPath}");
-                    return;
-                }
-                // 元の pug と同じ親（body）の下に置く
-                Transform parent = body != null ? (Transform)body : transform;
-                pug = UnityEngine.Object.Instantiate(prefab, parent, false);
-                pug.SetActive(false);
-            }
-            cageRect = pug.transform.Find(CageChildName) as RectTransform;
-            applyCage();
-            pugView = new BlockPugView(pug, destroyCancellationToken);
-        }
-
-        /// <summary>
-        /// Goal のパグを跳ねさせる（パグがないときは何もしない）
-        /// </summary>
-        private void punchPug()
-        {
-            if (pugView != null)
-            {
-                pugView.Punch();
+                case eBlockType.Water:
+                    return setting.WaterPaddingY;
+                case eBlockType.Bridge:
+                    return setting.BridgePaddingY;
+                default:
+                    return setting.BlockPaddingY;
             }
         }
 

@@ -420,6 +420,9 @@ namespace mumu
             inputController.SetInputEnabled(false);
             header.HideMenuButton();
 
+            // 走るパグへ寄せて追いかけ、着いたら Goal へ寄る（パグは Goal 用の速さで走る）
+            map.StartGoalWalk();
+            await viewController.FollowAsync(map.GetPlayerPugPosition, map.IsPlayerArrived, () => isClearSkipRequested, CommonDefine.ClearZoomWidth, CommonDefine.ClearPanDuration, destroyCancellationToken);
             UniTask zoom = viewController.ZoomToAsync(map.GetGoalPosition() + new Vector2(0f, CommonDefine.ClearZoomOffsetY), CommonDefine.ClearZoomWidth, CommonDefine.ClearZoomDuration, destroyCancellationToken);
             await UniTask.WhenAll(zoom, map.PlayClearAsync(destroyCancellationToken));
 
@@ -459,7 +462,8 @@ namespace mumu
             SaveDataManager.Save();
             addBones();
 
-            await showThemeStoryIfLastAsync();
+            // TODO: 次のバージョンで表示する（テーマのおはなし）
+            // await showThemeStoryIfLastAsync();
 
             // もどらずクリアは初めての時だけボーナス
             if (isFirstNoRewind)

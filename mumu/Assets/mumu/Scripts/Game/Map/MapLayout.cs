@@ -30,9 +30,6 @@ namespace mumu
             return new Vector2(0f, -_cellSize * BaseRate * 0.5f);
         }
 
-        /// <summary>通れない・通過済みブロックの持ち上げ量（px）</summary>
-        public const float RaiseHeight = 6f;
-
         private readonly MapData mapData;
 
         /// <summary>表示の中心を合わせるためのずれ（フラットでは 0 のまま）</summary>
@@ -94,11 +91,10 @@ namespace mumu
         }
 
         /// <summary>
-        /// マスの上面の中心（mapRoot の座標系）。フラットでは持ち上げない
+        /// マスの上面の中心（mapRoot の座標系）
         /// </summary>
         /// <param name="_cell"></param>
-        /// <param name="_isRaised"></param>
-        public Vector2 TopFacePosition(Vector2Int _cell, bool _isRaised)
+        public Vector2 TopFacePosition(Vector2Int _cell)
         {
             return BlockPosition(_cell.x, _cell.y);
         }
@@ -107,8 +103,7 @@ namespace mumu
         /// 指の判定に使うマスの中心（mapRoot の座標系）
         /// </summary>
         /// <param name="_cell"></param>
-        /// <param name="_isRaised"></param>
-        public Vector2 JudgeTopCenter(Vector2Int _cell, bool _isRaised)
+        public Vector2 JudgeTopCenter(Vector2Int _cell)
         {
             return BlockPosition(_cell.x, _cell.y);
         }
@@ -160,10 +155,9 @@ namespace mumu
         /// </summary>
         /// <param name="_local"></param>
         /// <param name="_cell"></param>
-        /// <param name="_isRaised"></param>
-        public bool IsInTopFace(Vector2 _local, Vector2Int _cell, bool _isRaised)
+        public bool IsInTopFace(Vector2 _local, Vector2Int _cell)
         {
-            Vector2 diff = _local - TopFacePosition(_cell, _isRaised);
+            Vector2 diff = _local - TopFacePosition(_cell);
             return Mathf.Abs(diff.x) <= CellSize * 0.5f && Mathf.Abs(diff.y) <= CellSize * 0.5f;
         }
     }

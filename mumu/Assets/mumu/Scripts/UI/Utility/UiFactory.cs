@@ -103,11 +103,11 @@ namespace mumu
         /// </summary>
         /// <param name="_rect"></param>
         /// <param name="_size"></param>
-        public static void SetFootRect(RectTransform _rect, float _size)
+        public static void SetFootRect(RectTransform _rect, Vector2 _size)
         {
             _rect.anchorMin = _rect.anchorMax = new Vector2(0.5f, 0.5f);
             _rect.pivot = new Vector2(0.5f, 0.08f);
-            _rect.sizeDelta = new Vector2(_size, _size);
+            _rect.sizeDelta = _size;
         }
 
     }

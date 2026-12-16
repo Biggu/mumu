@@ -19,6 +19,8 @@ namespace mumu
         private CharacterData goalCharacter = null;
         private CharacterData playerCharacter = null;
         private PuzzlePath path = null;
+        /// <summary>このマップのチェックポイントに出すパグの ID（通る順）</summary>
+        private List<int> checkpointPugIds = new List<int>();
 
         private MapLayout layout = null;
         private TilePicker picker = null;
@@ -897,17 +899,37 @@ namespace mumu
         }
 
         /// <summary>
+        /// クリア時、走るパグを Goal へ向かう速さにする
+        /// </summary>
+        public void StartGoalWalk()
+        {
+            markers.PlayerPug.UseGoalSpeed();
+        }
+
+        /// <summary>
+        /// 走るパグの位置（GetGoalPosition と同じ座標系）
+        /// </summary>
+        public Vector2 GetPlayerPugPosition()
+        {
+            return markers.PlayerPug.Position;
+        }
+
+        /// <summary>
+        /// 走るパグが先端に着いたか（パグがいなければ true）
+        /// </summary>
+        public bool IsPlayerArrived()
+        {
+            PlayerPug pug = markers.PlayerPug;
+            return pug == null || pug.IsArrived;
+        }
+
+        /// <summary>
         /// クリア演出（MapClearSequence に任せる）
         /// </summary>
         /// <param name="_token"></param>
         public UniTask PlayClearAsync(CancellationToken _token)
         {
-            Action markGoalCleared = null;
-            if (mapData.TryFindBlock(eBlockType.Goal, out Vector2Int goal))
-            {
-                markGoalCleared = () => getBlock(goal).SetCleared(true);
-            }
-            return clearSequence.PlayAsync(markers.PlayerPug, markGoalCleared, path.Cells, getBlock, _token);
+            return clearSequence.PlayAsync(markers.PlayerPug, _token);
         }
 
         /// <summary>
@@ -942,10 +964,42 @@ namespace mumu
 
             blockView = new MapBlockView(layout);
             blockView.Create(blockPrefab, generateManager, mapData);
-            blockView.ApplyMap(mapData, sprites, goalCharacter, path.Checkpoints);
+            checkpointPugIds = pickCheckpointPugIds(path.Checkpoints.Count);
+            blockView.ApplyMap(mapData, sprites, path.Checkpoints, checkpointPugIds);
             blockView.ApplyBasePath(mapData);
             markers.Create(mapRoot.transform, playerCharacter, path, getBlock);
             refreshPath();
+        }
+
+        /// <summary>
+        /// チェックポイントのパグの ID を、重ならないようにマップごとに選ぶ
+        /// </summary>
+        /// <param name="_count"></param>
+        private List<int> pickCheckpointPugIds(int _count)
+        {
+            var pool = new List<int>();
+            for (int id = BlockCheckpointStar.CheckpointPugFirstId; id <= BlockCheckpointStar.CheckpointPugLastId; id++)
+            {
+                pool.Add(id);
+            }
+
+            var result = new List<int>();
+            for (int i = 0; i < _count; i++)
+            {
+                int index = UnityEngine.Random.Range(0, pool.Count);
+                result.Add(pool[index]);
+                pool.RemoveAt(index);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 通る順 _order 番目（0 から）のチェックポイントのパグの ID
+        /// </summary>
+        /// <param name="_order"></param>
+        public int GetCheckpointPugId(int _order)
+        {
+            return checkpointPugIds[_order];
         }
 
         /// <summary>
@@ -963,7 +1017,7 @@ namespace mumu
         /// <param name="_cell"></param>
         private Vector2 getTopFacePosition(Vector2Int _cell)
         {
-            return layout.TopFacePosition(_cell, getBlock(_cell).IsRaised);
+            return layout.TopFacePosition(_cell);
         }
 
         /// <summary>
@@ -972,7 +1026,7 @@ namespace mumu
         /// <param name="_cell"></param>
         private Vector2 judgeTopCenter(Vector2Int _cell)
         {
-            return layout.JudgeTopCenter(_cell, getBlock(_cell).IsRaised);
+            return layout.JudgeTopCenter(_cell);
         }
 
         /// <summary>

@@ -11,15 +11,9 @@ namespace mumu
     /// </summary>
     public class GameHeaderPart : MonoBehaviour
     {
-        /// <summary>★</summary>
+        /// <summary>チェックポイントのパグの枠（通った順に、そのチェックポイントのパグを出す）</summary>
         [SerializeField]
         private Image[] stars = null;
-        /// <summary>点いた★の画像</summary>
-        [SerializeField]
-        private Sprite starOn = null;
-        /// <summary>消えた★の画像</summary>
-        [SerializeField]
-        private Sprite starOff = null;
         /// <summary>PERFECT の王冠</summary>
         [SerializeField]
         private Image crownImage = null;
@@ -66,7 +60,7 @@ namespace mumu
         public void Init(InGameMap _map)
         {
             map = _map;
-            setStars(map.Path.StarCount, false);
+            setStars(map.Path.PassedCheckpointCount, false);
             setCrown(false);
             updateBones();
         }
@@ -86,7 +80,7 @@ namespace mumu
         {
             if (!map.Path.IsCleared)
             {
-                setStars(map.Path.StarCount, true);
+                setStars(map.Path.PassedCheckpointCount, true);
             }
             updateBones();
         }
@@ -107,11 +101,13 @@ namespace mumu
         public async UniTask<bool> PlayStarsAsync(bool _isNoRewind, Func<bool> _isSkipRequested)
         {
             int starCount = map.Path.StarCount;
-            setStars(starCount, false);
-            for (int i = 0; i < starCount && i < stars.Length; i++)
+            // チェックポイントの数より多く点けない（チェックポイントが少ないマップでも範囲外にならない）
+            int shownCount = Math.Min(starCount, map.Path.Checkpoints.Count);
+            setStars(0, false);
+            for (int i = 0; i < shownCount && i < stars.Length; i++)
             {
                 CommonUtility.PlaySe(eSe.StarPing);
-                punchStar(i);
+                showStar(i);
                 if (await CommonUtility.WaitOrSkipAsync(CommonDefine.ClearStarInterval, _isSkipRequested, destroyCancellationToken))
                 {
                     return true;
@@ -191,7 +187,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// ★の点灯数を反映
+        /// 通ったチェックポイントの数だけ、パグの枠を出す
         /// </summary>
         /// <param name="_count"></param>
         /// <param name="_animate"></param>
@@ -200,9 +196,13 @@ namespace mumu
             for (int i = 0; i < stars.Length; i++)
             {
                 bool isLit = i < _count;
-                stars[i].sprite = isLit ? starOn : starOff;
+                stars[i].gameObject.SetActive(isLit);
+                if (isLit)
+                {
+                    stars[i].sprite = checkpointIcon(i);
+                }
 
-                // 新しく点いた★だけ跳ねる
+                // 新しく出た枠だけ跳ねる
                 if (_animate && isLit && i >= litStarCount)
                 {
                     punchStar(i);
@@ -212,7 +212,27 @@ namespace mumu
         }
 
         /// <summary>
-        /// ★を跳ねさせる
+        /// 枠に、そのチェックポイントのパグを出して跳ねさせる（結果画面の1つずつ表示）
+        /// </summary>
+        /// <param name="_index"></param>
+        private void showStar(int _index)
+        {
+            stars[_index].gameObject.SetActive(true);
+            stars[_index].sprite = checkpointIcon(_index);
+            punchStar(_index);
+        }
+
+        /// <summary>
+        /// 通る順 _index 番目のチェックポイントのパグのアイコン
+        /// </summary>
+        /// <param name="_index"></param>
+        private Sprite checkpointIcon(int _index)
+        {
+            return Resources.Load<Sprite>("Sprites/Icons/icon_" + map.GetCheckpointPugId(_index).ToString("D6"));
+        }
+
+        /// <summary>
+        /// 枠を跳ねさせる
         /// </summary>
         /// <param name="_index"></param>
         private void punchStar(int _index)

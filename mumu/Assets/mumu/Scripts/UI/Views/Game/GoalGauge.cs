@@ -29,7 +29,6 @@ namespace mumu
         [SerializeField]
         private Image pugIcon = null;
 
-        private CharacterUiSpine pugSpine = null;
         private int required = 1;
         private int remaining = -1;
         private bool isCleared = false;
@@ -38,18 +37,11 @@ namespace mumu
         /// 初期化
         /// </summary>
         /// <param name="_required"></param>
-        /// <param name="_goal"></param>
-        public void Setup(int _required, CharacterData _goal)
+        public void Setup(int _required)
         {
             required = Mathf.Max(1, _required);
             remaining = -1;
             isCleared = false;
-
-            if (pugIcon != null)
-            {
-                pugSpine = CharacterUiSpine.Attach(pugIcon.gameObject, _goal.Id);
-                pugSpine.PlayMotion(CommonDefine.Motion.IdleFront);
-            }
             SetRemaining(_required, false);
         }
 
@@ -91,10 +83,6 @@ namespace mumu
                 UiTween.PunchScale(pugIcon.transform, Vector3.one, OpenPunchAmount, OpenPunchDuration, destroyCancellationToken).Forget();
             }
 
-            if (_isCleared && !isCleared && pugSpine != null)
-            {
-                pugSpine.PlayMotion(CommonDefine.Motion.HappyFront);
-            }
             isCleared = _isCleared;
         }
     }

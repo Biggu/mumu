@@ -79,16 +79,26 @@ namespace mumu
         [Min(0)]
         public int HintMinHiddenToUse = 10;
 
-        [Header("パグの動き（経路を走る速さ。1 = 1マス/秒）")]
+        [Header("パグの動き（ゲーム中に経路を走る速さ。1 = 1マス/秒）")]
         [Tooltip("基本の速さ（マス/秒）")]
         [Min(0.1f)]
-        public float PugBaseSpeed = 8f;
+        public float PugBaseSpeed = 3f;
         [Tooltip("遅れているマス1つごとに足す速さ（マス/秒）。遅れるほど速く走る")]
         [Min(0f)]
         public float PugCatchUpSpeed = 3f;
         [Tooltip("最高速度（マス/秒）")]
         [Min(0.1f)]
-        public float PugMaxSpeed = 30f;
+        public float PugMaxSpeed = 6f;
+        [Header("パグの動き（クリア時、Goal へ走る速さ。1 = 1マス/秒）")]
+        [Tooltip("基本の速さ（マス/秒）")]
+        [Min(0.1f)]
+        public float GoalPugBaseSpeed = 6f;
+        [Tooltip("遅れているマス1つごとに足す速さ（マス/秒）。遅れるほど速く走る")]
+        [Min(0f)]
+        public float GoalPugCatchUpSpeed = 3f;
+        [Tooltip("最高速度（マス/秒）")]
+        [Min(0.1f)]
+        public float GoalPugMaxSpeed = 16f;
         [Header("タッチパッド（通常のドラッグを始めた場所に出る丸）")]
         [Tooltip("丸の大きさ（ピクセル）")]
         public float TouchPadSize = 60f;

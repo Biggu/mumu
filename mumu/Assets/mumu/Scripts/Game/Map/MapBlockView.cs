@@ -8,8 +8,6 @@ namespace mumu
     /// </summary>
     public class MapBlockView
     {
-        /// <summary>経路の先端からこのマス数以内に来たら Goal の子が泣きやむ</summary>
-        private const int GoalNoticeDistance = 3;
         private readonly MapLayout layout;
         private readonly GimmickSync gimmickSync = new GimmickSync();
         private Block[,] blocks = null;
@@ -110,9 +108,9 @@ namespace mumu
         /// </summary>
         /// <param name="_mapData"></param>
         /// <param name="_sprites"></param>
-        /// <param name="_goalCharacter"></param>
         /// <param name="_checkpoints"></param>
-        public void ApplyMap(MapData _mapData, ThemeSprites _sprites, CharacterData _goalCharacter, IReadOnlyList<Vector2Int> _checkpoints)
+        /// <param name="_checkpointPugIds"></param>
+        public void ApplyMap(MapData _mapData, ThemeSprites _sprites, IReadOnlyList<Vector2Int> _checkpoints, IReadOnlyList<int> _checkpointPugIds)
         {
             buildRing(_mapData, _sprites);
             applyObstructPaths(_mapData);
@@ -126,14 +124,13 @@ namespace mumu
                     // 通れないブロックには短いデコ（小さいデコ 4〜7）を置く。Setup より前に決める
                     block.SetDecoChoice(_mapData.themeId, BlockTypeUtility.IsObstruct(type) ? TallDecoCount + hashCell(x, y, _mapData.themeId) % 4 : -1);
                     block.Setup(type, _mapData.GetBlockSubTypes(x, y), _sprites);
-                    block.SetupPug(_goalCharacter);
                     block.SetDecoVisible(!_mapData.IsNearStartOrGoal(x, y));
                 }
             }
 
             for (int i = 0; i < _checkpoints.Count; i++)
             {
-                Get(_checkpoints[i]).SetCheckpoint(i + 1);
+                Get(_checkpoints[i]).SetCheckpoint(i + 1, _checkpointPugIds[i]);
             }
         }
 
@@ -503,18 +500,10 @@ namespace mumu
             IReadOnlyList<Vector2Int> cells = _path.Cells;
             int last = cells.Count - 1;
             int step = _path.IndexOf(_cell);
-            bool isCleared = _path.IsCleared;
             Block block = Get(_cell);
 
             block.SetPathStep(step);
-            block.SetGoalUnlocked(_path.CanEnterGoal);
-            block.SetGoalNoticed(!isCleared && Mathf.Abs(_cell.x - _path.Head.x) + Mathf.Abs(_cell.y - _path.Head.y) <= GoalNoticeDistance);
-
-            // クリア時の喜びは PlayClearAsync で走るパグの到着後に反映
-            if (!isCleared)
-            {
-                block.SetCleared(false);
-            }
+            block.SetPills(_cell == _path.Head, _path.CanEnterGoal, _path.IsCleared);
 
             // ワープで飛んだ所には線を引かない
             Vector2Int toPrevious = step > 0 && !_path.IsWarpArrival(step) ? cells[step - 1] - _cell : Vector2Int.zero;

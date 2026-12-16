@@ -3,8 +3,8 @@
 別のセッションで作業を再開する時に最初に読む資料。ゲームの仕様・作り・決めたこと・ツール・次にやることをまとめている。
 ツールの使い方は [tools/README.md](tools/README.md)。
 
-- プロジェクト: `D:\testshader\testblock\path`（Unity 6000.0.58f2、UGUI、UniTask、Unity Localization、TextMeshPro。以前は `D:\test1\path` だった）
-- 最初のシーン: `Assets/path/Scenes/system.unity`（`SystemManager` → タイトル画面）
+- プロジェクト: `D:\test5\testaimodel`（Unity 6000.0.58f2、UGUI、UniTask、Unity Localization、TextMeshPro、Spine。以前は `D:\testshader\testblock\path`、`D:\test1\path`）。ゲームのコードと素材は `Assets/mumu/`
+- 最初のシーン: `Assets/mumu/Scenes/system.unity`（`SystemManager` → タイトル画面）
 - タイトル: **test tile pallet**
 - 方向性: **シンプル・中毒性・ピクセルアートでかわいい**。タイマー・ライフ・スタミナ・失敗させる手数制限は入れない（いつでも戻せる、のんびりした遊び心地を大事にする）
 
@@ -44,12 +44,12 @@
 - **ドラッグ中の線**: 先端から指の移動量だけ黄色い線を出す（`MapInputController.showDragPreview`）。指が動いていない時は先端の上に小さな点。先端が変わったら線は点に戻る
 - **2本指に切り替え**: ドラッグ中に2本目の指を置くと経路のドラッグは一時停止する。マップは動かさず、2本指で移動・ピンチ。残った1本の指で離すと、そのまま経路のドラッグを再開する（`pauseRouteDrag` / `resumePathDrag`）。長押しの途中で2本目の指を置くと長押しは取り消される（巻き戻しは起きない）
 - **Goal の解放**: 通ったマス数（Start・Goal を除く）が `ウェイポイント数 × 解放率` 以上で Goal に入れる。解放率は難易度で 60%（Lv1）→ 72%（Lv20）→ 84%（Lv40）→ 90%（Lv50）。足りない時に Goal に入ろうとすると「Need N」と揺れる
-- **チェックポイント**: 設計した経路の 25% / 50% / 75% の位置。★が浮いていて、通ると回りながら跳ねる
-- **★**: クリア時に通ったチェックポイント数で ★3（全部）/ ★2（1つ足りない）/ ★1
+- **チェックポイント**: 設計した経路の 25% / 50% / 75% の位置。★の代わりに、1001〜1005 からマップごとに重ならないよう選んだ**チェックポイントのパグ**が浮いている（`InGameMap.pickCheckpointPugIds`、`BlockCheckpointStar`）。通ると喜んで（happy_front）跳ね、戻ると待機（idle_front）に戻る。1001〜1005 はずかん・おにわ・報酬に出ない（CSV の `playable` = 0）
+- **結果**: クリア時に通ったチェックポイント数で ★3（全部）/ ★2（1つ足りない）/ ★1。ヘッダーと結果の3つの枠には、通った順のチェックポイントのパグのアイコン（`Sprites/Icons/icon_001001` など）を出す。冒険で巻き戻さずにクリアした時は大きな★（`showBigStar`）
 - **PERFECT（王冠）**: ★3 かつ 通ったマス数 ≥ 設計した経路の長さ（必ず達成できる条件にしている。全マス埋めは一筆書きできないマップがあるので使わない）
-- 主人公: 男の子のパグ（青い首輪）。経路の先端に座っていて、ドラッグすると線に沿って走る（遅れるほど速く、2マス以上巻き戻すとジャンプ）。チェックポイントで跳ねる
-- Goal: 泣いている女の子のパグ（ピンクのリボン、ご褒美ステージではそのキャラ）。男の子が 3 マス以内に来ると泣きやんでこっちを見る
-- クリア演出: 2匹に寄る → 2匹が喜ぶ → ブロックが順に跳ねる → ★ → 紙吹雪 → 札が CLEAR!/PERFECT! にめくれる → 報酬ダイアログ → 黒フェードで次へ。クリア中はカメラを寄せたあと、ほかの自動移動を止める（`MapViewController.isCameraLocked`）。画面をタップすると、★・札・ボーナスのお知らせを飛ばせる（`GameView.Update`）
+- 主人公: 男の子のパグ（青い首輪）。経路の先端に座っていて、ドラッグすると線に沿って走る（遅れるほど速く、2マス以上巻き戻すとジャンプ）。止まったら最後に歩いた向きの待機（idle_front / rear / left / right。`PlayerPug.idleMotionOf`）
+- Goal: キャラは出さない（Goal のパグ・cage は削除）。目印は解放前が赤（`Block.redPilla`）、解放後は緑（`greenPilla`）。先端が Start にいる間は Start も緑
+- クリア演出: 走るパグへカメラを寄せ（0.5 秒）そのまま追いかける（到着まで時間制限なし）→ Goal へ寄る（0.8 秒）→ 男の子が喜ぶ → ★ → 紙吹雪 → 札が CLEAR!/PERFECT! にめくれる → 報酬ダイアログ → 黒フェードで次へ。ブロックは跳ねない（持ち上げ・跳ねのアニメは無し）。クリア中はカメラのロックでほかの自動移動を止める（`MapViewController.isCameraLocked`）。画面をタップすると、追いかけ・★・札・ボーナスのお知らせを飛ばせる（`GameView.Update`、`isClearSkipRequested`）。Goal へ寄る動きと走るパグの到着待ちは飛ばせない。テーマのおはなしは今は出さない（`GameView` の呼び出しをコメントアウト。次のバージョンで表示）
 
 操作（`Game/Input/MapInputController.cs`。数値は `Resources/Settings/UserControlSetting.asset`（`UserControlSetting`））:
 - **1本指で押した時に動きが決まる**（`beginSinglePointerRouteInput`）。指から一番近いブロック（枠・空き・水を含む）が `LongPressCancelRange`（既定 2 マス）以内なら Long Press、遠ければ Drag。指を動かしても切り替わらない。待ち時間はない
@@ -68,7 +68,7 @@
 - **巻き戻しの許可ボタン（`GameView.rewindToggleButton`）**: 初期は禁止。ON で許可、OFF の間は長押し・短く押すでの巻き戻しは候補に入らない（一番近いブロックが戻すマスなら「今は戻せません」を出す）。1つ戻すボタンとドラッグの1マス戻しは変わらない（`InGameMap.SetRewindAllowed`）。多く戻す時の確認は `RewindConfirmCount`（既定 10）より多い時に出る（`InGameMap.applyMove`）
 - **タッチパッド**: 通常のドラッグを始めた場所に丸を出す（`TouchPadEnabled`、`TouchPadSize` 60px、`TouchPadAlpha` 0.25）。先端から `TouchPadHideNearHead`（120px）以内なら出さない。指を離すと消える
 - **色**（すべて `UserControlSetting`）: 歩いた道と進める道は `PathColor`、進めない道は `BlockedColor`、戻すマスは `RewindColor`、目標の印は進む `TargetMarkerColor`・戻す `RewindTargetMarkerColor`、ヒントの線は `HintLineColor`、枠の光は `NextStepColor` / `NextStepBlockedColor` / `InteractableColor`
-- **パグの速さ**（`PlayerPug`、マス/秒）: `PugBaseSpeed` 8、遅れ1マスごとに `PugCatchUpSpeed` 3 を足す、`PugMaxSpeed` 30 が上限
+- **パグの速さ**（`PlayerPug`、マス/秒）: ゲーム中は `PugBaseSpeed` 3、遅れ1マスごとに `PugCatchUpSpeed` 3 を足す、`PugMaxSpeed` 6 が上限。クリアで Goal へ走る時は `GoalPugBaseSpeed` 6 / `GoalPugCatchUpSpeed` 3 / `GoalPugMaxSpeed` 16（`PlayerPug.UseGoalSpeed`）。数値は `UserControlSetting.asset`
 - 進めない時（ギミックの決まり違い・扉・Goal 未解放）は先端のブロックが横に揺れて Refused 音（`Block.PlayShake`、`RefusalFeedback`）
 
 ---
@@ -164,7 +164,7 @@ Game の ☰ → 設定ポップアップ（SE / BGM / やりなおす / タイ�
 - **おさんぽ**: 1日 5 回は日替わりシード（日付と回数から決まる、同じ日の同じ回は誰でも同じ）で、クリア時 20% でノーマルパグがもらえる（抽選はマップを決めた時、当たりなら Goal でその子が待つ、やりなおしても同じ）。回数はクリアで数える。6 回目からは完全ランダムで報酬なし。5 回目のクリア後と、その後にタイトルで押した時にお知らせ。難易度は冒険の今の難易度 ±10。札は「おさんぽ 2/5」→ 以降「ステージ ???」
 - **ずかん**: おにわの下のボタンで大きなポップアップ。全キャラのグリッド（tier の色の台・★・持っている数・まだの子は NEW・交換ボタン）。押すと はい／いいえ で確認してほねと交換（`PugBookPopup`、Prefabs/Popup/pug_book）。交換したらおにわを開き直して新しい子を出す
 - **おにわ（箱庭）**: 10x10 の草原にもらったパグ全員（重複も、最大 30）が座る・1〜4 マス歩く・お昼寝（目を閉じて z が浮かぶ、15%）・ほかの子のとなりまでついて歩く（ときどき）を繰り返す。となり同士で座るとハート。タップで起きて跳ねて名前の吹き出し
-- ゲーム画面のヘッダー: Goal 解放までの残りゲージ（数が減るとハートが上がる、左端に Goal の子）・王冠・★3・メニューボタン・下にステージ札
+- ゲーム画面のヘッダー: Goal までの残り手数・王冠・チェックポイントのパグのアイコン 3 つ（通った順）・メニューボタン・下にステージ札。Goal ゲージ（`GoalGauge`）は今はどこからも使われていない
 - **横切る生き物**: ゲーム・タイトル・おにわで 6〜14 秒ごとにテーマの生き物が横切る（`AmbientCritters`、テーマとの対応は `ThemeDefine.GetCritter`）
 - 画面切り替えは `ViewManager`（`Resources/Prefabs/View/{eViewType}`）。フェード付きは `ToNextStage` / `RetryStage` / `ToTitleWithFade` / `ToStageMapWithFade` / `ToGameWithFade`
 - **雰囲気の粒**（`AmbientParticles`）: テーマごとのプレハブ `Prefabs/Ambient/ambient_{id:000}`（ParticleSystem、レイヤー `UI`、Sorting Layer `Effect`）を `EffectManager` の `effectRoot` の下に出す。同時に1つだけ（新しく出す時に前のものを消す）。粒の動き・色・大きさはプレハブで直す（コードは出す範囲だけ決める）。夜のテーマは別プレハブ（20〜32）。office（14）は粒なし。`AmbientParticlesBuilder` は未作成のプレハブだけ作る
@@ -177,8 +177,7 @@ Game の ☰ → 設定ポップアップ（SE / BGM / やりなおす / タイ�
 ## 4. フォルダ構成
 
 ```
-Assets/path/
-  Animation/Block/      ブロックの Animator（BlockAnimatorBuilder が作る。Down / Up / PopUp / Drop）
+Assets/mumu/
   Fonts/DotGothic16/    フォント（TMP の動的フォント。UI で使う）
   Localization/         Locales, Tables（UI テーブル）, TextSetting.asset
   Scenes/system.unity
@@ -197,10 +196,10 @@ Assets/path/
     Define/    CommonDefine（共通の定数）, MumuEnum（eBlockType, eBlockSubType, eSe, BlockTypeUtility など）
     DebugTools/  DebugOverlay（デバッグ画面。D キーで開閉）, DebugItem, DebugTools, GimmickTestMap
     Spine/     CharacterUiSpine（パグの Spine 表示・動き）, CharacterHeadIcon（頭のアイコン。1 回だけ作る）, CharacterSetting（パグの大きさ。Resources/Settings）
-    Editor/    Spine/（Spine の編集用。SpineAtlasMotionGenerator, SpineFreeManagerBaseEditor）, ビルダー（BlockAnimatorBuilder, AmbientParticlesBuilder, GoalPugPrefabBuilder, RingBlockPrefabBuilder, UserControlSettingBuilder）, MapDataEditor, DebugMapFile, LocalizationSetup, GenerateLocalizeText, SaveDataMenu, ThemeDecoSheetImporter（デコ 2〜9 を 1 枚の静止画として取り込む）, ApplySpriteAtlas（テーマごとのデコのアトラス）, SystemSceneStartup, EditorAssetUtility, EditorBuildStamp, MumuButtonEditor
+    Editor/    Spine/（Spine の編集用。SpineAtlasMotionGenerator, SpineFreeManagerBaseEditor）, PugIconGenerator（Tool > Generate Pug Icons。パグのアイコン 64x64）, MapBatchUtility・MapGenBatchWindow・MapTestBatchWindow（マップの一括生成・テスト）, MapDataEditor, DebugMapFile, LocalizationSetup, GenerateLocalizeText, SaveDataMenu, ThemeDecoSheetImporter（デコ 2〜9 を 1 枚の静止画として取り込む）, ApplySpriteAtlas（テーマごとのデコのアトラス）, SystemSceneStartup, EditorAssetUtility, EditorBuildStamp, MumuButtonEditor
     Game/      ゲームの中身（盤面・ギミック・パグ・入力）
       Map/      InGameMap（統括・公開 API）, MapBlockView（ブロックと枠の配置・表示順）, MapGenerateManager（ブロック・枠・表示順の親 `_viewOrder` の生成。マップの GameObject に付ける）, RingBlock（枠の土台）, RingDeco（枠のデコ・影）, DecoSetting（デコの大きさと位置。ThemeId -1 が既定）, LongRoute（長押しの道）, MapPathInput（押す・ドラッグ・1マス進める）, MapMarkers（走るパグと矢印）, MoveSound（移動の効果音）, MapDebugTools, MapLayout（マスの位置・上面・範囲）, TilePicker（画面→マス）, RefusalFeedback（進めなかった演出）, MapClearSequence（クリア演出）, PuzzlePath（経路の並び）, IsoDepth（描画順）, PointArrow, ePressTarget, HintPlan（ヒント）
-      Block/    Block（prefab の部品と公開 API）, BlockPathView（線・足あと・光る枠）, BlockPugView（Goal のパグ）, BlockCheckpointStar（★）, BlockShake（横揺れ）
+      Block/    Block（prefab の部品と公開 API。Goal の目印 redPilla / greenPilla、上げ幅 PaddingY）, BlockPathView（線・足あと・光る枠）, BlockCheckpointStar（チェックポイントのパグ。ふわふわ・跳ね・待機と喜び）, BlockShake（横揺れ）
       Gimmick/  ギミックの決まりと見た目。新しいギミックはここに足す: GimmickUtility, GimmickMaster・GimmickCounts（CSV と数）, GimmickPlacer, PathRules, GimmickSync, GimmickSprites, BlockGimmickView, BlockFloatingItems, GimmickSetting（見た目の数値。Resources/Settings）
       Input/    MapInputController（指の振り分け・経路ドラッグ・長押し・タップ）, UserControlSetting（操作と動きの数値。Resources/Settings）, MapViewController（移動・拡大縮小・カメラのロック）, IMapCameraTarget, TapDetector
       Pug/      PlayerPug（経路を走るパグ）
@@ -224,7 +223,8 @@ Assets/path/
     MapData/      map_list.csv, maps/map_000001〜000500.csv
     MasterData/   character.csv（501 匹）, gimmick.csv
     Prefabs/      Ambient/（雰囲気の粒、テーマごと 31 個（昼 18・夜 13）。ParticleSystem）, Common/（big_star, fade, player_pug, pug_book_scroll_item, stage_pug）, InGame/block, Popup/（bone_bonus, confirm_dialog, message_dialog, notification, pug_book, settings_popup, theme_story, toast）, View/（Title, Game, Garden, StageMap）
-    Settings/     UserControlSetting.asset（操作と動きの数値）, DecoSetting.asset（デコの大きさと位置）, GimmickSetting.asset（ギミックの大きさ・位置・動き）, CharacterSetting.asset（パグの表示サイズ・★の位置）
+    Settings/     UserControlSetting.asset（操作と動きの数値・パグの速さ（ゲーム用と Goal 用））, DecoSetting.asset（デコの大きさと位置）, GimmickSetting.asset（ギミックの大きさ・位置・動き）, CharacterSetting.asset（パグの表示サイズ（Vector2）・箱庭の★の位置）, MapLayoutSetting.asset（マップの余白・経路の太さ・上げ幅（PaddingY））
+    Sprites/Icons/ チェックポイントのパグのアイコン（icon_001001〜001005。`Tool > Generate Pug Icons` で作る）
     Material/     TreeSway3D（高いデコの揺れ。頂点を動かす）, DecoSimple（試し用。揺れなし）
     Atlas/        （`ApplySpriteAtlas` が作るテーマごとのデコのアトラス。ゲームはまだ元の画像を読んでいる）
     Sound/SE/     se_000001〜000028（wav。番号の意味は `eSe`）
@@ -248,15 +248,17 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 - Walkable と Bridge が通れる。Obstruct1〜4 は通れないブロックで、テーマの土台 11 を使う（デコは出さない）。Start・Goal の周り 3x3 の障害物はデコを出さない（隠れないように）
 
 ### MasterData/character.csv
-`id,name_ja,name_en,sprite,tier,fur,outfit,marking`
-- **501 匹**: tier1 177 / tier2 169 / tier3 114 / tier4 19 / tier5 20 / tier6 2（500 パグツー、501 パグワン）。1〜149 は名前つき、150〜499 は仮の名前 `毛色[-模様]_衣装_tier_id`（あとでユーザーが直す）
+`id,name_ja,name_en,sprite,tier,fur,outfit,marking,playable`
+- **現在 141 行**（1〜136 のパグ + 1001〜1005 のチェックポイント用）。1〜136 は仮の名前 `仮001`〜`仮136`（sprite `pug_NNN`）、1001〜1005 も仮の名前（`仮1001`…）。`playable` = 0 は 1001〜1005（ずかん・おにわ・報酬・ガチャに出さない。`CharacterMaster.load` で除外し、チェックポイントだけ使う）
+- tier: 1〜50 と 1001〜1005 → 1 / 51〜70 → 2 / 71〜90 → 3 / 91〜110 → 4 / 111〜135 → 5 / 136 → 6
+- 以下の 501 匹の時の記述（毛色・名前・値段など）は旧データ。現在の並びに合わせて直していない
 - 毛色 24（ふつう 17: fawn, black, cream, apricot, silver, mocha, peach, smoky, caramel, honey, ash, ginger, sand, cocoa, rose, mint, lilac / 特別 5: golden, pink, sky, chocolate, white / tier6: violet, bubblegum）、衣装 32、模様 3（none / white = 胸と顔が白 / spots = ぶち、ぶちは tier +1）
 - tier5 = 特別な毛色 × 特別な衣装（王冠・桜・天使の輪・魔女・イヤーマフ）の残り 20 通り
 - 値段（ほね）: 200 / 500 / 1000 / 5000 / 20000 / 交換不可。おさんぽで当たった時の重み（0.001% 単位、合計 100000）: 59400 / 28000 / 10000 / 2000 / 500（0.5%）/ 100（0.1% = 1匹 0.05%）（`CharacterMaster.TierPrices` / `TierWeights`）
 - **重複はほね**: 持っている子をまたもらったら、代わりに tier ごとのほね 5 / 10 / 20 / 50 / 500 / 10000（`DuplicateBonesByTier`）。ダイアログ「もう なかまだよ！」。持っている子はずかんで交換できない（「もってる」）。仲間は1匹ずつ
 - **tier5・6 はキラキラ**（`PugAura`、tier5 金・tier6 虹色）: おにわ・Goal・連れていくパグ・ずかん・なかまダイアログ
 - **連れていくパグ**: おにわでパグをタップ → 吹き出しの「つれていく」（連れていく子は頭に★、もう一度押すと「はずす」で男の子に戻る）。冒険・おさんぽの経路を走る子とステージマップの子がその子になる（座る・歩く＝走る・喜ぶ）。`save.equippedPugId`（0 = 男の子）
-- 見た目は Spine: `Resources/Spine/{6桁 ID}/c_{6桁 ID}.png`（アトラス `data/character.atlas.txt`、動き `data/character_motion.json`）。`CharacterUiSpine.Attach(対象, ID)` で対象の Image を隠して付ける。動き（`CommonDefine.Motion` に定数）: idle_front・sit_front・happy_front・walk_right・run_left/right（左右は Spine の向き、歩きは右向きに localScale で反転）。Goal のパグは泣き＝待機（idle_front）、近くで sit_front、クリアで happy_front。Goal は報酬の子がいなければ `CharacterMaster.GetRandom()` でマップごとにランダム。主人公の既定は `CharacterMaster.DefaultBoyId`（仮。Spine の 2 を借りている）
+- 見た目は Spine: `Resources/Spine/{6桁 ID}/c_{6桁 ID}.png`（アトラス `data/character.atlas.txt`、動き `data/character_motion.json`）。`CharacterUiSpine.Attach(対象, ID)` で対象の Image を隠して付ける。動き（`CommonDefine.Motion` に定数）: idle_front・sit_front・happy_front・walk_right・run_left/right（左右は Spine の向き、歩きは右向きに localScale で反転）。Goal にはパグを出さない。チェックポイントのパグは待機（idle_front）→ 通ると happy_front → 戻ると idle_front。主人公は止まると最後に歩いた向きの待機（idle_front / rear / left / right）。主人公の既定は `CharacterMaster.DefaultBoyId`（仮。Spine の 2 を借りている）
 - ずかん・なかまダイアログ・おにわの頭のアイコンは `CharacterHeadIcon`（正面の頭の領域 `front_idle_head` を Texture2D に書き出して Sprite にする。キャッシュあり）と tier タブ（選んだ tier のカードだけ作る）
 - fur・outfit・marking は画像を作る時のメモ（ゲームは使わない）
 - 手に入れ方: **おさんぽ**のクリア時（1日5回、20% で当たり → tier の重み → その tier から均等）と、おにわの**ずかん**でほねと交換（まだ持っていない子を選ぶ）。冒険ではもらえない
@@ -284,8 +286,8 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 - **シェーダー**: 高いデコ（`ring_deco_tall` の deco）は `TreeSway3D`（揺れ。頂点を動かす。`_Width` / `_Height` はデコの大きさに合わせる）。小さいデコは既定のマテリアル（揺れない）。試し用に `DecoSimple`（揺れなし）がある
 - **スプライトアトラス**: `path > Apply Sprite Atlas (All Themes)` で、テーマごとのデコ（2〜9）を `Sprites/Atlas/theme_XXXXXX_deco.spriteatlas` にまとめる（余白 8px）。ゲームはまだ元の画像を読んでいるので、アトラスは未使用。`ThemeSprites` をアトラスから読むように変えると、描画をまとめられる
 - 夜のテーマ（20〜33）は昼のテーマをコピーせず、それぞれのテーマの木・デコを使う（テーマごとの色）
-- ブロックはアイソメ。`posX = (x - flippedY) * 30`, `posY = (x + flippedY) * 15`（`flippedY = h-1-y`）、ブロック 60 units、上面判定はひし形、持ち上げ `MapLayout.RaiseHeight` = 6 units（通れないブロックも持ち上がる。浮いて見える点は未解決）、描画順 `SortIndex`
-- パグの表示サイズ（マップ 44・箱庭 44・ステージマップ 64、箱庭の★ 22 と Y 46、ステージマップの Y ずらし 34）は `CharacterSetting`（`Resources/Settings/CharacterSetting.asset`）。pivot (0.5, 0.08) で足元を上面の中心に
+- ブロックはアイソメ。`posX = (x - flippedY) * 30`, `posY = (x + flippedY) * 15`（`flippedY = h-1-y`）、ブロック 60 units、上面判定はひし形、持ち上げは無し（`RaiseHeight` と Up/PopUp/Drop の動きは削除。ブロックは動かない）。見た目の上げ幅だけ `MapLayoutSetting` の `BlockPaddingY`（Start・Goal を含む通るブロック）・`BridgePaddingY`・`WaterPaddingY`・`ObstructPaddingY`・`RingPaddingY`（px。ブロックの body、枠は土台の画像を上へずらす。経路の線は動かない）、描画順 `SortIndex`
+- パグの表示サイズは Vector2（幅・高さ）: 主人公 44×44・チェックポイント 44×44・箱庭 44×44・ステージマップ 64×64。箱庭の★ 22 と Y 46、ステージマップの Y ずらし 34 は `CharacterSetting`（`Resources/Settings/CharacterSetting.asset`）。pivot (0.5, 0.08) で足元を上面の中心に
 - SE（`eSe`、`Sound/SE/se_{6桁}`）: 1 Click（ボタン）/ 3 Bark2（進めない）/ 4 BlockGain（1マス進む）/ 5 BlockGain2（チェックポイント・Goal 解放）/ 6 BlockMinus（巻き戻す）/ 7 WinJingle（クリア）/ 28 AlertChime（今日のおさんぽが終わった）など、全部は `eSe`（`Scripts/Core/Managers/SoundManager.cs`）。`MumuButton` はクリックで Click 音を鳴らす（インスペクターで音の変更・無効化、暗幕は無音）
 - BGM（`Sound/BGM/bgm_{3桁}`）: タイトルは 000（`SoundManager.TitleBgmId`）、テーマ ID 1〜14 は bgm_001〜014、曲のないテーマは 000。おにわはテーマ 1。同じ曲なら流し直さない。bgm_999 は使っていない
 
@@ -306,7 +308,7 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 
 | メニュー | 作るもの | 自動で作り直す目印 |
 |---|---|---|
-| path > Build Block Animator | ブロックの Animator | — |
+| Tool > Generate Pug Icons | `Sprites/Icons/icon_{id:D6}.png`（64x64。頭のアイコンと tier の枠。CSV の id と tier から作る） | 実行した時だけ作る |
 | path > Build Ambient Effects | Prefabs/Ambient/ambient_{id:000}（テーマごとの雰囲気の粒）。Sorting Layer `Game` / `Effect` / `UI` も足す | 未作成のプレハブがある時だけ作る（作成済みは上書きしない） |
 | path > Setup Localization | UI テーブル | キーが足りない時 |
 | path > Apply Sprite Atlas (All Themes) | テーマごとのデコのアトラス（`Sprites/Atlas`） | 実行した時だけ作る（作り直す） |
@@ -363,7 +365,7 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 - おさんぽの日替わりは端末の日付で判定（ずらせば回数が戻る。サーバーなし）
 - 冒険のマップ名は「meadow 1」などの仮
 - 音は今は仮の音（コピー）。名前と内容の決まりは `createsound.txt`（SE 28 個、BGM は 033 まで計画・現在は 000〜014 と 999 がある）
-- **Unity で未確認の新しい操作と演出**（コンパイルは通っている）: 長押しの道（進む・戻る・取り消し・端のパン・印・円）、2本目の指の扱い、タップで進む、クリア中のカメラのロックとタップで飛ばす、冒険の自動スタート、遊び終えたボーナスのお知らせ、デコの大きさ（`DecoSetting`）、高いデコの揺れ（`TreeSway3D`）、ギミックの見た目の設定（`GimmickSetting`）、パグの速さ（`UserControlSetting.PugBaseSpeed` など）
+- **Unity で未確認の新しい操作と演出**（コンパイルは通っている）: 長押しの道（進む・戻る・取り消し・端のパン・印・円）、2本目の指の扱い、タップで進む、クリア中のカメラのロックとタップで飛ばす、冒険の自動スタート、遊び終えたボーナスのお知らせ、デコの大きさ（`DecoSetting`）、高いデコの揺れ（`TreeSway3D`）、ギミックの見た目の設定（`GimmickSetting`）、パグの速さ（`UserControlSetting` のゲーム用・Goal 用）、チェックポイントのパグ（待機・喜び・戻り）、クリアのカメラの追いかけ（タップで飛ばす）、ブロックの上げ幅（`MapLayoutSetting` の PaddingY）、チェックポイントのパグのアイコン（`Tool > Generate Pug Icons`）
 - 長押しの道の止まり方、タップの扱い、パグの速さは、遊んでみて数値（`UserControlSetting`）で調整する前提
 
 ---
@@ -371,6 +373,7 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 ## 12. 次にやること（候補）
 
 1. **Unity で全部の動作確認**（オフラインでビルド・テストは通っているが、実機・エディタ上ではまだ見ていない）
+   - 直近の変更（まだコンパイルしていない）: `block.prefab` の Animator コンポーネントを Unity で外す（コントローラーは削除済みで欠けた参照になる）／`Tool > Generate Pug Icons` を実行／`CharacterSetting` の Vector2 サイズを入れ直す（型が変わったので既定に戻っている可能性）／`UserControlSetting` の速さ（ゲーム用・Goal 用）を遊んで決める／`MapLayoutSetting` の PaddingY を入れる／クリアの追いかけ・Goal へのズームの流れ
    - 今回の追加分: `UserControlSetting` の値が効いているか、`ThemeDecoSheetImporter` で 2〜9 が 1 枚の画像になるか、`Apply Sprite Atlas` が動くか（以前はクラッシュしていた。原因はパッキング前の画像設定と、Sprite Packer 設定の無効化）、`TreeSway3D` で高いデコが見えて揺れるか
    - ギミック 7 種、宝箱、カギと扉、ワープ、こわれる橋 / 501 匹のパグ・キラキラ・おにわで連れていく / 暗号化した保存と古い保存の移行 / 通れないブロックの暗さ（`Block.ObstructTint`）
 2. **リリース用のステージ**（今はテスト用に作った 500 ステージ）: 本番の並びと名前を決める。gimmick.csv の unlock_stage も合わせる。ステージ名を正式に

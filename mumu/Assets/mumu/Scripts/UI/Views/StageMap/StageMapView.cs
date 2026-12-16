@@ -371,14 +371,14 @@ namespace mumu
                 return;
             }
             Image image = go.GetComponent<Image>();
-            float pugSize = CharacterSetting.Current.StageMapPugSize;
-            image.rectTransform.sizeDelta = new Vector2(pugSize, pugSize);
+            Vector2 pugSize = CharacterSetting.Current.StageMapPugSize;
+            image.rectTransform.sizeDelta = pugSize;
             pug = image.rectTransform;
             pug.pivot = new Vector2(0.5f, 0.08f);
             pug.anchoredPosition = _position + new Vector2(0f, CharacterSetting.Current.StageMapPugOffsetY);
             pugSpine = CharacterUiSpine.Attach(go, boy.Id);
             pugSpine.PlayMotion(CommonDefine.Motion.SitFront);
-            PugAura.Attach(pug, boy.Tier, CharacterSetting.Current.StageMapPugSize);
+            PugAura.Attach(pug, boy.Tier, pugSize.x);
         }
 
         /// <summary>

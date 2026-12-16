@@ -64,12 +64,6 @@ namespace mumu
                 pathPoints.Add(_topFacePosition(cells[i]));
             }
 
-            // クリア時は Goal のパグの隣に並ぶ
-            if (_path.IsCleared)
-            {
-                pathPoints[pathPoints.Count - 1] -= new Vector2(Block.GoalPairOffset, 0f);
-            }
-
             if (playerPug != null)
             {
                 playerPug.SetPath(cells, pathPoints);

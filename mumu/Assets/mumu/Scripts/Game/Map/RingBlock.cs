@@ -27,6 +27,7 @@ namespace mumu
             }
             isReady = true;
             baseImage = transform.Find("base").GetComponent<Image>();
+            ((RectTransform)baseImage.transform).anchoredPosition += new Vector2(0f, MapLayoutSetting.Current.RingPaddingY);
             baseImage.raycastTarget = false;
             cellPathImage.raycastTarget = false;
             cellPathImage.gameObject.SetActive(false);

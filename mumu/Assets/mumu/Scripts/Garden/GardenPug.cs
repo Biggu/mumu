@@ -86,7 +86,7 @@ namespace mumu
         /// <param name="_map"></param>
         /// <param name="_cell"></param>
         /// <param name="_size"></param>
-        public static GardenPug Create(Transform _parent, CharacterData _character, GardenMap _map, Vector2Int _cell, float _size)
+        public static GardenPug Create(Transform _parent, CharacterData _character, GardenMap _map, Vector2Int _cell, Vector2 _size)
         {
             var go = new GameObject($"pug_{_character.Id}", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(_parent, false);
@@ -160,7 +160,7 @@ namespace mumu
         /// <param name="_map"></param>
         /// <param name="_cell"></param>
         /// <param name="_size"></param>
-        private void setup(CharacterData _character, GardenMap _map, Vector2Int _cell, float _size)
+        private void setup(CharacterData _character, GardenMap _map, Vector2Int _cell, Vector2 _size)
         {
             character = _character;
             map = _map;
@@ -177,7 +177,7 @@ namespace mumu
             markRect.anchorMin = markRect.anchorMax = new Vector2(0.5f, 0f);
             markRect.anchoredPosition = new Vector2(0f, CharacterSetting.Current.GardenEquippedMarkY);
             equippedMark.SetActive(false);
-            PugAura.Attach(rect, _character.Tier, _size);
+            PugAura.Attach(rect, _character.Tier, _size.x);
 
             // 起動直後に全員が同時に動かないようずらす
             sitTime = Random.Range(0f, maxSitTime);

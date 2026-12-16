@@ -63,7 +63,7 @@ namespace mumu
                     }
 
                     Block block = getBlock(new Vector2Int(x, y));
-                    if (block == null || !isPickable(block.BlockType) || block.SortIndex <= bestSortIndex || !layout.IsInTopFace(_local, new Vector2Int(x, y), block.IsRaised))
+                    if (block == null || !isPickable(block.BlockType) || block.SortIndex <= bestSortIndex || !layout.IsInTopFace(_local, new Vector2Int(x, y)))
                     {
                         continue;
                     }

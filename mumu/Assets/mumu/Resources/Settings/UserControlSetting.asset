@@ -12,31 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa5f7268782bcbe47928a83262f0b1d7, type: 3}
   m_Name: UserControlSetting
   m_EditorClassIdentifier: 
-  DragDelayPerBlock: 0.15
-  DragRewindDelayPerBlock: 0.35
   NoDragRange: 2
-  DragStepRate: 0.5
-  DragPreviewThickness: 8
-  DragPreviewMinLength: 0.5
-  DragPreviewColor: {r: 1, g: 0.82, b: 0.25, a: 0.9}
-  DefaultZoomRate: 1.5
-  MinZoomRate: 0.6
-  MaxZoomRate: 2.5
-  MaxScaleAbsolute: 7
-  PanLimitRate: 0.8
-  FocusDuration: 0.35
-  AutoFocusNearEdge: 1
-  AutoFocusEdgeMarginRate: 0.193
-  AutoFocusCooldown: 0.75
-  ScrollZoomStep: 1.1
-  MaxScrollDelta: 3
-  DoubleTapMoveThreshold: 20
-  DoubleTapMaxDuration: 0.3
-  DoubleTapInterval: 0.35
-  DoubleTapDistance: 80
-  LongPressCommitDelay: 0.2
-  LongPressPanThreshold: 100
-  LongPressPanStep: 120
+  DragStartRange: 1
+  DragAreaScale: 1
+  DragAreaMarginCells: 1.2
   RewindConfirmCount: 10
   LongRewindNoConfirmCount: 3
   TargetMarkerColor: {r: 0.35, g: 0.85, b: 0.35, a: 1}
@@ -50,9 +29,12 @@ MonoBehaviour:
   NextStepBlockedColor: {r: 0.94, g: 0.35, b: 0.35, a: 1}
   HintMinRevealCells: 10
   HintMinHiddenToUse: 10
-  PugBaseSpeed: 8
+  PugBaseSpeed: 3
   PugCatchUpSpeed: 3
-  PugMaxSpeed: 30
+  PugMaxSpeed: 6
+  GoalPugBaseSpeed: 6
+  GoalPugCatchUpSpeed: 3
+  GoalPugMaxSpeed: 16
   TouchPadSize: 250
   TouchPadMaxDistance: 30
   TouchPadAlpha: 0.25

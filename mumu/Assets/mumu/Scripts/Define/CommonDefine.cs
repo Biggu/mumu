@@ -17,7 +17,9 @@ namespace mumu
         public const float ClearZoomWidth = 150f;
         /// <summary>クリア時に寄る時間（秒）</summary>
         public const float ClearZoomDuration = 0.8f;
-        /// <summary>クリア時の寄る位置（上面の中心から2匹の体の中心まで）</summary>
+        /// <summary>クリア時、走るパグへ寄せる時間（秒）</summary>
+        public const float ClearPanDuration = 0.5f;
+        /// <summary>クリア時の寄る位置（Goal の上面の中心から男の子の体の中心まで）</summary>
         public const float ClearZoomOffsetY = 18f;
         /// <summary>クリア演出の後、次のステージへ進むまでの時間（秒）</summary>
         public const float NextStageDelay = 2f;
@@ -49,6 +51,12 @@ namespace mumu
         {
             /// <summary>待機（正面）</summary>
             public const string IdleFront = "idle_front";
+            /// <summary>待機（背面）</summary>
+            public const string IdleRear = "idle_rear";
+            /// <summary>待機（左）</summary>
+            public const string IdleLeft = "idle_left";
+            /// <summary>待機（右）</summary>
+            public const string IdleRight = "idle_right";
             /// <summary>座る（正面）</summary>
             public const string SitFront = "sit_front";
             /// <summary>喜ぶ（正面）</summary>

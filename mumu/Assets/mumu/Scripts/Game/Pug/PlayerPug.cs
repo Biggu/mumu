@@ -58,9 +58,14 @@ namespace mumu
         private bool isHappy = false;
         /// <summary>左を向いているか</summary>
         private bool isFacingLeft = false;
+        /// <summary>止まった時に出す待機の動き（最後に歩いた向き）</summary>
+        private string idleMotion = CommonDefine.Motion.IdleFront;
 
         /// <summary>先端に着いているか</summary>
         public bool IsArrived => points.Count > 0 && targetIndex == points.Count - 1 && position == points[targetIndex];
+
+        /// <summary>今いる位置（マップの座標系。経路の点と同じ）</summary>
+        public Vector2 Position => position;
 
         /// <summary>
         /// 生成（PlayerPug プレハブを読み込んで付ける）
@@ -69,7 +74,7 @@ namespace mumu
         /// <param name="_character"></param>
         /// <param name="_size"></param>
         /// <param name="_cellDistance"></param>
-        public static PlayerPug Create(Transform _parent, CharacterData _character, float _size, float _cellDistance)
+        public static PlayerPug Create(Transform _parent, CharacterData _character, Vector2 _size, float _cellDistance)
         {
             var pug = PartsLoaderManager.Instance.Create(ePart.PlayerPug, _parent).GetComponent<PlayerPug>();
             pug.setup(_character, _size, _cellDistance);
@@ -158,7 +163,7 @@ namespace mumu
         /// <param name="_character"></param>
         /// <param name="_size"></param>
         /// <param name="_cellDistance"></param>
-        private void setup(CharacterData _character, float _size, float _cellDistance)
+        private void setup(CharacterData _character, Vector2 _size, float _cellDistance)
         {
             spine = CharacterUiSpine.Attach(gameObject, _character.Id);
             tier = _character.Tier;
@@ -168,10 +173,21 @@ namespace mumu
             UiFactory.SetFootRect(rect, _size);
 
             cellDistance = Mathf.Max(1f, _cellDistance);
-            PugAura.Attach(rect, tier, _size);
+            PugAura.Attach(rect, tier, _size.x);
             baseSpeed = cellDistance * UserControlSetting.Current.PugBaseSpeed;
             catchUpSpeed = cellDistance * UserControlSetting.Current.PugCatchUpSpeed;
             maxSpeed = cellDistance * UserControlSetting.Current.PugMaxSpeed;
+        }
+
+        /// <summary>
+        /// クリア時、Goal へ走る速さに切り替える
+        /// </summary>
+        public void UseGoalSpeed()
+        {
+            UserControlSetting setting = UserControlSetting.Current;
+            baseSpeed = cellDistance * setting.GoalPugBaseSpeed;
+            catchUpSpeed = cellDistance * setting.GoalPugCatchUpSpeed;
+            maxSpeed = cellDistance * setting.GoalPugMaxSpeed;
         }
 
         /// <summary>
@@ -260,6 +276,23 @@ namespace mumu
             {
                 isFacingLeft = _toTarget.x < 0f;
             }
+            if (_distance > 0.01f)
+            {
+                idleMotion = idleMotionOf(_toTarget);
+            }
+        }
+
+        /// <summary>
+        /// 進んだ向きの待機の動き（左右が多ければ左右、そうでなければ背面か正面）
+        /// </summary>
+        /// <param name="_toTarget"></param>
+        private static string idleMotionOf(Vector2 _toTarget)
+        {
+            if (Mathf.Abs(_toTarget.x) >= Mathf.Abs(_toTarget.y))
+            {
+                return _toTarget.x < 0f ? CommonDefine.Motion.IdleLeft : CommonDefine.Motion.IdleRight;
+            }
+            return _toTarget.y > 0f ? CommonDefine.Motion.IdleRear : CommonDefine.Motion.IdleFront;
         }
 
         /// <summary>
@@ -352,7 +385,7 @@ namespace mumu
             }
             else
             {
-                spine.PlayMotion(CommonDefine.Motion.SitFront);
+                spine.PlayMotion(idleMotion);
             }
         }
     }

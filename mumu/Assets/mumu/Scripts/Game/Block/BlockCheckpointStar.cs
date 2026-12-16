@@ -6,12 +6,13 @@ using UnityEngine.UI;
 namespace mumu
 {
     /// <summary>
-    /// チェックポイントの★（ブロックの上でふわふわ動き、通過時は回りながら跳ねる）
+    /// チェックポイントのパグ（ブロックの上でふわふわ動き、通過時は回りながら跳ねる）
     /// </summary>
     public class BlockCheckpointStar
     {
-        private const string CheckpointStarPath = "Sprites/UI/base_ui/ui_star_on";
-        private const float CheckpointStarSize = 28f;
+        /// <summary>チェックポイントに出すパグの ID の範囲（マップごとに重ならないように選ぶ）</summary>
+        public const int CheckpointPugFirstId = 1001;
+        public const int CheckpointPugLastId = 1005;
         /// <summary>ブロックの中心から★の中心までの高さ（持ち上げは body の移動に含まれる）</summary>
         private const float CheckpointStarY = 44f;
         private const float CheckpointStarBob = 3f;
@@ -23,10 +24,9 @@ namespace mumu
         private const float CheckpointJumpScale = 0.8f;
         private const float CheckpointJumpDuration = 0.6f;
 
-        private static Sprite starSprite = null;
-
         private readonly CancellationToken destroyToken;
         private Image image = null;
+        private CharacterUiSpine spine = null;
         /// <summary>ふわふわの位相（ブロックの順番でずらす）</summary>
         private float phase = 0f;
         private bool isPassed = false;
@@ -46,14 +46,17 @@ namespace mumu
         public bool IsCreated => image != null;
 
         /// <summary>
-        /// ★を作ってふわふわさせる
+        /// パグを作ってふわふわさせる
         /// </summary>
         /// <param name="_parent"></param>
         /// <param name="_sortIndex"></param>
-        public void Create(Transform _parent, int _sortIndex)
+        /// <param name="_pugId"></param>
+        public void Create(Transform _parent, int _sortIndex, int _pugId)
         {
             phase = _sortIndex;
-            image = UiFactory.CreateImage("checkpointStar", _parent, SpriteUtility.LoadCached(ref starSprite, CheckpointStarPath), CheckpointStarSize);
+            image = UiFactory.CreateImage("checkpointPug", _parent, null, CharacterSetting.Current.CheckpointPugSize);
+            spine = CharacterUiSpine.Attach(image.gameObject, _pugId);
+            spine.PlayMotion(CommonDefine.Motion.IdleFront);
             starAsync(TokenUtility.Restart(ref cts, destroyToken)).Forget();
         }
 
@@ -76,6 +79,10 @@ namespace mumu
         /// <param name="_passedTime"></param>
         public void SetPassed(bool _isPassed, float _passedTime)
         {
+            if (spine != null && _isPassed != isPassed)
+            {
+                spine.PlayMotion(_isPassed ? CommonDefine.Motion.HappyFront : CommonDefine.Motion.IdleFront);
+            }
             isPassed = _isPassed;
             passedTime = _passedTime;
         }
