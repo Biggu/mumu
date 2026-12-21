@@ -16,16 +16,6 @@ namespace mumu
             }
         }
 
-        /// <summary>巻き戻しを許可しているか（ゲーム画面の巻き戻しボタン）</summary>
-        public static bool IsRewindAllowed
-        {
-            get => SaveDataManager.Data.isRewindAllowed;
-            set
-            {
-                SaveDataManager.Data.isRewindAllowed = value;
-                SaveDataManager.Save();
-            }
-        }
 
         /// <summary>BGM を鳴らすか</summary>
         public static bool IsBgmEnabled

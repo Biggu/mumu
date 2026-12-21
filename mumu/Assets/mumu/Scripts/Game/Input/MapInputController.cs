@@ -48,10 +48,12 @@ namespace mumu
         private readonly List<Vector2Int> manualRoute = new List<Vector2Int>();
         /// <summary>指が経路の上（戻る側）にあるか。戻る時は長押しと同じく道を自動で探す</summary>
         private bool isManualRewind = false;
+        /// <summary>隣のマスの向き（上下左右）</summary>
+        private static readonly Vector2Int[] stepDirections = { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
+        /// <summary>1回の動きで進む（戻る）最大のマス数</summary>
+        private const int MaxStepsPerMove = 100;
         /// <summary>描いている指の画面上の位置（目標の印をここに置く）</summary>
         private Vector2 manualScreenPosition = Vector2.zero;
-        /// <summary>巻き戻しが禁止の知らせを、今の道で出したか（何度も出さない）</summary>
-        private bool isRewindOffNoticed = false;
 
         /// <summary>操作の円（ドラッグ・長押しの間だけ出す）</summary>
         private Image dragArea = null;
@@ -63,6 +65,10 @@ namespace mumu
         private const float DragAreaAnimSeconds = 0.2f;
         /// <summary>操作の円の出具合（0 = 消えている、1 = 出ている）</summary>
         private float dragAreaRate = 0f;
+        /// <summary>ドラッグで描く線（先端から指まで）の画像</summary>
+        private Image dragLineImage = null;
+        /// <summary>ドラッグで描く線の RectTransform</summary>
+        private RectTransform dragLineRect = null;
 
         /// <summary>
         /// 操作対象を設定
@@ -71,8 +77,9 @@ namespace mumu
         /// <param name="_map"></param>
         /// <param name="_longTargetMarker"></param>
         /// <param name="_dragArea"></param>
+        /// <param name="_dragLine"></param>
         /// <param name="_mapRoot"></param>
-        public void Setup(MapViewController _view, InGameMap _map, RectTransform _longTargetMarker, Image _dragArea, Transform _mapRoot)
+        public void Setup(MapViewController _view, InGameMap _map, RectTransform _longTargetMarker, Image _dragArea, Image _dragLine, Transform _mapRoot)
         {
             view = _view;
             map = _map;
@@ -85,6 +92,18 @@ namespace mumu
             if (_dragArea.rectTransform.parent != _mapRoot)
             {
                 Debug.LogError("[MapInputController] Drag Area は Map Generate Manager の下に置いてください");
+            }
+            dragLineImage = _dragLine;
+            dragLineRect = _dragLine.rectTransform;
+            dragLineRect.anchorMin = new Vector2(0.5f, 0.5f);
+            dragLineRect.anchorMax = new Vector2(0.5f, 0.5f);
+            // 線は先端の点から伸ばすので、左の端を軸にする
+            dragLineRect.pivot = new Vector2(0f, 0.5f);
+            _dragLine.raycastTarget = false;
+            CommonUtility.SetActiveIfChanged(_dragLine.gameObject, false);
+            if (_dragLine.rectTransform.parent != _mapRoot)
+            {
+                Debug.LogError("[MapInputController] Drag Line は Map Generate Manager の下に置いてください");
             }
             if (_longTargetMarker == null)
             {
@@ -112,6 +131,32 @@ namespace mumu
         {
             updateLongPress();
             updateDragArea();
+            updateDragLine();
+        }
+
+        /// <summary>
+        /// ドラッグで道を描いている間、先端（描いた道の最後のマス）から指まで線を出す
+        /// </summary>
+        private void updateDragLine()
+        {
+            if (!isManual)
+            {
+                CommonUtility.SetActiveIfChanged(dragLineImage.gameObject, false);
+                return;
+            }
+
+            Vector2Int last = manualRoute.Count > 0 ? manualRoute[manualRoute.Count - 1] : map.Path.Head;
+            Vector2 start = map.GetCellPosition(last);
+            Vector2 end = view.ScreenToContentPosition(manualScreenPosition, eventCamera);
+            Vector2 delta = end - start;
+            float length = delta.magnitude;
+
+            UserControlSetting setting = UserControlSetting.Current;
+            CommonUtility.SetActiveIfChanged(dragLineImage.gameObject, length > 0f);
+            dragLineImage.color = setting.DragLineColor;
+            dragLineRect.anchoredPosition = start;
+            dragLineRect.sizeDelta = new Vector2(length, setting.DragLineThickness);
+            dragLineRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
         }
 
         /// <summary>
@@ -166,7 +211,7 @@ namespace mumu
             // 先端を押したら指で道を描く（円の中の時だけ）。それ以外は円の中で長押し
             if (isNearHead(_eventData.position) && map.IsInDragArea(_eventData.position, eventCamera))
             {
-                startManual(_eventData.pointerId);
+                startManual(_eventData.pointerId, _eventData.position);
             }
             else
             {
@@ -298,17 +343,9 @@ namespace mumu
             longPreviewThrough = null;
 
             // 開始時に進む／戻すのどちらの操作かを固定する
-            if (map.TryFindLongTarget(_position, eventCamera, true, true, true, out _, out bool isRewind))
+            if (map.TryFindLongTarget(_position, eventCamera, true, true, out _, out bool isRewind))
             {
-                if (isRewind && !map.IsRewindAllowed)
-                {
-                    map.ShowRewindOffMessage();
-                    isLongRewindOnly = true;
-                }
-                else
-                {
-                    isLongRewindOnly = isRewind;
-                }
+                isLongRewindOnly = isRewind;
             }
             else
             {
@@ -343,7 +380,7 @@ namespace mumu
             }
 
             // 進むモードか戻すモードのどちらかに限る（開始時に決めたモード）。
-            hasLongTargetCell = map.TryFindLongTarget(_screenPosition, eventCamera, !isLongRewindOnly, isLongRewindOnly, false, out Vector2Int cell, out _);
+            hasLongTargetCell = map.TryFindLongTarget(_screenPosition, eventCamera, !isLongRewindOnly, isLongRewindOnly, out Vector2Int cell, out _);
             if (hasLongTargetCell)
             {
                 longTargetCell = cell;
@@ -481,13 +518,15 @@ namespace mumu
         /// ドラッグの道を描き始める（先端を押した）
         /// </summary>
         /// <param name="_pointerId"></param>
-        private void startManual(int _pointerId)
+        /// <param name="_position"></param>
+        private void startManual(int _pointerId, Vector2 _position)
         {
             isManual = true;
             manualPointerId = _pointerId;
+            // 押した位置を先に入れる（線と印が、最初の移動を待たずに正しい位置に出る）
+            manualScreenPosition = _position;
             manualRoute.Clear();
             isManualRewind = false;
-            isRewindOffNoticed = false;
             map.ClearLongTarget();
             refreshManualMarker();
         }
@@ -510,32 +549,16 @@ namespace mumu
                 return;
             }
 
+            // 通った道の上（先端以外）は、先端の近くのマスだけ戻れる
             Vector2Int head = map.Path.Head;
-            if (cell == head)
+            if (cell != head && map.Path.IndexOf(cell) >= 0)
             {
-                manualRoute.Clear();
-                isManualRewind = false;
-                map.ClearLongTarget();
-                refreshManualMarker();
-                return;
-            }
-
-            if (map.Path.IndexOf(cell) >= 0)
-            {
-                manualRoute.Clear();
-                if (!map.IsRewindAllowed)
+                // 通った道は、先端の近くのマスだけ戻れる
+                if (!isDragRewindCell(cell))
                 {
-                    // 知らせは、戻る所に入った最初の1回だけ
-                    if (!isRewindOffNoticed)
-                    {
-                        map.ShowRewindOffMessage();
-                        isRewindOffNoticed = true;
-                    }
-                    isManualRewind = false;
-                    map.ClearLongTarget();
-                    refreshManualMarker();
                     return;
                 }
+                manualRoute.Clear();
                 isManualRewind = true;
                 map.PreviewLongTarget(cell, cell);
                 refreshManualMarker();
@@ -543,78 +566,98 @@ namespace mumu
             }
 
             isManualRewind = false;
-            isRewindOffNoticed = false;
-            addManualCells(cell);
-            map.PreviewRoute(manualRoute);
+            stepManual(_screenPosition);
+            if (manualRoute.Count > 0)
+            {
+                map.PreviewRoute(manualRoute);
+            }
+            else
+            {
+                map.ClearLongTarget();
+            }
             refreshManualMarker();
         }
 
         /// <summary>
-        /// 指のマスまで、同じ行・列の一直線だけ道を伸ばす。途中に通れないマスがあれば何もしない。戻った時はそのマスまで道を切る
+        /// 指の向きに合わせて、隣のマスへ1マスずつ道を伸ばす／一つ前へ戻す。割合を越えた時だけ動く
         /// </summary>
-        /// <param name="_target"></param>
-        private void addManualCells(Vector2Int _target)
+        /// <param name="_screenPosition"></param>
+        private void stepManual(Vector2 _screenPosition)
         {
-            Vector2Int last = manualRoute.Count > 0 ? manualRoute[manualRoute.Count - 1] : map.Path.Head;
-            if (_target == last || (last.x != _target.x && last.y != _target.y))
+            float threshold = UserControlSetting.Current.DragStepThreshold;
+            for (int i = 0; i < MaxStepsPerMove; i++)
             {
-                return;
+                Vector2Int last = manualRoute.Count > 0 ? manualRoute[manualRoute.Count - 1] : map.Path.Head;
+
+                // 一つ前のマス（先端を含む）へ割合まで戻ったら、最後のマスを消す
+                if (manualRoute.Count > 0)
+                {
+                    Vector2Int previous = manualRoute.Count >= 2 ? manualRoute[manualRoute.Count - 2] : map.Path.Head;
+                    if (map.TryGetDragProgress(_screenPosition, eventCamera, last, previous, out float back) && back >= threshold)
+                    {
+                        manualRoute.RemoveAt(manualRoute.Count - 1);
+                        continue;
+                    }
+                }
+
+                // Goal に入ったら、そこで道は終わり
+                if (manualRoute.Count > 0 && map.IsGoalCell(last))
+                {
+                    return;
+                }
+
+                if (!tryNextManualCell(_screenPosition, last, threshold, out Vector2Int next))
+                {
+                    return;
+                }
+                manualRoute.Add(next);
             }
+        }
 
-            Vector2Int step = new Vector2Int(GridUtility.Sign(_target.x - last.x), GridUtility.Sign(_target.y - last.y));
-
-            // 一直線の全マスを先に確かめる（一つでも通れなければ何も変えない）
-            int added = 0;
-            for (Vector2Int cell = last + step; ; cell += step)
+        /// <summary>
+        /// 隣の4マスのうち指が一番向いているマスが、割合まで進んでいて進めるなら、そのマスを返す
+        /// </summary>
+        /// <param name="_screenPosition"></param>
+        /// <param name="_last"></param>
+        /// <param name="_threshold"></param>
+        /// <param name="_next"></param>
+        private bool tryNextManualCell(Vector2 _screenPosition, Vector2Int _last, float _threshold, out Vector2Int _next)
+        {
+            _next = _last;
+            bool found = false;
+            float best = _threshold;
+            foreach (Vector2Int direction in stepDirections)
             {
-                if (!isManualCellClear(cell))
+                Vector2Int cell = _last + direction;
+                if (map.TryGetDragProgress(_screenPosition, eventCamera, _last, cell, out float progress) && progress >= best)
                 {
-                    return;
-                }
-                if (cell == _target)
-                {
-                    break;
-                }
-                // Goal は道の終わりなので、通り抜けない
-                if (map.IsGoalCell(cell))
-                {
-                    return;
-                }
-                // 描いた道の上を戻るマスは、新しく増えるマスではない
-                if (!manualRoute.Contains(cell))
-                {
-                    added++;
-                }
-            }
-
-            // Goal に入るには、描く道を含めて、入る前に必要なマス数が要る
-            if (map.IsGoalCell(_target) && map.Path.MoveCount + manualRoute.Count + added < map.Path.RequiredMoveCount)
-            {
-                return;
-            }
-
-            // 一マスずつ進む。戻った時は、そのマスまで道を切る（そのマスは残す）
-            for (Vector2Int cell = last + step; ; cell += step)
-            {
-                if (cell == map.Path.Head)
-                {
-                    manualRoute.Clear();
-                    return;
-                }
-
-                int existing = manualRoute.IndexOf(cell);
-                if (existing >= 0)
-                {
-                    manualRoute.RemoveRange(existing + 1, manualRoute.Count - existing - 1);
-                    return;
-                }
-
-                manualRoute.Add(cell);
-                if (cell == _target)
-                {
-                    return;
+                    best = progress;
+                    _next = cell;
+                    found = true;
                 }
             }
+            if (!found)
+            {
+                return false;
+            }
+
+            // 通れない・描いた道・先端のマスへは進まない（道は残す）。Goal は必要なマス数が要る
+            if (_next == map.Path.Head || manualRoute.Contains(_next) || !isManualCellClear(_next))
+            {
+                return false;
+            }
+            return !map.IsGoalCell(_next) || map.Path.MoveCount + manualRoute.Count + 1 >= map.Path.RequiredMoveCount;
+        }
+
+        /// <summary>
+        /// ドラッグで通った道を戻れるマスか（先端から NoDragRange マス以内）
+        /// </summary>
+        /// <param name="_cell"></param>
+        private bool isDragRewindCell(Vector2Int _cell)
+        {
+            Vector2Int head = map.Path.Head;
+            int range = UserControlSetting.Current.NoDragRange;
+            return Mathf.Max(Mathf.Abs(_cell.x - head.x), Mathf.Abs(_cell.y - head.y)) <= range;
         }
 
         /// <summary>
@@ -633,7 +676,7 @@ namespace mumu
             }
             if (map.IsGoalCell(_cell))
             {
-                // Goal は、入るのに必要なマス数を addManualCells で確かめる
+                // Goal は、入るのに必要なマス数を tryNextManualCell で確かめる
                 return map.Path.IndexOf(_cell) < 0;
             }
             return map.Path.IndexOf(_cell) < 0 && map.CanLongTarget(_cell);

@@ -24,6 +24,11 @@ namespace mumu
         private const float sleepRate = 0.15f;
         private const float minSleepTime = 4f;
         private const float maxSleepTime = 8f;
+        /// <summary>歩き回る時間（秒）の範囲</summary>
+        private const float minWanderTime = 2f;
+        private const float maxWanderTime = 6f;
+        /// <summary>ほかの子とぶつかる距離（幅に対する倍率）</summary>
+        private const float wanderBumpRate = 0.8f;
         /// <summary>Zzz の出る間隔</summary>
         private const float zzzInterval = 0.9f;
         /// <summary>連れていく子の印（頭の上の★）</summary>
@@ -47,6 +52,8 @@ namespace mumu
         private readonly GardenPugRoute route = new GardenPugRoute();
         private CharacterUiSpine spine = null;
         private RectTransform rect = null;
+        private PugWanderer wanderer = null;
+        private float wanderTime = 0f;
 
         private Vector2Int cell = Vector2Int.zero;
         private Vector2 position = Vector2.zero;
@@ -178,6 +185,8 @@ namespace mumu
             markRect.anchoredPosition = new Vector2(0f, CharacterSetting.Current.GardenEquippedMarkY);
             equippedMark.SetActive(false);
             PugAura.Attach(rect, _character.Tier, _size.x);
+            wanderer = gameObject.AddComponent<PugWanderer>();
+            wanderer.Setup(canStandAt, null, walkSpeed, _size.x * wanderBumpRate);
 
             // 起動直後に全員が同時に動かないようずらす
             sitTime = Random.Range(0f, maxSitTime);
@@ -206,12 +215,25 @@ namespace mumu
                         }
                         else
                         {
-                            planWalk();
+                            startWander();
                         }
                     }
                     break;
                 case eState.Walk:
-                    walk(delta);
+                    if (wanderer.enabled)
+                    {
+                        // 歩き回り中は PugWanderer が動かすので、位置をそれに合わせる
+                        position = rect.anchoredPosition;
+                        cell = map.CellAt(position);
+                        if (stateTime >= wanderTime)
+                        {
+                            sitAgain();
+                        }
+                    }
+                    else
+                    {
+                        walk(delta);
+                    }
                     break;
                 case eState.Happy:
                     hop = Mathf.Abs(Mathf.Sin(stateTime / happyDuration * Mathf.PI * 2f)) * hopHeight;
@@ -245,16 +267,22 @@ namespace mumu
         }
 
         /// <summary>
-        /// となりの草へ数マス歩く（行けなければ座ったまま）
+        /// しばらく歩き回る（ほかの子とぶつかったら揺れて待つ）
         /// </summary>
-        private void planWalk()
+        private void startWander()
         {
-            if (!route.PlanWalk(cell, map))
-            {
-                sitAgain();
-                return;
-            }
+            wanderer.Begin();
+            wanderTime = Random.Range(minWanderTime, maxWanderTime);
             setState(eState.Walk);
+        }
+
+        /// <summary>
+        /// 草の上か（歩き回りの判定用）
+        /// </summary>
+        /// <param name="_position"></param>
+        private bool canStandAt(Vector2 _position)
+        {
+            return map.IsWalkable(map.CellAt(_position));
         }
 
         /// <summary>
@@ -299,6 +327,10 @@ namespace mumu
         /// <param name="_state"></param>
         private void setState(eState _state)
         {
+            if (_state != eState.Walk)
+            {
+                wanderer.End();
+            }
             state = _state;
             stateTime = 0f;
             nextZzzTime = 0f;

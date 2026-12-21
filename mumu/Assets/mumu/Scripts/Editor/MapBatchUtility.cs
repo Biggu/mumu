@@ -210,7 +210,7 @@ namespace mumu
                 int learned = _id < firstUnlockStage + 1 ? 0 : Math.Min(UnlockOrder.Length, (_id - firstUnlockStage - 1) / RangeSize + 1);
                 setting.Gimmicks.AddRange(UnlockOrder.Take(learned).Skip(Math.Max(0, learned - MaxNormalGimmicks)));
             }
-            // ボーナスは 10×10 で、ギミックは付けない（旧マップ生成と同じ）
+            // ボーナスは 10×10 で、ギミックは付けない（宝箱は生成時に通れるマス全部へ置く）
             if (setting.IsBonus)
             {
                 setting.Gimmicks.Clear();

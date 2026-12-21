@@ -60,6 +60,8 @@ namespace mumu
         private bool isFacingLeft = false;
         /// <summary>止まった時に出す待機の動き（最後に歩いた向き）</summary>
         private string idleMotion = CommonDefine.Motion.IdleFront;
+        /// <summary>走る時の動き（進んでいる向き）</summary>
+        private string runMotion = CommonDefine.Motion.RunRight;
 
         /// <summary>先端に着いているか</summary>
         public bool IsArrived => points.Count > 0 && targetIndex == points.Count - 1 && position == points[targetIndex];
@@ -279,6 +281,7 @@ namespace mumu
             if (_distance > 0.01f)
             {
                 idleMotion = idleMotionOf(_toTarget);
+                runMotion = runMotionOf(_toTarget);
             }
         }
 
@@ -293,6 +296,19 @@ namespace mumu
                 return _toTarget.x < 0f ? CommonDefine.Motion.IdleLeft : CommonDefine.Motion.IdleRight;
             }
             return _toTarget.y > 0f ? CommonDefine.Motion.IdleRear : CommonDefine.Motion.IdleFront;
+        }
+
+        /// <summary>
+        /// 進んだ向きの走る動き（左右が多ければ左右、そうでなければ背面か正面）
+        /// </summary>
+        /// <param name="_toTarget"></param>
+        private static string runMotionOf(Vector2 _toTarget)
+        {
+            if (Mathf.Abs(_toTarget.x) >= Mathf.Abs(_toTarget.y))
+            {
+                return _toTarget.x < 0f ? CommonDefine.Motion.RunLeft : CommonDefine.Motion.RunRight;
+            }
+            return _toTarget.y > 0f ? CommonDefine.Motion.RunRear : CommonDefine.Motion.RunFront;
         }
 
         /// <summary>
@@ -377,7 +393,7 @@ namespace mumu
         {
             if (!_arrived)
             {
-                spine.PlayMotion(isFacingLeft ? CommonDefine.Motion.RunLeft : CommonDefine.Motion.RunRight);
+                spine.PlayMotion(runMotion);
             }
             else if (isHappy)
             {

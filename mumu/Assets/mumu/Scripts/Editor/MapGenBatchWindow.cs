@@ -599,6 +599,8 @@ namespace mumu
                 else if (_setting.IsBonus)
                 {
                     result = MapGenerator.Generate(map, _setting.Difficulty, _pattern, seed, false, new GimmickSettings(), MapBatchUtility.BonusSize, null, obstructRate);
+                    // ボーナスは通れるマスすべてに宝箱（木 80% / 銀 15% / 金 5%）
+                    result.Gimmicks = new GimmickPlacer().PlaceBonusTreasures(map, new System.Random(seed ^ GimmickPlacer.SeedSalt));
                 }
                 else
                 {

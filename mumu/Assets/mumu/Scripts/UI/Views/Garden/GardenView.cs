@@ -108,7 +108,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 描画順（立っているブロックのすぐ後ろ）と、仲良し・ついて歩く
+        /// 描画順と、仲良し・ついて歩く
         /// </summary>
         private void LateUpdate()
         {
@@ -117,7 +117,7 @@ namespace mumu
                 return;
             }
 
-            // 手前の子から順に「ブロックのすぐ後ろ」へ入れると、同じブロックの子は奥から手前の順に並ぶ
+            // 奥から手前の順に並べ直す（Depth = 画面の高さ）
             pugs.Sort((_a, _b) => _a.Depth.CompareTo(_b.Depth));
             placeIfChanged();
 
@@ -130,7 +130,7 @@ namespace mumu
         }
 
         /// <summary>
-        /// 子の並び順かブロックが変わった時だけ、ブロックのすぐ後ろへ並べ直す
+        /// 子の並び順かブロックが変わった時だけ、全員を一番手前へ並べ直す
         /// </summary>
         private void placeIfChanged()
         {

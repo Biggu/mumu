@@ -11,8 +11,10 @@ namespace mumu
     {
         /// <summary>背景ステージの中心のずらし量（タイトル文字を避けて下へ）</summary>
         private static readonly Vector2 StageOffset = new Vector2(0f, -70f);
-        /// <summary>見本として表示する経路の割合</summary>
-        private const float DemoPathRate = 0.4f;
+        /// <summary>背景に並べる子の数</summary>
+        private const int DemoCreatureCount = 10;
+        /// <summary>背景に出す子のレア度の上限（1〜この値）</summary>
+        private const int DemoCreatureMaxRarity = 4;
 
         /// <summary>背景ステージの生成（ブロックの親）</summary>
         [SerializeField]
@@ -99,7 +101,7 @@ namespace mumu
                 return;
             }
 
-            map.ShowDemoPath(DemoPathRate);
+            map.ShowDemoCreatures(DemoCreatureCount, DemoCreatureMaxRarity);
             generateManager.ShowBackground(map.Sprites);
             fitStage(map.GetContentBounds());
             AmbientParticles.Create(mapGroup.parent, mapGroup.GetSiblingIndex() + 1, stageData.themeId);

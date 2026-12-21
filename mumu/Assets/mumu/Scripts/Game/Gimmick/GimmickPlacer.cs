@@ -12,6 +12,8 @@ namespace mumu
         public const int SeedSalt = 0x5bd1e995;
         /// <summary>宝箱の種類の出やすさ（木・銀・金、合計 100）</summary>
         private static readonly int[] treasureWeightTable = { 60, 30, 10 };
+        /// <summary>ボーナスステージの宝箱の種類の出やすさ（木・銀・金、合計 100）</summary>
+        private static readonly int[] bonusTreasureWeightTable = { 80, 15, 5 };
         /// <summary>ワープで飛ばす経路の長さ（マス数）</summary>
         private const int MinSkip = 3;
         private const int MaxSkip = 6;
@@ -230,8 +232,32 @@ namespace mumu
             }
             foreach (Vector2Int cell in pick(treasureCells, treasureWeights, _counts.Treasures, _random))
             {
-                _mapData.AddBlockSubType(cell.x, cell.y, pickTreasure(_random));
+                _mapData.AddBlockSubType(cell.x, cell.y, pickTreasure(_random, treasureWeightTable));
                 placed.Treasures++;
+            }
+            return placed;
+        }
+
+        /// <summary>
+        /// ボーナスステージ：通れるマスすべてに宝箱を置く（前のギミックは消す。種類は木 80% / 銀 15% / 金 5%）
+        /// </summary>
+        /// <param name="_mapData"></param>
+        /// <param name="_random"></param>
+        public GimmickCounts PlaceBonusTreasures(MapData _mapData, System.Random _random)
+        {
+            _mapData.ClearSubTypes();
+            var placed = new GimmickCounts();
+            for (int y = 0; y < _mapData.height; y++)
+            {
+                for (int x = 0; x < _mapData.width; x++)
+                {
+                    if (_mapData.GetBlockType(x, y) != eBlockType.Walkable)
+                    {
+                        continue;
+                    }
+                    _mapData.AddBlockSubType(x, y, pickTreasure(_random, bonusTreasureWeightTable));
+                    placed.Treasures++;
+                }
             }
             return placed;
         }
@@ -333,16 +359,17 @@ namespace mumu
         }
 
         /// <summary>
-        /// 宝箱の種類を選ぶ（木 60% / 銀 30% / 金 10%）
+        /// 宝箱の種類を重みで選ぶ（木・銀・金、合計 100）
         /// </summary>
         /// <param name="_random"></param>
-        private eBlockSubType pickTreasure(System.Random _random)
+        /// <param name="_weights"></param>
+        private eBlockSubType pickTreasure(System.Random _random, int[] _weights)
         {
             int roll = _random.Next(100);
             int total = 0;
-            for (int i = 0; i < treasureWeightTable.Length; i++)
+            for (int i = 0; i < _weights.Length; i++)
             {
-                total += treasureWeightTable[i];
+                total += _weights[i];
                 if (roll < total)
                 {
                     return GimmickUtility.Treasures[i];

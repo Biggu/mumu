@@ -29,9 +29,6 @@ namespace mumu
         /// <summary>左上のヒントボタン</summary>
         [SerializeField]
         private MumuButton hintButton = null;
-        /// <summary>Long Press で戻ることを許可するボタン（オフが初期）</summary>
-        [SerializeField]
-        private MumuButton rewindToggleButton = null;
         /// <summary>長押しの目標の印（マップの親に置く）</summary>
         [SerializeField]
         private RectTransform longTargetMarker = null;
@@ -83,10 +80,7 @@ namespace mumu
                 map.SetOnMessage(onMessage);
                 map.SetOnRewindConfirm(onRewindConfirm);
                 undoButton.SetOnClick(onClickUndo);
-                rewindToggleButton.SetOnClick(onClickRewindToggle);
-                map.SetRewindAllowed(GameSettings.IsRewindAllowed);
                 map.SetOnStuckChanged(onStuckChanged);
-                refreshRewindToggle();
                 refreshUndo();
                 setupHintButton();
                 if (usedHints() > 0)
@@ -191,7 +185,7 @@ namespace mumu
             viewController = mapGroup.GetComponent<MapViewController>();
             inputController = mapGroup.GetComponent<MapInputController>();
             viewController.Setup((RectTransform)transform, map);
-            inputController.Setup(viewController, map, longTargetMarker, generateManager.DragArea, generateManager.transform);
+            inputController.Setup(viewController, map, longTargetMarker, generateManager.DragArea, generateManager.DragLine, generateManager.transform);
         }
 
         /// <summary>
@@ -311,20 +305,6 @@ namespace mumu
         }
 
         /// <summary>
-        /// 巻き戻しの許可を切り替える押下時の処理
-        /// </summary>
-        private void onClickRewindToggle()
-        {
-            if (isPopupOpen || map == null)
-            {
-                return;
-            }
-            GameSettings.IsRewindAllowed = !GameSettings.IsRewindAllowed;
-            map.SetRewindAllowed(GameSettings.IsRewindAllowed);
-            refreshRewindToggle();
-        }
-
-        /// <summary>
         /// 進めない状態が変わった時の処理（進めない時は案内を出し、巻き戻すまで消さない）
         /// </summary>
         /// <param name="_isStuck"></param>
@@ -340,15 +320,6 @@ namespace mumu
             {
                 stuckNotice = Toast.CreatePersistent(transform, MumuText.TOAST_STUCK());
             }
-        }
-
-        /// <summary>
-        /// 巻き戻しボタンの表示を、許可の状態に合わせる
-        /// </summary>
-        private void refreshRewindToggle()
-        {
-            // TODO: 表示の文字はローカライズに移す
-            rewindToggleButton.SetText(GameSettings.IsRewindAllowed ? "巻き戻し：ON" : "巻き戻し：OFF");
         }
 
         /// <summary>

@@ -104,6 +104,17 @@ namespace mumu
         }
 
         /// <summary>
+        /// 表示位置（GetTopFacePosition と同じ座標系）から、そのマス（盤面の外でも返す）
+        /// </summary>
+        /// <param name="_position"></param>
+        public Vector2Int CellAt(Vector2 _position)
+        {
+            int x = Mathf.RoundToInt(_position.x / MapLayout.Pitch + (width - 1) * 0.5f);
+            int y = Mathf.RoundToInt((height - 1) * 0.5f - _position.y / MapLayout.Pitch);
+            return new Vector2Int(x, y);
+        }
+
+        /// <summary>
         /// 草のマスだけを通る最短の道（_from を除き _to まで、行けなければ空）
         /// </summary>
         /// <param name="_from"></param>

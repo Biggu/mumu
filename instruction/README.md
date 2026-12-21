@@ -39,9 +39,9 @@
 
 - 一筆書きパズル。Start から上下左右に1マスずつ経路を伸ばし、Goal に着いたらクリア。自分の経路は横切れない
 - 指を離しても経路は残る。経路上のどこかを押すとそこまで巻き戻して、そこから続けられる。1つ前のマスに戻るとアンドゥ
-- **巻き戻しの範囲**: 指を離さずドラッグ中は、経路上なら1つ前のマスにだけ戻れる（5→4→3…と一歩ずつ。`InGameMap.DragStep`）。指を離してから押し直すと、経路上のどのマスへも戻れる（`InGameMap.GetPressTarget` → `PuzzlePath.MoveTo`）。ワープの入口・こわれる橋より前には戻れない
-- **ドラッグ（方向で進む）**: 押した場所が経路上・次に進めるマス・先端付近（`NoDragRange` = 2 マス以内）・背景のどこでも、1本指ならドラッグを始める（経路ドラッグ）。経路上を押すと、そのマスまで巻き戻してそのままドラッグ開始（次に進めるマスなら進めてから）。起点から半マス分（`DragStepRate` = 0.5、ローカル座標なので拡大縮小しても同じ）動くと、一番近い斜めの向き（マップの 4 方向＝画面の斜め）へ1マス進む。進んだら起点を今の位置に移す。1マスごとに `DragDelayPerBlock` 秒待つ（コードの既定 0.2、アセットは 0.3。戻る時は `DragRewindDelayPerBlock` 0.35 秒。待っている間は起点を動かさないので、指を止めていても溜まった分が進む）。進めない向きなら何もしない（先端が揺れるのは `DragStep` の `Refused`）。タイルの当たり判定は押した時だけ使い、ドラッグ中は使わない（`MapInputController.dragPath` → `MapPathInput.TryGetDragDirection` / `DragStep`）。数値は `Resources/Settings/UserControlSetting.asset`（`UserControlSetting`）
-- **ドラッグ中の線**: 先端から指の移動量だけ黄色い線を出す（`MapInputController.showDragPreview`）。指が動いていない時は先端の上に小さな点。先端が変わったら線は点に戻る
+- **巻き戻しの範囲**: 指を離さずドラッグ中、描く道は指の向きの隣の4マスへ一マスずつ進む。隣の中心へ `DragStepThreshold`（既定 0.6）の割合を越えたら進み、一つ前のマス（先端を含む）へは反対側から同じ割合で戻る（間は動かない。`MapInputController.stepManual`）。それより前へは戻らない。通った道は、先端から `NoDragRange`（既定 2 マス）以内のマスだけドラッグで戻れる（`isDragRewindCell`）。指を離してから押し直すと、経路上のどのマスへも戻れる（`InGameMap.GetPressTarget` → `PuzzlePath.MoveTo`）。ワープの入口・こわれる橋より前には戻れない
+- **ドラッグの始め方**: 先端のマス（`DragStartRange` = 1）を押すと、指で道を描き始める（`MapInputController.startManual`）。円の中のそれ以外を押すと Long Press。指を離すと描いた道へ進む（`finishManual`）。指の位置のマスは四捨五入で決める（`InGameMap.TryEstimateCellAt`）。数値は `Resources/Settings/UserControlSetting.asset`（`UserControlSetting`）
+- **ドラッグ中の線**: 描いている道の最後のマスの中心から指まで、UI の線（Image）で結ぶ（`MapInputController.updateDragLine`）。色は `UserControlSetting.DragLineColor`、太さは `DragLineThickness`（px）。線の Image は `MapGenerateManager.dragLine` に入れる（DragArea と同じく MapGenerateManager の下に置く。プレハブは Unity で作る）
 - **2本指に切り替え**: ドラッグ中に2本目の指を置くと経路のドラッグは一時停止する。マップは動かさず、2本指で移動・ピンチ。残った1本の指で離すと、そのまま経路のドラッグを再開する（`pauseRouteDrag` / `resumePathDrag`）。長押しの途中で2本目の指を置くと長押しは取り消される（巻き戻しは起きない）
 - **Goal の解放**: 通ったマス数（Start・Goal を除く）が `ウェイポイント数 × 解放率` 以上で Goal に入れる。解放率は難易度で 60%（Lv1）→ 72%（Lv20）→ 84%（Lv40）→ 90%（Lv50）。足りない時に Goal に入ろうとすると「Need N」と揺れる
 - **チェックポイント**: 設計した経路の 25% / 50% / 75% の位置。★の代わりに、1001〜1005 からマップごとに重ならないよう選んだ**チェックポイントのパグ**が浮いている（`InGameMap.pickCheckpointPugIds`、`BlockCheckpointStar`）。通ると喜んで（happy_front）跳ね、戻ると待機（idle_front）に戻る。1001〜1005 はずかん・おにわ・報酬に出ない（CSV の `playable` = 0）
@@ -54,18 +54,18 @@
 操作（`Game/Input/MapInputController.cs`。数値は `Resources/Settings/UserControlSetting.asset`（`UserControlSetting`））:
 - **1本指で押した時に動きが決まる**（`beginSinglePointerRouteInput`）。指から一番近いブロック（枠・空き・水を含む）が `LongPressCancelRange`（既定 2 マス）以内なら Long Press、遠ければ Drag。指を動かしても切り替わらない。待ち時間はない
 - マップ移動は **2本指のドラッグ**（実機）。ピンチ／ホイールで拡大縮小（`ScrollZoomStep` 1.1、`MaxScrollDelta` 3）。エディタでは **Space を押しながらドラッグ** でマップ移動（Space を押している間は経路のドラッグを一時停止）
-- **Drag（方向で進む）**: 範囲外で押したタッチは経路を進める。起点から `DragStepRate`（既定 0.5 マス）動くと、一番近い斜めの向きへ1マス進み、起点を今の位置へ移す。進むごとに `DragDelayPerBlock`（既定 0.2 秒）、戻る時は `DragRewindDelayPerBlock`（既定 0.35 秒）待つ。待っている間も起点は動かさないので、溜まった分が進む。進めない向きは何もしない。`NoDragRange`（既定 2 マス）以内の経路上・先端付近からも同じく経路を進める
+- **Drag（指で道を描く・1マスずつ）**: 指が隣の4マス（上下左右）の向きへ、マスの中心まで `DragStepThreshold`（既定 0.6）の割合を越えると1マス進む。戻る時は反対側から同じ割合で一つ前へ戻る（間は動かない）。途中で通れないマス・描いた道・Goal の決まりに当たると、そこで止まる。円から出ると道は取り消す（`MapInputController.stepManual` / `tryNextManualCell`、`InGameMap.TryGetDragProgress`）
 - **ドラッグ中の線**: 先端から指の移動量だけ線を出す（`DragPreviewThickness` 8px、`DragPreviewColor`）。指が `DragPreviewMinLength`（0.5px）より動いていない時は点
 - **自動フォーカス**: ドラッグ中、先端が画面の端から `AutoFocusEdgeMarginRate`（既定 0.18 = 18%）以内に入り、端の方向へ動いている時は先端を中央へ寄せる。`AutoFocusCooldown`（既定 0.75 秒）の間は再実行しない（`checkAutoFocusNearEdge`）
 - **2本指に切り替え**: 経路のドラッグ中に2本目の指を置くと経路は一時停止し、2本指で移動・ピンチ。残り1本になると経路のドラッグを再開する。Long Press 中に2本目が来た時は Long Press を取り消す（何も動かさない）
-- **Long Press の目標**: 指に一番近い候補（進むマス・戻すマス）を目標にし、目標までの道を線で出す。モード（進む／戻す）は押した時に決まり、長押し中は変わらない。戻すモードで巻き戻しが禁止なら「今は戻せません」を出す（`ShowRewindOffMessage`）
+- **Long Press の目標**: 指に一番近い候補（進むマス・戻すマス）を目標にし、目標までの道を線で出す。モード（進む／戻す）は押した時に決まり、長押し中は変わらない。戻すモードでも巻き戻しはいつでも使える
   - 目標は、指が `LongPressPanThreshold`（15px）動くまで変えない。画面の端にある時は `LongPressPanStep`（40px）ずつマップを寄せる
   - 取り消し: 指から一番近いブロックが `LongPressCancelRange` より遠くなると、何も動かさずに取り消す
   - 指を離すと目標へ進む／戻す（`CommitLongTarget`）。戻す数が `LongRewindNoConfirmCount`（既定 3）より多い時は確認する（`InGameMap.cs` の長押しの処理）
 - **短く押す**: ブロックの近くを短く押すと、Long Press として一番近い候補へ行く（指を離した時に移動）。何もない所を短く押しても何も起きない
 - **ダブルタップ**: 2回のタップで先端へ寄る（`FocusHead(FitScale)`）。判定は `TapDetector`。間隔 `DoubleTapInterval`（0.35 秒）、2回の距離 `DoubleTapDistance`（80px）、1回の押し時間 `DoubleTapMaxDuration`（0.3 秒）、動き `DoubleTapMoveThreshold`（20px）。**注意**: ブロックの近くで押した指は Long Press になるため、その2回はダブルタップにならない（現在の動き）
 - **倍率と表示範囲**（`MapViewController`）: 初めて表示した時、マップが画面の `FitRateX` 0.85（横）・`FitRateY` 0.75（縦）を占める。倍率は初期値に対して `MinZoomRate` 0.6 〜 `MaxZoomRate` 2.5、絶対上限 `MaxScaleAbsolute` 7。マップが画面より小さい時の中心の動かせる範囲は `PanLimitRate` 0.8。先端へ寄る時間は `FocusDuration` 0.35 秒
-- **巻き戻しの許可ボタン（`GameView.rewindToggleButton`）**: 初期は禁止。ON で許可、OFF の間は長押し・短く押すでの巻き戻しは候補に入らない（一番近いブロックが戻すマスなら「今は戻せません」を出す）。1つ戻すボタンとドラッグの1マス戻しは変わらない（`InGameMap.SetRewindAllowed`）。多く戻す時の確認は `RewindConfirmCount`（既定 10）より多い時に出る（`InGameMap.applyMove`）
+- **巻き戻し**: いつでも許可（切り替えは無し）。多く戻す時の確認は `RewindConfirmCount`（既定 10）より多い時に出る（`InGameMap.applyMove`）
 - **タッチパッド**: 通常のドラッグを始めた場所に丸を出す（`TouchPadEnabled`、`TouchPadSize` 60px、`TouchPadAlpha` 0.25）。先端から `TouchPadHideNearHead`（120px）以内なら出さない。指を離すと消える
 - **色**（すべて `UserControlSetting`）: 歩いた道と進める道は `PathColor`、進めない道は `BlockedColor`、戻すマスは `RewindColor`、目標の印は進む `TargetMarkerColor`・戻す `RewindTargetMarkerColor`、ヒントの線は `HintLineColor`、枠の光は `NextStepColor` / `NextStepBlockedColor` / `InteractableColor`
 - **パグの速さ**（`PlayerPug`、マス/秒）: ゲーム中は `PugBaseSpeed` 3、遅れ1マスごとに `PugCatchUpSpeed` 3 を足す、`PugMaxSpeed` 6 が上限。クリアで Goal へ走る時は `GoalPugBaseSpeed` 6 / `GoalPugCatchUpSpeed` 3 / `GoalPugMaxSpeed` 16（`PlayerPug.UseGoalSpeed`）。数値は `UserControlSetting.asset`
@@ -78,7 +78,7 @@
 マスに置く `eBlockSubType`（1マスに複数可、通り方のギミックは1つだけ）。マップ CSV の 5 列目 `gimmick` に名前を `;` 区切り。
 - **やじるし**（ArrowUp/Down/Left/Right、Up = y-1 = 画面の奥）: 矢印の向きにしか入れず、同じ向きにしか出られない（まっすぐ通り抜ける）
 - **まがる**（Turn）: このマスで必ず曲がる / **まっすぐ**（Straight）: まっすぐ通り抜ける。判定は出る時
-- **宝箱**（Treasure1 木 = ほね 2 / Treasure2 銀 = 4 / Treasure3 金 = 10）: 通ると開けて拾う（巻き戻すと戻る）。★・PERFECT・Goal 解放には関係なし。**自動生成のマップには必ず1つ**（設計した経路の上、木 60% / 銀 30% / 金 10%、`MapGenerator.TreasureWeights`）。クリアで `save.bones` に加算。冒険はステージごとの最高数より多く拾った分だけ（くり返し稼げない）、おさんぽは拾った分全部。ヘッダーに「拾ったほね/マップのほね合計」、おにわのヘッダーに合計。ほねのギミック（Bone）は廃止
+- **宝箱**（Treasure1 木 = ほね 2 / Treasure2 銀 = 4 / Treasure3 金 = 10）: 通ると開けて拾う（巻き戻すと戻る）。★・PERFECT・Goal 解放には関係なし。**通常の自動生成のマップには必ず1つ**（設計した経路の上、木 60% / 銀 30% / 金 10%、`GimmickPlacer.treasureWeightTable`）。ボーナスステージは通れるマスすべてに置く（木 80% / 銀 15% / 金 5%、`GimmickPlacer.PlaceBonusTreasures`）。クリアで `save.bones` に加算。冒険はステージごとの最高数より多く拾った分だけ（くり返し稼げない）、おさんぽは拾った分全部。ヘッダーに「拾ったほね/マップのほね合計」、おにわのヘッダーに合計。ほねのギミック（Bone）は廃止
 - **カギと扉**（KeyRed/Blue/Yellow・GateRed/Blue/Yellow）: 扉は同じ色のカギを経路で通るまで入れない（巻き戻すと閉じる）。扉は立った柵、開くと倒れる。カギはほねと同じく浮かんで拾う。閉じた扉へ進むと画面下に「カギを とってから とおろう」
 - **ワープ**（WarpIn*/WarpOut*、色ごとに入口1・出口1）: 一方通行。入口に乗ると出口へ飛ぶ（入口と出口の2マスが経路に入る、線は引かない、男の子はぴょんと移る）。出口がもう経路上なら入口は普通のマス。入口を押して巻き戻すと入る前まで戻る（`PuzzlePath.warpJumps`）
 - **こわれる橋**（Crumble）: 降りると壊れ（板が落ちてブロックが暗くなる）、そのマスとそれより前には戻れない（`PuzzlePath.LockedIndex`）。やりなおしはメニューの Retry。初めて壊れた時と、戻ろうとした時に画面下のお知らせ（ダイアログは出さない）
@@ -87,7 +87,7 @@
 - 交差する橋は見送り- 決まりに合わない方向へは進めず、先端が揺れて Refused 音（`PuzzlePath.isGimmickAllowed` / `IsBlockedByGimmick`）
 - 見た目: やじるし・まがる・まっすぐは上面に寝かせたアイコン（線の下）、ほねは浮かぶ（`Block.applyGimmicks`）
 - `MapData.ValidatePath` が設計の経路がギミックの決まりを守っているかも調べる（ギミックは Walkable だけ）
-- 自動配置 `MapGenerator.PlaceGimmicks(mapData, GimmickCounts, random)`: 設計の経路に合うマスへ（やじるし・まっすぐ = 経路がまっすぐなマス、まがる = 曲がるマス、ほね = 経路上と少し経路外）。ほかに進める道が多いマスほど選ばれやすい。`Generate(..., GimmickSettings)` で生成時にも置ける（数は `GimmickCounts.FromPath`）
+- 自動配置 `MapGenerator.PlaceGimmicks(mapData, GimmickCounts, random)`: 設計の経路に合うマスへ（やじるし・まっすぐ = 経路がまっすぐなマス、まがる = 曲がるマス、宝箱 = 経路上）。ほかに進める道が多いマスほど選ばれやすい。`Generate(..., GimmickSettings)` で生成時にも置ける（数は `GimmickCounts.FromPath`）
 - `MasterData/gimmick.csv`: `id,key,name_ja,name_en,desc_ja,desc_en,sprite,unlock_stage`。マップで初めて見たギミックは説明ダイアログ（`save.seenGimmicks`）。おさんぽは冒険で unlock_stage をクリアしたギミックだけ使う（`GimmickMaster.GetStrollSettings`）
 - 長押しの道が止まるマス: 閉じた扉の手前、こわれる橋の手前、通れない地形・決まりに合わない向きの手前。カギ・スイッチ・ワープの入口は、その上で止まる（`LongRoute.checkStep`）。止まった理由は画面下のお知らせ（扉・こわれる橋）
 - ギミックの大きさ・位置・動き（アイコンの Size / Scale / LocalPosition、浮かぶものの動き、扉の開閉、こわれる橋の落下、跳ねる大きさ、コマ送りの速さ）は `Resources/Settings/GimmickSetting.asset`（`GimmickSetting`）。種類ごとのエントリは 30 個（None 以外）。位置は anchoredPosition として当てる
@@ -96,22 +96,24 @@
 - **ヒント（`HintPlan`）**: 設計した経路の両端を出す（途中は出さない）。1 回使うごとに、Start 側と Goal 側それぞれ `max(経路の長さ × 5% × 回数, HintMinRevealCells ÷ 2 × 回数)` マス（経路の長さを超えない）。`HintMinRevealCells`（既定 10。両端の合計）。次に使えるのは、まだ隠れているマスが `HintMinHiddenToUse`（既定 10）より多い時。例：40 マスの経路は 25% → 50% → 75% の 3 回。出すのは、歩いていない・経路の外のマスだけ。線の色は `UserControlSetting.HintLineColor`（既定は水色）。線は出すマス同士をつなぐ。出すマスの端は、隠れている隣へ向けて同じ長さの線を出す（隠れた道の方向を示す）
 
 - **枠の光（`InGameMap.refreshFrames`）**: 頭の隣の進めるマスは黄色（`NextStepColor`）、頭の隣で進めないマス（経路の外・空き以外。壁・閉じた扉・向きの違うやじるしなど）は赤（`NextStepBlockedColor`）。鍵・スイッチ・ワープの入口で、まだ通っていないマスは緑（`InteractableColor`）。光は `BlockPathView` で往復する（`TweenAlpha.PingPong`）。ワープの出口と閉じた扉は緑にしない
-- **進めない時**: 頭の隣に進めるマスが無いと、「進めません。巻き戻してください」を出す（`GameView.onStuckChanged`、`Toast.CreatePersistent`）。進めない間は消えず、巻き戻すと消える。巻き戻しの許可が OFF でも、進めない間は 1 回だけ巻き戻せる（`InGameMap.CanRewindNow`。設定は変えない）
+- **進めない時**: 頭の隣に進めるマスが無いと、「進めません。巻き戻してください」を出す（`GameView.onStuckChanged`、`Toast.CreatePersistent`）。進めない間は消えず、巻き戻すと消える。進めない時も、いつも通り巻き戻せる
 
 ## 2.7 描画順（_viewOrder）
 
-マップの重なり順。コード: `Game/Map/MapBlockView.cs`（`Create`・`buildRing`・`getBlockOrderIndex`）、`MapGenerateManager.cs`（`CreateOrders`）、`Game/Block/Block.cs`（`SetDiagonalOrder`）、`Game/Map/IsoDepth.cs`。
+マップの重なり順。コード: `Game/Map/MapBlockView.cs`（`Create`・`buildRing`・`getBlockOrderIndex`）、`MapGenerateManager.cs`（`CreateOrders`）、`Game/Block/Block.cs`（`SortIndex`）、`Game/Pug/PlayerPug.cs`（`applyDepth`）。
 
 - マップの親（`generateRoot`）の下に、`_viewOrder`、`_viewOrder (1)`、`(2)`… という親を作る（`CreateOrders`。足りない分は `_viewOrderBase` を複製）。数は `2 × (幅 + 高さ − 1 + 2)`。最後の +2 は枠の分の列
-- 斜めの列 g = `(幅 − 1) − x + y`（右奥の角が 0、左手前へ増える）。x − y が同じマスは画面上で同じ高さなので、同じ列になる
-- 親の番号: 列 g のブロックは `2g`、その列の枠のデコは `2g + 1`。枠は `RingDiagonalPad`（2）だけ奥の列にずらす（マップの外の枠が負の番号にならないように）
-- ブロックの `SortIndex` = `g × 幅 + (幅 − x)`（`SetDiagonalOrder`）。`Create` で SortIndex の小さい順（奥から）に最後へ並べ直すので、手前のブロックほど後から描かれる。同じ列の中は x が小さい方が手前
+- 正方形グリッドなので斜めの列は無い。行（`y`）ごとに、上の行ほど奥、下の行ほど手前
+- 親の番号: 列 g のブロックは `2g`、その列の枠のデコは `2g + 1`。（枠を奥の列へずらす `RingDiagonalPad` は今のコードに無い。番号の詳細は `MapBlockView` で確認）
+- ブロックの `SortIndex` = `y × 幅 + x`（`Block.Setup`）。大きいほど手前で、後から描かれる。`TilePicker` は押した所で SortIndex が一番大きいブロックを選ぶ
 - 枠（マップの奥側と右側の外）: `buildRing` で空のマスを2層並べる（1層目の内側は 60% 小さい・普通のデコ、20% なし、20% 高いデコ。2層目は高いデコ）。選び方は位置とテーマのハッシュで決まるので毎回同じ（`pickInner`・`hashCell`）。枠の並び（`ringCells`）は `addRingCells` の鍵（行を反転して数える）で決まる
 - 背景（`bg`）は一番奥（`ShowBackground` で最初の子にする）
-- 移動するパグ: `IsoDepth.PlaceAfter` で、立っているブロックのすぐ後ろ（奥）に入れる。2つのブロックのうち手前を選ぶ時は `IsoDepth.Front`（`SortIndex` の大きい方）。ガーデン（`GardenView`）も同じ `PlaceAfter` を使う
+- 移動するパグ: `PlayerPug.applyDepth` で、立っているブロックのすぐ後ろに入れる。移動中は手前のブロック（`SortIndex` の大きい方）を使う
+- タイトルの歩き回るパグ（`PugWanderer`）も同じ規則: `InGameMap.GetBlockAtPosition` で今いるブロックを出し、変わった時だけそのブロックのすぐ後ろへ入れる（ブロックの親の下へ付け替え）
+- おにわのパグは描画順が別: `GardenView.placeIfChanged` で、並び・ブロックが変わった時だけ全員を一番手前（`SetAsLastSibling`）へ置く（平面の盤面として、ブロックの後ろには入れない）
 - ブロックの中の見た目（ギミックのアイコン・チェックポイントの★）は `Block.SortIndex` を基準に出す（`gimmickView.Build`・`checkpointStar.Create`）
 - タップの判定（`TilePicker`）も `SortIndex` が大きい（手前の）ブロックを優先する
-- 古い `Block.SetOrder`（行ごとの順）は、ガーデン（`GardenMap`）だけが使う。マップは `SetDiagonalOrder` を使う
+- 古い `Block.SetOrder`（行ごとの順）は、ガーデン（`GardenMap`）だけが使う。マップは上の `SortIndex` を使う（枠の並びは `MapBlockView` の key で決める）
 
 ---
 
@@ -159,11 +161,11 @@ Game の ☰ → 設定ポップアップ（SE / BGM / やりなおす / タイ�
 - 新しいギミックは **10 レベルごと**（= 10 ステージごと）に 1 つ増える。新しいギミックが出るステージは、必ずまっすぐな一本道。
 - それ以外のステージは、それまでに覚えたギミックからランダムに使う（ひとつも使わない時もある）。
 
-新しいギミックの順（11, 21, 31… に 1 つずつ。順に やじるし上 → あかい カギ → あかい ワープ → やじるし下 → あおい カギ → あおい ワープ → まがる → やじるし左 → きいろい カギ → きいろい ワープ → まっすぐ → やじるし右 → こわれる橋。131 まで）。それ以外は、それまでに覚えたギミックからランダムに使う（ひとつも使わない時もある）。宝箱はステージ 1 以外に 1 つずつ。**500 をクリアした後の扱いは未確認**。全クリア後に冒険を押すと毎回お知らせダイアログ。アップデートでステージが増えたら未クリアの先頭から再開
+新しいギミックの順（11, 21, 31… に 1 つずつ。順に やじるし上 → あかい カギ → あかい ワープ → やじるし下 → あおい カギ → あおい ワープ → まがる → やじるし左 → きいろい カギ → きいろい ワープ → まっすぐ → やじるし右 → こわれる橋。131 まで）。それ以外は、それまでに覚えたギミックからランダムに使う（ひとつも使わない時もある）。宝箱はステージ 1 以外に 1 つずつ（ボーナスステージは通れるマス全部に置く）。**500 をクリアした後の扱いは未確認**。全クリア後に冒険を押すと毎回お知らせダイアログ。アップデートでステージが増えたら未クリアの先頭から再開
 - **ステージマップ**: 10 ステージで 1 ページ。次のページへ進んだ時はページが下から上がってきて、男の子が下から走ってくる。くねくねの道（肉球）とノード（クリア=緑、今=黄色で脈打つ、まだ=グレー）、クリア済みは★と王冠。背景・BGM は今のステージのテーマ。クリア後は男の子が次のノードまで走る（ページをまたぐ時は走らない）。歩き終えて 0.5 秒後に次のステージを自動で始める（クリア後に歩いてきた時だけ。`StageMapView.walkThenUnlockAsync`）。遊び終えたボーナスステージは灰色で、押すと「もう遊べません」のお知らせ
 - **おさんぽ**: 1日 5 回は日替わりシード（日付と回数から決まる、同じ日の同じ回は誰でも同じ）で、クリア時 20% でノーマルパグがもらえる（抽選はマップを決めた時、当たりなら Goal でその子が待つ、やりなおしても同じ）。回数はクリアで数える。6 回目からは完全ランダムで報酬なし。5 回目のクリア後と、その後にタイトルで押した時にお知らせ。難易度は冒険の今の難易度 ±10。札は「おさんぽ 2/5」→ 以降「ステージ ???」
 - **ずかん**: おにわの下のボタンで大きなポップアップ。全キャラのグリッド（tier の色の台・★・持っている数・まだの子は NEW・交換ボタン）。押すと はい／いいえ で確認してほねと交換（`PugBookPopup`、Prefabs/Popup/pug_book）。交換したらおにわを開き直して新しい子を出す
-- **おにわ（箱庭）**: 10x10 の草原にもらったパグ全員（重複も、最大 30）が座る・1〜4 マス歩く・お昼寝（目を閉じて z が浮かぶ、15%）・ほかの子のとなりまでついて歩く（ときどき）を繰り返す。となり同士で座るとハート。タップで起きて跳ねて名前の吹き出し
+- **おにわ（箱庭）**: 10x10 の草原にもらったパグ全員（重複も、最大 30）が座る・歩き回る（`PugWanderer` と同じ動き。草の上だけ・ぶつかったら揺れて待つ。2〜6 秒で座る）・お昼寝（目を閉じて z が浮かぶ、15%）・ほかの子のとなりまでついて歩く（ときどき）を繰り返す。となり同士で座るとハート。タップで起きて跳ねて名前の吹き出し
 - ゲーム画面のヘッダー: Goal までの残り手数・王冠・チェックポイントのパグのアイコン 3 つ（通った順）・メニューボタン・下にステージ札。Goal ゲージ（`GoalGauge`）は今はどこからも使われていない
 - **横切る生き物**: ゲーム・タイトル・おにわで 6〜14 秒ごとにテーマの生き物が横切る（`AmbientCritters`、テーマとの対応は `ThemeDefine.GetCritter`）
 - 画面切り替えは `ViewManager`（`Resources/Prefabs/View/{eViewType}`）。フェード付きは `ToNextStage` / `RetryStage` / `ToTitleWithFade` / `ToStageMapWithFade` / `ToGameWithFade`
@@ -187,7 +189,7 @@ Assets/mumu/
       Managers/   SystemManager（起動）, ViewManager, ResourceManager, SoundManager（eSe・TitleBgmId）, PopupManager（ポップアップ・お知らせ・トーストの順番）, PartsLoaderManager（Prefabs/Common の部品）, EffectManager, SafeAreaManager, MonoSingleton, Singleton
       Save/       SaveDataManager, SaveCrypto（暗号化）, UserSaveData, GameSettings
       Progress/   GameSession, StageProgress, StageRecord, PugCollection
-      Utility/    CommonUtility（Punch・PlaySe・GetOrAddComponent）, GridUtility（NoCell・Directions4・IsoPosition）, SpriteUtility（LoadCached・FilterByPrefix）, TokenUtility（Cancel / Restart / Ensure）
+      Utility/    CommonUtility（Punch・PlaySe・GetOrAddComponent）, GridUtility（NoCell・Directions4）, SpriteUtility（LoadCached・FilterByPrefix）, TokenUtility（Cancel / Restart / Ensure）
     Localization/  TextLocalizer（Get・GetNamed・PreloadAsync）, MumuText_AutoGenerate（Tool > GenerateLocalizeText が作る。直接編集しない）
     Data/
       Master/     CsvUtility, MapCsv（Resources の CSV を読む）, CharacterMaster（Unity 専用。マップ生成のテストには入れない）, ThemeDefine（19 テーマ）
@@ -195,10 +197,10 @@ Assets/mumu/
       Generator/  MapGenerator（partial。本体・公開 API と生成の流れ）, MapShape（形）, MapBridge（島をつなぐ橋）, MapObstruct（通れないブロック）
     Define/    CommonDefine（共通の定数）, MumuEnum（eBlockType, eBlockSubType, eSe, BlockTypeUtility など）
     DebugTools/  DebugOverlay（デバッグ画面。D キーで開閉）, DebugItem, DebugTools, GimmickTestMap
-    Spine/     CharacterUiSpine（パグの Spine 表示・動き）, CharacterHeadIcon（頭のアイコン。1 回だけ作る）, CharacterSetting（パグの大きさ。Resources/Settings）
+    Spine/     CharacterUiSpine（パグの Spine 表示・動き）, PugWanderer（歩き回るパグ：ランダムに走り、ぶつかったら揺れて 0.5〜2 秒待ち、別の向きへ走り直す。タイトルとおにわ（`GardenPug` の歩き回り）で使用。`Setup` では動かず、`Begin`/`End` で動き始める・止める）, CharacterHeadIcon（頭のアイコン。1 回だけ作る）, CharacterSetting（パグの大きさ。Resources/Settings）
     Editor/    Spine/（Spine の編集用。SpineAtlasMotionGenerator, SpineFreeManagerBaseEditor）, PugIconGenerator（Tool > Generate Pug Icons。パグのアイコン 64x64）, MapBatchUtility・MapGenBatchWindow・MapTestBatchWindow（マップの一括生成・テスト）, MapDataEditor, DebugMapFile, LocalizationSetup, GenerateLocalizeText, SaveDataMenu, ThemeDecoSheetImporter（デコ 2〜9 を 1 枚の静止画として取り込む）, ApplySpriteAtlas（テーマごとのデコのアトラス）, SystemSceneStartup, EditorAssetUtility, EditorBuildStamp, MumuButtonEditor
     Game/      ゲームの中身（盤面・ギミック・パグ・入力）
-      Map/      InGameMap（統括・公開 API）, MapBlockView（ブロックと枠の配置・表示順）, MapGenerateManager（ブロック・枠・表示順の親 `_viewOrder` の生成。マップの GameObject に付ける）, RingBlock（枠の土台）, RingDeco（枠のデコ・影）, DecoSetting（デコの大きさと位置。ThemeId -1 が既定）, LongRoute（長押しの道）, MapPathInput（押す・ドラッグ・1マス進める）, MapMarkers（走るパグと矢印）, MoveSound（移動の効果音）, MapDebugTools, MapLayout（マスの位置・上面・範囲）, TilePicker（画面→マス）, RefusalFeedback（進めなかった演出）, MapClearSequence（クリア演出）, PuzzlePath（経路の並び）, IsoDepth（描画順）, PointArrow, ePressTarget, HintPlan（ヒント）
+      Map/      InGameMap（統括・公開 API）, MapBlockView（ブロックと枠の配置・表示順）, MapGenerateManager（ブロック・枠・表示順の親 `_viewOrder` の生成。マップの GameObject に付ける）, RingBlock（枠の土台）, RingDeco（枠のデコ・影）, DecoSetting（デコの大きさと位置。ThemeId -1 が既定）, LongRoute（長押しの道）, MapPathInput（押す・ドラッグ・1マス進める）, MapMarkers（走るパグと矢印）, MoveSound（移動の効果音）, MapDebugTools, MapLayout（マスの位置・上面・範囲）, TilePicker（画面→マス）, RefusalFeedback（進めなかった演出）, MapClearSequence（クリア演出）, PuzzlePath（経路の並び）, PointArrow, ePressTarget, HintPlan（ヒント）
       Block/    Block（prefab の部品と公開 API。Goal の目印 redPilla / greenPilla、上げ幅 PaddingY）, BlockPathView（線・足あと・光る枠）, BlockCheckpointStar（チェックポイントのパグ。ふわふわ・跳ね・待機と喜び）, BlockShake（横揺れ）
       Gimmick/  ギミックの決まりと見た目。新しいギミックはここに足す: GimmickUtility, GimmickMaster・GimmickCounts（CSV と数）, GimmickPlacer, PathRules, GimmickSync, GimmickSprites, BlockGimmickView, BlockFloatingItems, GimmickSetting（見た目の数値。Resources/Settings）
       Input/    MapInputController（指の振り分け・経路ドラッグ・長押し・タップ）, UserControlSetting（操作と動きの数値。Resources/Settings）, MapViewController（移動・拡大縮小・カメラのロック）, IMapCameraTarget, TapDetector
@@ -286,7 +288,7 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 - **シェーダー**: 高いデコ（`ring_deco_tall` の deco）は `TreeSway3D`（揺れ。頂点を動かす。`_Width` / `_Height` はデコの大きさに合わせる）。小さいデコは既定のマテリアル（揺れない）。試し用に `DecoSimple`（揺れなし）がある
 - **スプライトアトラス**: `path > Apply Sprite Atlas (All Themes)` で、テーマごとのデコ（2〜9）を `Sprites/Atlas/theme_XXXXXX_deco.spriteatlas` にまとめる（余白 8px）。ゲームはまだ元の画像を読んでいるので、アトラスは未使用。`ThemeSprites` をアトラスから読むように変えると、描画をまとめられる
 - 夜のテーマ（20〜33）は昼のテーマをコピーせず、それぞれのテーマの木・デコを使う（テーマごとの色）
-- ブロックはアイソメ。`posX = (x - flippedY) * 30`, `posY = (x + flippedY) * 15`（`flippedY = h-1-y`）、ブロック 60 units、上面判定はひし形、持ち上げは無し（`RaiseHeight` と Up/PopUp/Drop の動きは削除。ブロックは動かない）。見た目の上げ幅だけ `MapLayoutSetting` の `BlockPaddingY`（Start・Goal を含む通るブロック）・`BridgePaddingY`・`WaterPaddingY`・`ObstructPaddingY`・`RingPaddingY`（px。ブロックの body、枠は土台の画像を上へずらす。経路の線は動かない）、描画順 `SortIndex`
+- ブロックは平らな正方形グリッド（アイソメではない。`MapLayout`）。マスの中心は `CenterPosition`: x = (列 − (幅−1)/2) × `Pitch`、y = ((高さ−1)/2 − 行) × `Pitch`（`Pitch` = 64 + `MapLayoutSetting.AdditionalCellSpacing`）。上面判定は正方形（`IsInTopFace`）、指のマスは四捨五入（`CellAt`）、持ち上げは無し（`RaiseHeight` と Up/PopUp/Drop の動きは削除。ブロックは動かない）。見た目の上げ幅だけ `MapLayoutSetting` の `BlockPaddingY`（Start・Goal を含む通るブロック）・`BridgePaddingY`・`WaterPaddingY`・`ObstructPaddingY`・`RingPaddingY`（px。ブロックの body、枠は土台の画像を上へずらす。経路の線は動かない）、描画順 `SortIndex`
 - パグの表示サイズは Vector2（幅・高さ）: 主人公 44×44・チェックポイント 44×44・箱庭 44×44・ステージマップ 64×64。箱庭の★ 22 と Y 46、ステージマップの Y ずらし 34 は `CharacterSetting`（`Resources/Settings/CharacterSetting.asset`）。pivot (0.5, 0.08) で足元を上面の中心に
 - SE（`eSe`、`Sound/SE/se_{6桁}`）: 1 Click（ボタン）/ 3 Bark2（進めない）/ 4 BlockGain（1マス進む）/ 5 BlockGain2（チェックポイント・Goal 解放）/ 6 BlockMinus（巻き戻す）/ 7 WinJingle（クリア）/ 28 AlertChime（今日のおさんぽが終わった）など、全部は `eSe`（`Scripts/Core/Managers/SoundManager.cs`）。`MumuButton` はクリックで Click 音を鳴らす（インスペクターで音の変更・無効化、暗幕は無音）
 - BGM（`Sound/BGM/bgm_{3桁}`）: タイトルは 000（`SoundManager.TitleBgmId`）、テーマ ID 1〜14 は bgm_001〜014、曲のないテーマは 000。おにわはテーマ 1。同じ曲なら流し直さない。bgm_999 は使っていない
@@ -337,13 +339,13 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 - 初期値:
   - 難易度: 1〜100 は 1 → 40 のなめらかな曲線（はじめに速く上がる）。101 以降はブロック（10 マス）ごとに 40・42・44・46・48 を繰り返す。9 番目のマスは前のマス + 2（上限 50）
   - テーマ: 10 マスごとに 1〜14 を繰り返す
-  - ボーナス: 10 マスごと（`IsBonus`）。10 × 10、ギミックなし、Goal 解放は 1%
+  - ボーナス: 10 マスごと（`IsBonus`）。10 × 10、通れるマスすべてに宝箱（`GimmickPlacer.PlaceBonusTreasures`。木 80% / 銀 15% / 金 5%）、ほかのギミックなし、Goal 解放は 1%。宝箱のほねは経路の上のものだけ数える（経路の外の箱は取れない）
   - チュートリアル: 1 と、11 から 10 マスごと（1, 11, 21…）。一本道（5 × 7）にギミックを 1 つ。形は Square
   - ギミック: 11 から 10 マスごとに新しいものを 1 つ覚える（順: ArrowUp, KeyRed, WarpInRed, ArrowDown, KeyBlue, WarpInBlue, Turn, ArrowLeft, KeyYellow, WarpInYellow, Straight, ArrowRight, Crumble）。通常のマスは覚えたものの新しい順に最大 5 つ
   - Goal 解放: 通常は 10 マスの中の順番で 80% → 95%
   - 形 Random: 陸のテーマは 13 形、水のテーマ（2・11・12・13）は 6 形（River, Lake, Coast, Ponds, Circle, Donut）。テーマごとの袋から一回ずつ引き、使い切ってから混ぜ直す。直前と同じ形は続けない（ボーナスは直前を見ない）。混ぜ直しの seed は固定（20261120）
-- マップエディタ（Map > Edit）: マップ選択・New / Copy / Save / Reload、名前・難易度・テーマ、Visual 表示（アイソメのプレビュー）、Generate（難易度・形・seed）、マス・経路の編集
-- タイトルの背景はランダム生成（`TitleStage`、難易度 4〜9）に見本の経路を 40% 引いたもの
+- マップエディタ（Map > Edit）: マップ選択・New / Copy / Save / Reload、名前・難易度・テーマ、Visual 表示、Generate（難易度・形・seed）、マス・経路の編集
+- タイトルの背景はランダム生成（`TitleStage`、難易度 4〜9）。見本の経路は出さず、タイトルには 10 匹の子（レアリティ 1〜4）が歩き回る（`InGameMap.ShowDemoCreatures`、`PugWanderer`）
 
 ---
 
@@ -360,7 +362,7 @@ eBlockType: `Empty=0, Walkable=1, Obstruct1=2, Start=3, Goal=4, Water=5, Obstruc
 
 ## 11. 注意点・今の制限
 
-- パグ（主人公・おにわの子）は立っているブロック（移動中は手前のブロック）のすぐ後ろに並べる（`IsoDepth`）ので、手前の木に隠れる。矢印・ハートは一番上
+- パグ（主人公・おにわの子）は立っているブロック（移動中は手前のブロック）のすぐ後ろに並べる（`PlayerPug.applyDepth`）ので、手前の木に隠れる。矢印・ハートは一番上
 - おにわのパグ同士は避けずに歩くので重なることがある（同じブロックでは手前の子が上）
 - おさんぽの日替わりは端末の日付で判定（ずらせば回数が戻る。サーバーなし）
 - 冒険のマップ名は「meadow 1」などの仮

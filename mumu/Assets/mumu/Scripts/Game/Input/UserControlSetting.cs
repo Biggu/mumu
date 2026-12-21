@@ -38,6 +38,15 @@ namespace mumu
         public int NoDragRange = 2;
         [Tooltip("ドラッグの操作：先端からこの範囲を押すと、指で道を描き始める（1 = 先端のマスだけ）")]
         public int DragStartRange = 1;
+        [Tooltip("ドラッグで隣のマスへ進む割合（0.5 = 中間線）。隣の中心へ向かってこの割合を越えると進み、戻る時も反対側から同じ割合で戻る。間は動かない")]
+        [Range(0.5f, 1f)]
+        public float DragStepThreshold = 0.6f;
+        [Header("ドラッグの線（先端から指まで）")]
+        [Tooltip("ドラッグで描く線の色")]
+        public Color DragLineColor = new Color(1f, 1f, 1f, 0.8f);
+        [Tooltip("ドラッグで描く線の太さ（px）")]
+        [Min(0f)]
+        public float DragLineThickness = 6f;
 
         [Header("操作の範囲（ドラッグ・Long Press はマップの中心から円の中だけで有効）")]
         [Tooltip("操作の円の大きさの倍率（1 = マップの中心から角までの距離＋余白）。大きくすると円も大きくなる")]

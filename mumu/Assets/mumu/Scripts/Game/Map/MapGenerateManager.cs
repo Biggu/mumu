@@ -30,6 +30,12 @@ namespace mumu
 
         /// <summary>操作範囲の円</summary>
         public Image DragArea => dragArea;
+        /// <summary>ドラッグで描く線（先端から指まで）。この下に置く</summary>
+        [SerializeField]
+        private Image dragLine = null;
+
+        /// <summary>ドラッグで描く線</summary>
+        public Image DragLine => dragLine;
 
         /// <summary>
         /// 表示順の親（_viewOrder0, _viewOrder1, …）を generateRoot の下に並べる。無いものは作る。

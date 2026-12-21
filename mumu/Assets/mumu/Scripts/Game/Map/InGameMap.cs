@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace mumu
 {
@@ -86,21 +87,12 @@ namespace mumu
         /// <summary>長押しの道が手前で止まった理由（離した時に案内を出す）</summary>
         private LongRoute.eStopReason longStopReason = LongRoute.eStopReason.None;
 
-        /// <summary>Long Press での巻き戻しを許可しているか（初期は許可しない）</summary>
-        private bool isRewindAllowed = true;
         /// <summary>頭が進めない状態か（何も進めない）</summary>
         private bool isStuck = false;
-        /// <summary>進めなくなった今の状態で、特別に 1 回だけ巻き戻しを使ったか</summary>
-        private bool stuckRewindUsed = false;
         /// <summary>進めない状態が変わった時の処理（true で知らせを出す）</summary>
         private Action<bool> onStuckChangedAction = null;
         /// <summary>前回の経路の長さ（巻き戻しの判定に使う）</summary>
         private int lastCellCount = -1;
-
-        /// <summary>
-        /// 今、Long Press で戻せるか（許可されている、または進めない時に 1 回だけ）
-        /// </summary>
-        public bool CanRewindNow => isRewindAllowed || (isStuck && !stuckRewindUsed);
 
         /// <summary>長押しの道が手前で止まった理由（止まらなければ None）</summary>
         public LongRoute.eStopReason LongStopReason => longStopReason;
@@ -214,11 +206,6 @@ namespace mumu
         /// <param name="_cell"></param>
         public void ConfirmRewind(Vector2Int _cell)
         {
-            // 進めない時の特別な 1 回を使った（許可されていない時だけ）
-            if (isStuck && !isRewindAllowed)
-            {
-                stuckRewindUsed = true;
-            }
             int countBefore = path.Cells.Count;
             isRewindConfirmed = true;
             try
@@ -256,6 +243,92 @@ namespace mumu
             {
                 head.SetLine(false, Vector2Int.zero, Vector2Int.zero);
             }
+        }
+
+        /// <summary>
+        /// タイトル画面の見本：歩くパグは隠し、ランダムな子を盤面のマスに置く（レア度 1〜_maxRarity の子だけ）
+        /// </summary>
+        /// <param name="_count"></param>
+        /// <param name="_maxRarity"></param>
+        public void ShowDemoCreatures(int _count, int _maxRarity)
+        {
+            // 走る速さ（px/秒）と、ぶつかる距離（パグの幅に対する割合）
+            const float DemoRunSpeed = 100f;
+            const float DemoBumpRate = 0.8f;
+
+            markers.PlayerPug.gameObject.SetActive(false);
+
+            var cells = new List<Vector2Int>();
+            for (int x = 0; x < mapData.width; x++)
+            {
+                for (int y = 0; y < mapData.height; y++)
+                {
+                    eBlockType type = mapData.GetBlockType(x, y);
+                    var cell = new Vector2Int(x, y);
+                    if (type != eBlockType.Empty && type != eBlockType.Water && path.IndexOf(cell) < 0)
+                    {
+                        cells.Add(cell);
+                    }
+                }
+            }
+
+            var characters = new List<CharacterData>();
+            foreach (CharacterData character in CharacterMaster.All)
+            {
+                if (character.Tier >= 1 && character.Tier <= _maxRarity)
+                {
+                    characters.Add(character);
+                }
+            }
+
+            for (int i = 0; i < _count && cells.Count > 0 && characters.Count > 0; i++)
+            {
+                int cellIndex = UnityEngine.Random.Range(0, cells.Count);
+                Vector2Int cell = cells[cellIndex];
+                cells.RemoveAt(cellIndex);
+                int characterIndex = UnityEngine.Random.Range(0, characters.Count);
+                CharacterData character = characters[characterIndex];
+                characters.RemoveAt(characterIndex);
+
+                Block block = getBlock(cell);
+                var go = new GameObject($"demo_{character.Id}", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(block.transform.parent, false);
+                var rect = (RectTransform)go.transform;
+                Vector2 size = CharacterSetting.Current.PlayerPugSize;
+                UiFactory.SetFootRect(rect, size);
+                rect.anchoredPosition = GetCellPosition(cell);
+                CharacterUiSpine.Attach(go, character.Id);
+                PugAura.Attach(rect, character.Tier, size.x);
+                go.transform.SetSiblingIndex(block.transform.GetSiblingIndex() + 1);
+                PugWanderer wanderer = go.AddComponent<PugWanderer>();
+                wanderer.Setup(IsStandablePosition, GetBlockAtPosition, DemoRunSpeed, size.x * DemoBumpRate);
+                wanderer.Begin();
+            }
+        }
+
+        /// <summary>
+        /// マップの座標の位置にあるブロック（空きマス・盤面の外は null）
+        /// </summary>
+        /// <param name="_position"></param>
+        public Block GetBlockAtPosition(Vector2 _position)
+        {
+            Vector2Int cell = layout.CellAt(_position);
+            return mapData.IsInside(cell.x, cell.y) ? getBlock(cell) : null;
+        }
+
+        /// <summary>
+        /// マップの座標の位置に立てるか（空きマス・水・盤面の外は false）
+        /// </summary>
+        /// <param name="_position"></param>
+        public bool IsStandablePosition(Vector2 _position)
+        {
+            Vector2Int cell = layout.CellAt(_position);
+            if (!mapData.IsInside(cell.x, cell.y))
+            {
+                return false;
+            }
+            eBlockType type = mapData.GetBlockType(cell.x, cell.y);
+            return type != eBlockType.Empty && type != eBlockType.Water;
         }
 
 #if UNITY_EDITOR
@@ -382,24 +455,6 @@ namespace mumu
         private bool goalReachValue = false;
 
         /// <summary>
-        /// 巻き戻しを許可するか（Long Press での巻き戻し候補に入る）。1つ戻す・ドラッグの1マス戻しには関係しない
-        /// </summary>
-        /// <param name="_isAllowed"></param>
-        public void SetRewindAllowed(bool _isAllowed)
-        {
-            isRewindAllowed = _isAllowed;
-        }
-
-        /// <summary>巻き戻しを許可しているか</summary>
-        public bool IsRewindAllowed => CanRewindNow;
-
-        /// <summary>巻き戻しが許可されていない時に、戻せないと知らせる</summary>
-        public void ShowRewindOffMessage()
-        {
-            onMessageAction?.Invoke(MumuText.TOAST_REWIND_OFF());
-        }
-
-        /// <summary>
         /// 操作の円の半径（マス数）。マップの中心から角までの距離に余白を足し、設定の倍率をかける
         /// </summary>
         public float DragAreaRadiusCells
@@ -433,10 +488,9 @@ namespace mumu
         /// <param name="_camera"></param>
         /// <param name="_allowForward"></param>
         /// <param name="_allowRewind"></param>
-        /// <param name="_ignoreRewindToggle"></param>
         /// <param name="_cell"></param>
         /// <param name="_isRewind"></param>
-        public bool TryFindLongTarget(Vector2 _screenPosition, Camera _camera, bool _allowForward, bool _allowRewind, bool _ignoreRewindToggle, out Vector2Int _cell, out bool _isRewind)
+        public bool TryFindLongTarget(Vector2 _screenPosition, Camera _camera, bool _allowForward, bool _allowRewind, out Vector2Int _cell, out bool _isRewind)
         {
             _cell = GridUtility.NoCell;
             _isRewind = false;
@@ -444,7 +498,7 @@ namespace mumu
             {
                 return false;
             }
-            return tryFindNearest(local, DragAreaRadiusCells, _allowForward, _allowRewind, _ignoreRewindToggle, out _cell, out _isRewind);
+            return tryFindNearest(local, DragAreaRadiusCells, _allowForward, _allowRewind, out _cell, out _isRewind);
         }
 
         /// <summary>
@@ -458,12 +512,12 @@ namespace mumu
         }
 
         /// <summary>
-        /// 戻すマスの候補（経路上で戻せる。巻き戻しを許可している時だけ）
+        /// 戻すマスの候補（経路上で戻せる）
         /// </summary>
         /// <param name="_cell"></param>
-        private bool isRewindCandidate(Vector2Int _cell, bool _ignoreRewindToggle)
+        private bool isRewindCandidate(Vector2Int _cell)
         {
-            return (_ignoreRewindToggle || CanRewindNow) && path.IndexOf(_cell) >= 0 && path.GetRewindCount(_cell) > 0;
+            return path.IndexOf(_cell) >= 0 && path.GetRewindCount(_cell) > 0;
         }
 
         /// <summary>
@@ -473,10 +527,9 @@ namespace mumu
         /// <param name="_range"></param>
         /// <param name="_allowForward"></param>
         /// <param name="_allowRewind"></param>
-        /// <param name="_ignoreRewindToggle"></param>
         /// <param name="_cell"></param>
         /// <param name="_isRewind"></param>
-        private bool tryFindNearest(Vector2 _local, float _range, bool _allowForward, bool _allowRewind, bool _ignoreRewindToggle, out Vector2Int _cell, out bool _isRewind)
+        private bool tryFindNearest(Vector2 _local, float _range, bool _allowForward, bool _allowRewind, out Vector2Int _cell, out bool _isRewind)
         {
             _cell = GridUtility.NoCell;
             _isRewind = false;
@@ -495,7 +548,7 @@ namespace mumu
                         continue;
                     }
 
-                    bool isRewind = _allowRewind && isRewindCandidate(cell, _ignoreRewindToggle);
+                    bool isRewind = _allowRewind && isRewindCandidate(cell);
                     bool isForward = !isRewind && _allowForward && isForwardCandidate(cell);
                     if (!isRewind && !isForward)
                     {
@@ -813,6 +866,31 @@ namespace mumu
             }
             _cell = picker.EstimateCell(local);
             return mapData.IsInside(_cell.x, _cell.y);
+        }
+
+        /// <summary>
+        /// 指が _from から _to の方向へどれだけ進んだか（0 = _from の中心、1 = _to の中心）
+        /// </summary>
+        /// <param name="_screenPosition"></param>
+        /// <param name="_camera"></param>
+        /// <param name="_from"></param>
+        /// <param name="_to"></param>
+        /// <param name="_progress"></param>
+        public bool TryGetDragProgress(Vector2 _screenPosition, Camera _camera, Vector2Int _from, Vector2Int _to, out float _progress)
+        {
+            _progress = 0f;
+            if (!picker.ToLocal(_screenPosition, _camera, out Vector2 local))
+            {
+                return false;
+            }
+            Vector2 from = judgeTopCenter(_from);
+            Vector2 axis = judgeTopCenter(_to) - from;
+            if (axis.sqrMagnitude <= 0f)
+            {
+                return false;
+            }
+            _progress = Vector2.Dot(local - from, axis) / axis.sqrMagnitude;
+            return true;
         }
 
         /// <summary>
@@ -1152,10 +1230,6 @@ namespace mumu
 
             // 進めない（頭の隣に進めるマスが無い）状態の知らせ。進めない間は出し続ける
             bool stuck = !cleared && !hasNext;
-            if (!stuck)
-            {
-                stuckRewindUsed = false;
-            }
             if (stuck != isStuck)
             {
                 isStuck = stuck;
