@@ -230,45 +230,6 @@ namespace mumu
         }
 
         /// <summary>
-        /// 指定番号以降の経路を削除
-        /// </summary>
-        /// <param name="_index"></param>
-        public void RemoveWaypointsFrom(int _index)
-        {
-            foreach (var cell in blockSubTypes)
-            {
-                if (cell.waypointIndex >= _index)
-                {
-                    cell.waypointIndex = -1;
-                }
-            }
-        }
-
-        /// <summary>
-        /// 経路をすべて削除
-        /// </summary>
-        public void ClearWaypoints()
-        {
-            RemoveWaypointsFrom(0);
-        }
-
-        /// <summary>
-        /// 途切れた番号以降の経路を削除
-        /// </summary>
-        public void TrimBrokenWaypoints()
-        {
-            Vector2Int[] positions = GetWaypointPositions(out _);
-            for (int i = 0; i < positions.Length; i++)
-            {
-                if (positions[i] == NoPosition)
-                {
-                    RemoveWaypointsFrom(i);
-                    return;
-                }
-            }
-        }
-
-        /// <summary>
         /// チェックポイントの経路順（重複なし）
         /// </summary>
         public List<int> GetCheckpointIndices()
@@ -306,25 +267,6 @@ namespace mumu
                 }
             }
             return checkpoints;
-        }
-
-        /// <summary>
-        /// 指定番号の経路の位置
-        /// </summary>
-        /// <param name="_index"></param>
-        /// <param name="_pos"></param>
-        public bool TryFindWaypoint(int _index, out Vector2Int _pos)
-        {
-            for (int i = 0; i < blockSubTypes.Length; i++)
-            {
-                if (blockSubTypes[i].waypointIndex == _index)
-                {
-                    _pos = new Vector2Int(i % width, i / width);
-                    return true;
-                }
-            }
-            _pos = NoPosition;
-            return false;
         }
 
         /// <summary>

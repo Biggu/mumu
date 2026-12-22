@@ -72,8 +72,8 @@ namespace mumu
             }
             else if (GimmickUtility.IsWarpIn(exclusive) || GimmickUtility.IsWarpOut(exclusive))
             {
-                // ワープは2D（立った）で、色は GimmickUtility.Colors で付ける。出口は入口と同じ絵を薄く出す
-                Color warpColor = GimmickUtility.Colors[color];
+                // ワープは2D（立った）で、色は BlockColorSetting のギミック色で付ける。出口は入口と同じ絵を薄く出す
+                Color warpColor = BlockColorSetting.Current.GetGimmickColor(color);
                 if (GimmickUtility.IsWarpOut(exclusive))
                 {
                     warpColor.a = setting.WarpOutAlpha;
@@ -91,7 +91,7 @@ namespace mumu
                 gateEntry = setting.Find(exclusive);
                 gateScaleY = 1f;
                 gateIcon = GimmickSprites.CreateImage("gate", visualRoot, "gimmick_gate", gateEntry.Size);
-                gateIcon.color = GimmickUtility.Colors[color];
+                gateIcon.color = BlockColorSetting.Current.GetGimmickColor(color);
                 // 浮かぶ（カギと同じ）ので、絵の中心を置く
                 gateIcon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 gateEntry.ApplyTransform(gateIcon.rectTransform);
@@ -107,14 +107,14 @@ namespace mumu
             }
             if (key != eBlockSubType.None)
             {
-                floating.Add("key", "gimmick_key", setting.Find(key), GimmickUtility.Colors[GimmickUtility.GetColorIndex(key)], hasTreasure ? setting.FloatingSpacing : 0f, _sortIndex, visualRoot);
+                floating.Add("key", "gimmick_key", setting.Find(key), BlockColorSetting.Current.GetGimmickColor(GimmickUtility.GetColorIndex(key)), hasTreasure ? setting.FloatingSpacing : 0f, _sortIndex, visualRoot);
             }
 
             // スイッチはカギと同じく浮かべる（同じマスにカギがある時は置かない想定）
             eBlockSubType sw = GimmickUtility.GetSwitch(_subTypes);
             if (sw != eBlockSubType.None)
             {
-                floating.Add("switch", "gimmick_switch", setting.Find(sw), GimmickUtility.Colors[GimmickUtility.GetColorIndex(sw)], 0f, _sortIndex, visualRoot);
+                floating.Add("switch", "gimmick_switch", setting.Find(sw), BlockColorSetting.Current.GetGimmickColor(GimmickUtility.GetColorIndex(sw)), 0f, _sortIndex, visualRoot);
             }
 
             // 霧は上面に被せる（最初は隠す。経路が近づいたら SetFogged で消す）
@@ -135,7 +135,7 @@ namespace mumu
             {
                 return;
             }
-            CommonUtility.SetActiveIfChanged(fogIcon.gameObject, _isFogged);
+            fogIcon.gameObject.SetActiveIfChanged(_isFogged);
         }
 
         /// <summary>
@@ -219,7 +219,7 @@ namespace mumu
         {
             gateScaleY = _scaleY;
             _rect.localScale = new Vector3(gateEntry.Scale.x, gateEntry.Scale.y * _scaleY, 1f);
-            TweenAlpha.SetAlpha(gateIcon, _alpha);
+            CommonUtility.SetGraphicAlpha(gateIcon, _alpha);
         }
 
         /// <summary>

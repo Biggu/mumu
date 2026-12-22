@@ -48,17 +48,6 @@ namespace mumu
 
 
         /// <summary>
-        /// パグの画像の共通設定（縦横比を保つ・当たり判定はオプション）
-        /// </summary>
-        /// <param name="_image"></param>
-        /// <param name="_raycastTarget"></param>
-        public static void SetPugImage(Image _image, bool _raycastTarget)
-        {
-            UiImageUtility.SetKeepAspect(_image, _raycastTarget);
-        }
-
-
-        /// <summary>
         /// 子の名前の文字に文字を入れる（無ければ何もしない）
         /// </summary>
         /// <param name="_root"></param>
@@ -97,6 +86,16 @@ namespace mumu
             return text;
         }
 
+
+        /// <summary>
+        /// 親いっぱいに広げるアンカーにする
+        /// </summary>
+        /// <param name="_rect"></param>
+        public static void SetStretchFill(RectTransform _rect)
+        {
+            _rect.anchorMin = Vector2.zero;
+            _rect.anchorMax = Vector2.one;
+        }
 
         /// <summary>
         /// 足元を上面の中心に合わせる正方形（パグの見た目の共通設定）

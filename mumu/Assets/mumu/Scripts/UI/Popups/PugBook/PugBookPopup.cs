@@ -55,7 +55,7 @@ namespace mumu
         /// <summary>「未所持のみ」の切り替えボタン</summary>
         private MumuButton filterButton = null;
         /// <summary>ボタンの色（選ばれている時と、ふつう）</summary>
-        private static readonly Color FilterOnColor = new Color(1f, 0.85f, 0.35f);
+        private static readonly Color FilterOnColor = CommonDefine.GoldColor;
         private static readonly Color FilterOffColor = Color.white;
 
         /// <summary>いま並んでいる tier のカード</summary>
@@ -206,6 +206,11 @@ namespace mumu
             showTier(selectedTier);
         }
 
+        /// <summary>
+        /// カードの表示・非表示をまとめて切り替える
+        /// </summary>
+        /// <param name="_cards"></param>
+        /// <param name="_isActive"></param>
         private static void setCardsActive(List<Item> _cards, bool _isActive)
         {
             foreach (Item item in _cards)

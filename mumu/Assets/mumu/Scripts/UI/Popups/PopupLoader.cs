@@ -28,8 +28,7 @@ namespace mumu
 
             T popup = Object.Instantiate(prefab, _parent);
             var rect = (RectTransform)popup.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
+            UiFactory.SetStretchFill(rect);
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             rect.SetAsLastSibling();

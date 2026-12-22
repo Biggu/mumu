@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   MarginPx: 150
   AdditionalCellSpacing: 0
-  ObstructPathColor: {r: 0, g: 0, b: 0, a: 0.44705883}
-  BasePathThickness: 1
+  BasePathThickness: 2
   BlockPaddingY: 0
   BridgePaddingY: 0
   WaterPaddingY: 0

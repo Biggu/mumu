@@ -17,13 +17,9 @@ namespace mumu
         private PlayerPug playerPug = null;
         private PointArrow pointArrow = null;
         private readonly List<Vector2> pathPoints = new List<Vector2>();
-        /// <summary>矢印を表示するか（タイトルの見本では出さない）</summary>
-        private bool isArrowEnabled = true;
 
         /// <summary>走るパグ</summary>
         public PlayerPug PlayerPug => playerPug;
-        /// <summary>矢印を表示する設定か</summary>
-        public bool IsArrowEnabled => isArrowEnabled;
 
         /// <summary>
         /// 走るパグと矢印を作る（ブロックより手前に表示）
@@ -39,15 +35,6 @@ namespace mumu
             playerPug.SetBlockProvider(_getBlock);
             playerPug.SetWarpProvider(_path.IsWarpArrival);
             pointArrow = PointArrow.Create(_parent, ArrowSize);
-        }
-
-        /// <summary>
-        /// 矢印を表示するか（デモの見本では出さない）
-        /// </summary>
-        /// <param name="_isEnabled"></param>
-        public void SetArrowEnabled(bool _isEnabled)
-        {
-            isArrowEnabled = _isEnabled;
         }
 
         /// <summary>
@@ -71,7 +58,7 @@ namespace mumu
 
             if (pointArrow != null)
             {
-                pointArrow.SetVisible(isArrowEnabled && !_path.IsCleared);
+                pointArrow.SetVisible(!_path.IsCleared);
                 pointArrow.SetTarget(_topFacePosition(_path.Head) + new Vector2(0f, ArrowOffsetY));
             }
         }

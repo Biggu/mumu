@@ -17,8 +17,12 @@ namespace mumu
         private const float Spacing = 20f;
         private const float TitleHeight = 110f;
         private const float ListMargin = 30f;
+        /// <summary>まとまりの題名の高さ</summary>
+        private const float HeaderHeight = 80f;
         /// <summary>使う OS のフォント（先頭から探す。日本語が出る順）</summary>
         private static readonly string[] FontNames = { "Yu Gothic UI", "Meiryo", "MS Gothic", "Arial" };
+        /// <summary>ボタンの Prefab（Resources から）</summary>
+        private const string ButtonPrefabPath = "Prefabs/Common/debug_button";
 
         private GameObject panel = null;
 
@@ -94,7 +98,7 @@ namespace mumu
             viewportGo.transform.SetParent(scrollGo.transform, false);
             stretch((RectTransform)viewportGo.transform, Vector2.zero, Vector2.zero);
 
-            var contentGo = new GameObject("Content", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
+            var contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             contentGo.transform.SetParent(viewportGo.transform, false);
             var contentRect = (RectTransform)contentGo.transform;
             contentRect.anchorMin = new Vector2(0f, 1f);
@@ -103,12 +107,13 @@ namespace mumu
             contentRect.offsetMin = Vector2.zero;
             contentRect.offsetMax = Vector2.zero;
 
-            var grid = contentGo.GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(ButtonWidth, ButtonHeight);
-            grid.spacing = new Vector2(Spacing, Spacing);
-            grid.padding = new RectOffset(10, 10, 10, 10);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = Columns;
+            var layout = contentGo.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(10, 10, 10, 10);
+            layout.spacing = Spacing;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
             var fitter = contentGo.GetComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
@@ -118,9 +123,10 @@ namespace mumu
             scroll.horizontal = false;
             scroll.vertical = true;
 
-            foreach (DebugItem item in DebugTools.Items)
+            GameObject buttonPrefab = ResourceManager.Instance.Load<GameObject>(ButtonPrefabPath);
+            foreach (DebugGroup group in DebugTools.Groups)
             {
-                createButton(contentRect, item, font);
+                createGroup(contentRect, group, font, buttonPrefab);
             }
         }
 
@@ -139,33 +145,62 @@ namespace mumu
         }
 
         /// <summary>
+        /// 題名と、その下にボタンを並べたまとまりを作る
+        /// </summary>
+        /// <param name="_content"></param>
+        /// <param name="_group"></param>
+        /// <param name="_font"></param>
+        /// <param name="_buttonPrefab"></param>
+        private static void createGroup(Transform _content, DebugGroup _group, Font _font, GameObject _buttonPrefab)
+        {
+            var groupGo = new GameObject("Group", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            groupGo.transform.SetParent(_content, false);
+            var groupLayout = groupGo.GetComponent<VerticalLayoutGroup>();
+            groupLayout.spacing = Spacing;
+            groupLayout.childControlWidth = true;
+            groupLayout.childControlHeight = true;
+            groupLayout.childForceExpandWidth = true;
+            groupLayout.childForceExpandHeight = false;
+            groupGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var headerGo = new GameObject("Header", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+            headerGo.transform.SetParent(groupGo.transform, false);
+            headerGo.GetComponent<LayoutElement>().preferredHeight = HeaderHeight;
+            var header = headerGo.GetComponent<Text>();
+            header.font = _font;
+            header.text = _group.Title;
+            header.fontSize = 40;
+            header.color = Color.white;
+            header.alignment = TextAnchor.MiddleLeft;
+
+            var gridGo = new GameObject("Buttons", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
+            gridGo.transform.SetParent(groupGo.transform, false);
+            var grid = gridGo.GetComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(ButtonWidth, ButtonHeight);
+            grid.spacing = new Vector2(Spacing, Spacing);
+            grid.padding = new RectOffset(10, 10, 10, 10);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = Columns;
+            gridGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            foreach (DebugItem item in _group.Items)
+            {
+                createButton(gridGo.transform, item, _buttonPrefab);
+            }
+        }
+
+        /// <summary>
         /// 項目1つ分のボタン（ボタンには項目の Press を登録する）
         /// </summary>
         /// <param name="_content"></param>
         /// <param name="_item"></param>
-        /// <param name="_font"></param>
-        private static void createButton(Transform _content, DebugItem _item, Font _font)
+        /// <param name="_buttonPrefab"></param>
+        private static void createButton(Transform _content, DebugItem _item, GameObject _buttonPrefab)
         {
-            var go = new GameObject("Button", typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(_content, false);
-            var image = go.GetComponent<Image>();
-            image.color = new Color(1f, 0.95f, 0.8f);
-            var button = go.GetComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(_item.Press);
-
-            var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
-            textGo.transform.SetParent(go.transform, false);
-            stretch((RectTransform)textGo.transform, Vector2.zero, Vector2.zero);
-            var text = textGo.GetComponent<Text>();
-            text.font = _font;
-            text.text = _item.Label;
-            text.fontSize = 40;
-            text.color = new Color(0.29f, 0.17f, 0.06f);
-            text.alignment = TextAnchor.MiddleCenter;
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 22;
-            text.resizeTextMaxSize = 40;
+            GameObject go = UnityEngine.Object.Instantiate(_buttonPrefab, _content, false);
+            MumuButton button = go.GetComponent<MumuButton>();
+            button.SetText(_item.Label);
+            button.SetOnClick(_item.Press);
         }
     }
 }

@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using UnityEngine;
 
@@ -31,22 +32,6 @@ namespace mumu
             _move(goal);
         }
 
-        /// <summary>
-        /// 各マスに経路の番号を表示する
-        /// </summary>
-        /// <param name="_mapData"></param>
-        /// <param name="_blocks"></param>
-        /// <param name="_isVisible"></param>
-        public void SetWaypointLabels(MapData _mapData, MapBlockView _blocks, bool _isVisible)
-        {
-            for (int x = 0; x < _mapData.width; x++)
-            {
-                for (int y = 0; y < _mapData.height; y++)
-                {
-                    int waypoint = _mapData.GetWaypointIndex(x, y);
-                    _blocks.Get(new Vector2Int(x, y)).SetDebugLabel(_isVisible && waypoint >= 0 ? (waypoint + 1).ToString() : null);
-                }
-            }
-        }
     }
 }
+#endif

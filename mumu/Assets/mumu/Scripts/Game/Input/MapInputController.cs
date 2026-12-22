@@ -69,6 +69,8 @@ namespace mumu
         private Image dragLineImage = null;
         /// <summary>ドラッグで描く線の RectTransform</summary>
         private RectTransform dragLineRect = null;
+        /// <summary>Setup が終わったか（終わるまで Update を動かさない）</summary>
+        private bool isSetup = false;
 
         /// <summary>
         /// 操作対象を設定
@@ -87,7 +89,7 @@ namespace mumu
             longTargetImage = null;
             dragArea = _dragArea;
             dragAreaRect = _dragArea.rectTransform;
-            dragAreaGroup = CommonUtility.GetOrAddComponent<CanvasGroup>(_dragArea.gameObject);
+            dragAreaGroup = _dragArea.gameObject.GetOrAddComponent<CanvasGroup>();
             // 円の中心をマップに合わせるため、MapGenerateManager の下に置く
             if (_dragArea.rectTransform.parent != _mapRoot)
             {
@@ -100,7 +102,7 @@ namespace mumu
             // 線は先端の点から伸ばすので、左の端を軸にする
             dragLineRect.pivot = new Vector2(0f, 0.5f);
             _dragLine.raycastTarget = false;
-            CommonUtility.SetActiveIfChanged(_dragLine.gameObject, false);
+            _dragLine.gameObject.SetActiveIfChanged(false);
             if (_dragLine.rectTransform.parent != _mapRoot)
             {
                 Debug.LogError("[MapInputController] Drag Line は Map Generate Manager の下に置いてください");
@@ -109,6 +111,7 @@ namespace mumu
             {
                 Debug.LogError("[MapInputController] Long Target Marker が未設定です（GameView の Inspector で設定してください）");
             }
+            isSetup = true;
         }
 
         /// <summary>
@@ -129,6 +132,10 @@ namespace mumu
         /// </summary>
         private void Update()
         {
+            if (!isSetup)
+            {
+                return;
+            }
             updateLongPress();
             updateDragArea();
             updateDragLine();
@@ -141,7 +148,7 @@ namespace mumu
         {
             if (!isManual)
             {
-                CommonUtility.SetActiveIfChanged(dragLineImage.gameObject, false);
+                dragLineImage.gameObject.SetActiveIfChanged(false);
                 return;
             }
 
@@ -150,9 +157,11 @@ namespace mumu
             Vector2 end = view.ScreenToContentPosition(manualScreenPosition, eventCamera);
             Vector2 delta = end - start;
             float length = delta.magnitude;
+            // 止まっている道の先（黄色）へは、指の線を出さない
+            bool isStuck = manualRoute.Count > 0 && map.IsRouteBlocked(manualRoute);
 
             UserControlSetting setting = UserControlSetting.Current;
-            CommonUtility.SetActiveIfChanged(dragLineImage.gameObject, length > 0f);
+            dragLineImage.gameObject.SetActiveIfChanged(length > 0f && !isStuck);
             dragLineImage.color = setting.DragLineColor;
             dragLineRect.anchoredPosition = start;
             dragLineRect.sizeDelta = new Vector2(length, setting.DragLineThickness);
@@ -173,11 +182,11 @@ namespace mumu
             dragAreaRate = Mathf.MoveTowards(dragAreaRate, isActive ? 1f : 0f, Time.unscaledDeltaTime / DragAreaAnimSeconds);
             if (isActive)
             {
-                CommonUtility.SetActiveIfChanged(dragArea.gameObject, true);
+                dragArea.gameObject.SetActiveIfChanged(true);
             }
             if (dragAreaRate <= 0f)
             {
-                CommonUtility.SetActiveIfChanged(dragArea.gameObject, false);
+                dragArea.gameObject.SetActiveIfChanged(false);
                 return;
             }
 
@@ -402,6 +411,7 @@ namespace mumu
                 if (!hasLongPreview || longTargetCell != longPreviewCell || through != longPreviewThrough)
                 {
                     map.PreviewLongTarget(longTargetCell, through);
+                    map.SetDecoFadeCenter(longTargetCell);
                     longPreviewThrough = through;
                     longPreviewCell = longTargetCell;
                     hasLongPreview = true;
@@ -473,7 +483,7 @@ namespace mumu
         /// <param name="_position"></param>
         private void setLongMarker(RectTransform _marker, bool _isVisible, Vector2 _position)
         {
-            CommonUtility.SetActiveIfChanged(_marker.gameObject, _isVisible);
+            _marker.gameObject.SetActiveIfChanged(_isVisible);
             if (_isVisible)
             {
                 _marker.anchoredPosition = _position;
@@ -560,7 +570,8 @@ namespace mumu
                 }
                 manualRoute.Clear();
                 isManualRewind = true;
-                map.PreviewLongTarget(cell, cell);
+                map.PreviewLongTarget(cell, cell, true);
+                map.SetDecoFadeCenter(cell);
                 refreshManualMarker();
                 return;
             }
@@ -575,6 +586,7 @@ namespace mumu
             {
                 map.ClearLongTarget();
             }
+            map.SetDecoFadeCenter(cell);
             refreshManualMarker();
         }
 
@@ -598,6 +610,12 @@ namespace mumu
                         manualRoute.RemoveAt(manualRoute.Count - 1);
                         continue;
                     }
+                }
+
+                // ギミックなどで止まっている道（黄色）の先へは進めない。戻すのは上で済ませている
+                if (manualRoute.Count > 0 && map.IsRouteBlocked(manualRoute))
+                {
+                    return;
                 }
 
                 // Goal に入ったら、そこで道は終わり

@@ -255,6 +255,12 @@ namespace mumu
             public readonly int Edges;
             public readonly int Corners;
 
+            /// <summary>
+            /// 基本の面の情報を作る
+            /// </summary>
+            /// <param name="_spriteIndex"></param>
+            /// <param name="_edges"></param>
+            /// <param name="_corners"></param>
             public BaseFace(int _spriteIndex, int _edges, int _corners)
             {
                 SpriteIndex = _spriteIndex;
@@ -271,6 +277,11 @@ namespace mumu
             public readonly int SpriteIndex;
             public readonly int Clockwise;
 
+            /// <summary>
+            /// 面の向きの決まりを作る
+            /// </summary>
+            /// <param name="_spriteIndex"></param>
+            /// <param name="_clockwise"></param>
             public FaceRule(int _spriteIndex, int _clockwise)
             {
                 SpriteIndex = _spriteIndex;

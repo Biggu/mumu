@@ -163,7 +163,7 @@ namespace mumu
         /// </summary>
         private void showStrollChances()
         {
-            TMPro.TMP_Text label = FloatText.CreateLabel(strollButton.transform, MumuText.STROLL_CHANCES(GameSession.DailyStrollRemaining, GameSession.DailyStrollCount), new Color(0.29f, 0.17f, 0.06f));
+            TMPro.TMP_Text label = FloatText.CreateLabel(strollButton.transform, MumuText.STROLL_CHANCES(GameSession.DailyStrollRemaining, GameSession.DailyStrollCount), CommonDefine.TextBrown);
             if (label == null)
             {
                 return;

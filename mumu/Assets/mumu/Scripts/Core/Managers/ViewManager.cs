@@ -71,14 +71,6 @@ namespace mumu
         }
 
         /// <summary>
-        /// 黒フェードしてステージマップへ
-        /// </summary>
-        public UniTask ToStageMapWithFade()
-        {
-            return fadeTransitionAsync(ToStageMap);
-        }
-
-        /// <summary>
         /// 黒フェードしてゲーム画面へ
         /// </summary>
         public UniTask ToGameWithFade()

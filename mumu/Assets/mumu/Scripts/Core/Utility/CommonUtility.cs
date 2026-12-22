@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,30 +12,33 @@ namespace mumu
     public static class CommonUtility
     {
         /// <summary>
-        /// コンポーネントを取得し、無ければ追加する
+        /// 色の透明度だけ変えた色を返す
         /// </summary>
-        /// <param name="_gameObject"></param>
-        public static T GetOrAddComponent<T>(GameObject _gameObject) where T : Component
+        /// <param name="_color"></param>
+        /// <param name="_alpha"></param>
+        public static Color WithAlpha(Color _color, float _alpha)
         {
-            T component = _gameObject.GetComponent<T>();
-            if (component == null)
-            {
-                component = _gameObject.AddComponent<T>();
-            }
-            return component;
+            _color.a = _alpha;
+            return _color;
         }
 
         /// <summary>
-        /// 表示が違う時だけ、オブジェクトの表示・非表示を切り替える
+        /// 色はそのままで透明度だけ変える
         /// </summary>
-        /// <param name="_gameObject"></param>
-        /// <param name="_isActive"></param>
-        public static void SetActiveIfChanged(GameObject _gameObject, bool _isActive)
+        /// <param name="_graphic"></param>
+        /// <param name="_alpha"></param>
+        public static void SetGraphicAlpha(Graphic _graphic, float _alpha)
         {
-            if (_gameObject.activeSelf != _isActive)
-            {
-                _gameObject.SetActive(_isActive);
-            }
+            _graphic.color = WithAlpha(_graphic.color, _alpha);
+        }
+
+        /// <summary>
+        /// 最初が速く、後半がゆっくり動く曲線（0 から 1）
+        /// </summary>
+        /// <param name="_t"></param>
+        public static float EaseOutCubic(float _t)
+        {
+            return 1f - Mathf.Pow(1f - _t, 3f);
         }
 
         /// <summary>

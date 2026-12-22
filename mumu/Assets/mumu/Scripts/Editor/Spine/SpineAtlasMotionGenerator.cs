@@ -21,17 +21,26 @@ public class SpineAtlasMotionGenerator : EditorWindow
     private string status = "";
     private MessageType statusType = MessageType.Info;
 
+    /// <summary>
+    /// ウィンドウを開く
+    /// </summary>
     [MenuItem("Tools/Spine/Atlas and Motion Generator")]
     private static void Open()
     {
         GetWindow<SpineAtlasMotionGenerator>("Spine Generator");
     }
 
+    /// <summary>
+    /// 開いた時、前回の入力を読み直す
+    /// </summary>
     private void OnEnable()
     {
         if (manifest == null) manifest = AssetDatabase.LoadAssetAtPath<TextAsset>(DefaultManifest);
     }
 
+    /// <summary>
+    /// 入力欄と生成ボタンを描く
+    /// </summary>
     private void OnGUI()
     {
         manifest = (TextAsset)EditorGUILayout.ObjectField("Manifest", manifest, typeof(TextAsset), false);
@@ -45,6 +54,10 @@ public class SpineAtlasMotionGenerator : EditorWindow
         if (status.Length > 0) EditorGUILayout.HelpBox(status, statusType);
     }
 
+    /// <summary>
+    /// 画像から atlas と motion のファイルを作る
+    /// </summary>
+    /// <param name="_texture"></param>
     private void Generate(Texture2D _texture)
     {
         try
@@ -110,6 +123,13 @@ public class SpineAtlasMotionGenerator : EditorWindow
         }
     }
 
+    /// <summary>
+    /// atlas の文字を作る
+    /// </summary>
+    /// <param name="_characterId"></param>
+    /// <param name="_w"></param>
+    /// <param name="_h"></param>
+    /// <param name="_parts"></param>
     private static string buildAtlas(string _characterId, int _w, int _h, Dictionary<string, object> _parts)
     {
         var sb = new StringBuilder();
@@ -131,6 +151,16 @@ public class SpineAtlasMotionGenerator : EditorWindow
         return sb.ToString();
     }
 
+    /// <summary>
+    /// skeleton の辞書を作る
+    /// </summary>
+    /// <param name="_rig"></param>
+    /// <param name="_parts"></param>
+    /// <param name="_clips"></param>
+    /// <param name="_clipNames"></param>
+    /// <param name="_motions"></param>
+    /// <param name="_w"></param>
+    /// <param name="_h"></param>
     private static Dictionary<string, object> buildSkeleton(Dictionary<string, object> _rig, Dictionary<string, object> _parts, Dictionary<string, object> _clips, List<string> _clipNames, Dictionary<string, object> _motions, int _w, int _h)
     {
         var bones = new List<object>();
@@ -205,6 +235,11 @@ public class SpineAtlasMotionGenerator : EditorWindow
         };
     }
 
+    /// <summary>
+    /// 値を JSON の文字にして追加する
+    /// </summary>
+    /// <param name="_sb"></param>
+    /// <param name="_v"></param>
     private static void writeValue(StringBuilder _sb, object _v)
     {
         switch (_v)
@@ -251,10 +286,30 @@ public class SpineAtlasMotionGenerator : EditorWindow
         }
     }
 
+    /// <summary>
+    /// JSON の値を辞書として取り出す
+    /// </summary>
+    /// <param name="_o"></param>
     private static Dictionary<string, object> D(object _o) => (Dictionary<string, object>)_o;
+
+    /// <summary>
+    /// JSON の値を配列として取り出す
+    /// </summary>
+    /// <param name="_o"></param>
     private static List<object> L(object _o) => (List<object>)_o;
+
+    /// <summary>
+    /// JSON の値を文字として取り出す
+    /// </summary>
+    /// <param name="_o"></param>
     private static string S(object _o) => (string)_o;
 
+    /// <summary>
+    /// 数値を取り出す（無ければ _def）
+    /// </summary>
+    /// <param name="_d"></param>
+    /// <param name="_key"></param>
+    /// <param name="_def"></param>
     private static double Num(Dictionary<string, object> _d, string _key, double _def = 0)
     {
         return _d.ContainsKey(_key) && _d[_key] != null ? (double)_d[_key] : _def;

@@ -29,7 +29,7 @@ namespace mumu
                 return;
             }
 
-            SpriteFrameAnimation animation = CommonUtility.GetOrAddComponent<SpriteFrameAnimation>(_image.gameObject);
+            SpriteFrameAnimation animation = _image.gameObject.GetOrAddComponent<SpriteFrameAnimation>();
             animation.PlayIfChanged(_sprites.BackgroundFrames, BackgroundFps);
         }
     }

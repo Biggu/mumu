@@ -44,7 +44,7 @@ namespace mumu
 
             baseImage.sprite = _base;
             baseImage.enabled = _base != null;
-            baseImage.color = Color.white;
+            baseImage.color = BlockColorSetting.Current.RingTint;
         }
 
         /// <summary>
@@ -64,8 +64,17 @@ namespace mumu
             }
 
             BlockPathFace.Apply(cellPathImage, _themeId, _cell, _isMember);
-            cellPathImage.color = MapLayoutSetting.Current.ObstructPathColor;
+            cellPathImage.color = BlockColorSetting.Current.ObstructPathColor;
             cellPathImage.transform.SetSiblingIndex(baseImage.transform.GetSiblingIndex() + 1);
+        }
+
+        /// <summary>
+        /// 進めない時は薄くする（外すと普通の濃さに戻す）
+        /// </summary>
+        /// <param name="_isDimmed"></param>
+        public void SetDimmed(bool _isDimmed)
+        {
+            gameObject.GetOrAddComponent<CanvasGroup>().alpha = _isDimmed ? BlockColorSetting.Current.StuckDimAlpha : 1f;
         }
 
         /// <summary>

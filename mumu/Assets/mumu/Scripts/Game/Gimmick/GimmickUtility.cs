@@ -22,8 +22,6 @@ namespace mumu
         public static readonly eBlockSubType[] WarpIns = { eBlockSubType.WarpInRed, eBlockSubType.WarpInBlue, eBlockSubType.WarpInYellow };
         /// <summary>ワープの出口の種類（赤・青・黄）</summary>
         public static readonly eBlockSubType[] WarpOuts = { eBlockSubType.WarpOutRed, eBlockSubType.WarpOutBlue, eBlockSubType.WarpOutYellow };
-        /// <summary>色つきギミックの色（赤・青・黄）</summary>
-        public static readonly Color[] Colors = { new Color(1f, 0.42f, 0.42f), new Color(0.4f, 0.62f, 1f), new Color(1f, 0.85f, 0.25f) };
 
         /// <summary>宝箱の種類（木・銀・金）</summary>
         public static readonly eBlockSubType[] Treasures = { eBlockSubType.Treasure1, eBlockSubType.Treasure2, eBlockSubType.Treasure3 };

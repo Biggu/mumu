@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 277f4d35eb58472aaa82d22d1ccb3fbd, type: 3}
   m_Name: CharacterSetting
   m_EditorClassIdentifier: 
-  PlayerPugSize: {x: 64, y: 64}
-  CheckpointPugSize: {x: 64, y: 64}
-  GardenPugSize: {x: 64, y: 64}
+  PlayerPugSize: {x: 100, y: 100}
+  CheckpointPugSize: {x: 90, y: 90}
+  GardenPugSize: {x: 90, y: 90}
   GardenEquippedMarkSize: 22
   GardenEquippedMarkY: 46
-  StageMapPugSize: {x: 64, y: 64}
+  StageMapPugSize: {x: 90, y: 90}
   StageMapPugOffsetY: 34

@@ -18,17 +18,5 @@ namespace mumu
         {
             return Mathf.Lerp(_min, 1f, Mathf.PingPong(_time * _speed, 1f));
         }
-
-        /// <summary>
-        /// 色はそのままで透明度だけ変える
-        /// </summary>
-        /// <param name="_graphic"></param>
-        /// <param name="_alpha"></param>
-        public static void SetAlpha(Graphic _graphic, float _alpha)
-        {
-            Color color = _graphic.color;
-            color.a = _alpha;
-            _graphic.color = color;
-        }
     }
 }

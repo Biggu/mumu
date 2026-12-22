@@ -39,7 +39,7 @@ namespace mumu
             CommonUtility.PlaySe(eSe.Chime);
             UiFactory.SetChildText(story, TextName, _message);
 
-            CanvasGroup group = CommonUtility.GetOrAddComponent<CanvasGroup>(story.gameObject);
+            CanvasGroup group = story.gameObject.GetOrAddComponent<CanvasGroup>();
             group.alpha = 1f;
 
             if (await UniTask.Delay(TimeSpan.FromSeconds(ShowSeconds), cancellationToken: _token).SuppressCancellationThrow())

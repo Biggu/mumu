@@ -46,7 +46,7 @@ namespace mumu
             UiFactory.SetChildText(overlay, TextName, _message);
             UiFactory.SetChildText(overlay, DetailName, _detail);
 
-            CanvasGroup group = CommonUtility.GetOrAddComponent<CanvasGroup>(overlay.gameObject);
+            CanvasGroup group = overlay.gameObject.GetOrAddComponent<CanvasGroup>();
             group.alpha = 1f;
             UiTween.PunchScale(overlay, Vector3.one, PunchAmount, PunchDuration, _token).Forget();
 

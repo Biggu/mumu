@@ -8,22 +8,21 @@ using UnityEngine;
 namespace mumu
 {
     /// <summary>
-    /// デバッグ機能（エディタだけ）。キー操作（C: クリア、X 長押し: 経路の番号、V: パグを全部、B: ほね）と、D のメニューの項目をここにまとめる。
-    /// 項目を増やす時は registerItems に Add(名前, 処理) を1行書く
+    /// デバッグ機能（エディタだけ）。キー操作（C: クリア）と、D のメニューの項目をここにまとめる。
+    /// 項目を増やす時は registerItems に Group(題名) と Add(名前, 処理) を書く
     /// </summary>
     public static class DebugTools
     {
         /// <summary>ほねを最大にする時の数</summary>
         private const int MaxBones = 999999;
-        /// <summary>B で増やすほねの数</summary>
-        private const int BonesPerKey = 999999;
         /// <summary>ゲームの速さ（2倍と1倍を切り替える）</summary>
         private const float FastSpeed = 2f;
 
         private const System.Reflection.BindingFlags PrivateInstance = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 
-        private static readonly List<DebugItem> items = new List<DebugItem>();
-        private static bool isPreview = false;
+        private static readonly List<DebugGroup> groups = new List<DebugGroup>();
+        /// <summary>今 項目を足しているまとまり（Group で切り替える）</summary>
+        private static DebugGroup currentGroup = null;
         /// <summary>デバッグマップを遊ぶために待っているマップ（一度使ったら空になる）</summary>
         private static MapData pendingMap = null;
         /// <summary>デバッグマップの場所（Resources から）</summary>
@@ -37,8 +36,8 @@ namespace mumu
         /// <summary>InGameMap の非公開の refreshPath</summary>
         private static readonly MethodInfo inGameMapRefreshPathMethod = typeof(InGameMap).GetMethod("refreshPath", PrivateInstance);
 
-        /// <summary>メニューに並ぶ項目（登録した順）</summary>
-        public static IReadOnlyList<DebugItem> Items => items;
+        /// <summary>メニューに並ぶまとまり（登録した順）</summary>
+        public static IReadOnlyList<DebugGroup> Groups => groups;
 
         /// <summary>待っているデバッグマップがあるか（GameSession が使う）</summary>
         public static bool HasPendingMap => pendingMap != null;
@@ -52,13 +51,23 @@ namespace mumu
         }
 
         /// <summary>
-        /// 項目を追加する（名前と、押した時の処理）
+        /// 次に足す項目のまとまりを作る（題名の並び）
+        /// </summary>
+        /// <param name="_title"></param>
+        public static void Group(string _title)
+        {
+            currentGroup = new DebugGroup(_title);
+            groups.Add(currentGroup);
+        }
+
+        /// <summary>
+        /// 今のまとまりに項目を追加する（名前と、押した時の処理）
         /// </summary>
         /// <param name="_label"></param>
         /// <param name="_action"></param>
         public static void Add(string _label, Action _action)
         {
-            items.Add(new DebugItem(_label, _action));
+            currentGroup.Items.Add(new DebugItem(_label, _action));
         }
 
         /// <summary>
@@ -71,7 +80,7 @@ namespace mumu
             {
                 return;
             }
-            items.Clear();
+            groups.Clear();
             registerItems();
 
             var go = new GameObject("DebugMenu");
@@ -91,25 +100,6 @@ namespace mumu
             {
                 map.DebugSolve();
             }
-
-            bool preview = isPlaying && Input.GetKey(KeyCode.X);
-            if (map != null && preview != isPreview)
-            {
-                isPreview = preview;
-                map.SetWaypointPreview(preview);
-            }
-
-            if (UnityEngine.Object.FindAnyObjectByType<TitleView>() != null)
-            {
-                if (Input.GetKeyDown(KeyCode.V))
-                {
-                    addAllPugs();
-                }
-                if (Input.GetKeyDown(KeyCode.B))
-                {
-                    addBones(BonesPerKey);
-                }
-            }
         }
 
         /// <summary>
@@ -117,43 +107,13 @@ namespace mumu
         /// </summary>
         private static void registerItems()
         {
-            // 今のステージ
+            Group("ステージ");
             Add("今のステージを クリア", solveCurrentStage);
             Add("今のステージを クリア（もどり あり・ボーナスなし）", solveWithRewind);
             Add("経路を全部 ヒントの線で出す", showAllHint);
-
-            // ステージ全部
             Add("全ステージを ★3で クリア", () => clearAllStages(3, false));
             Add("全ステージを ★4（大きな星）で クリア", () => clearAllStages(3, true));
             Add("全ステージを 未クリアに戻す", unclearAllStages);
-
-            // パグ
-            Add("パグを全部 仲間に", addAllPugs);
-            Add("パグを 1匹だけ残す", keepOnePug);
-            Add("おにわの喜びを 次に出す", () =>
-            {
-                editSave(_data => _data.gardenCheerPending = true);
-            });
-
-            // ほね
-            Add("ほねを 最大にする", () =>
-            {
-                editSave(_data => _data.bones = MaxBones);
-            });
-
-            // そのほか
-            Add("ヒントを消す", () =>
-            {
-                editSave(_data => _data.hintStage = 0);
-            });
-            Add("テーマの おはなしを リセット", () =>
-            {
-                editSave(_data => _data.seenThemeStories.Clear());
-            });
-            Add("ギミックの 説明を リセット", () =>
-            {
-                editSave(_data => _data.seenGimmicks.Clear());
-            });
             Add("今日のおさんぽを やり直す（回数と日付を 戻す）", () =>
             {
                 editSave(_data =>
@@ -162,12 +122,30 @@ namespace mumu
                     _data.dailyStrollDate = "";
                 });
             });
-            Add("ゲームの速さ 2倍 ⇄ 1倍", () => Time.timeScale = Time.timeScale > 1f ? 1f : FastSpeed);
-
-            // デバッグマップ（マップ編集の Save Debug で保存したもの）
             Add("デバッグマップを 読み込んで 遊ぶ", playDebugMap);
 
+            Group("セーブデータ");
+            Add("パグを全部 仲間に", addAllPugs);
+            Add("パグを 1匹だけ残す", keepOnePug);
+            Add("ほねを 最大にする", () =>
+            {
+                editSave(_data => _data.bones = MaxBones);
+            });
+            Add("フラグを全部 リセット（ヒント・テーマのおはなし・ギミックの説明）", () =>
+            {
+                editSave(_data =>
+                {
+                    _data.hintStage = 0;
+                    _data.seenThemeStories.Clear();
+                    _data.seenGimmicks.Clear();
+                });
+            });
+
+            Group("その他");
+            Add("ゲームの速さ 2倍 ⇄ 1倍", () => Time.timeScale = Time.timeScale > 1f ? 1f : FastSpeed);
+
             // ギミックのテスト（障害物なし。1種類ずつ5×5の一本道）
+            Group("ギミックテスト");
             foreach (string piece in GimmickTestMap.Pieces)
             {
                 Add("ギミックテスト: " + piece, () => playMap(GimmickTestMap.Build(piece)));
@@ -334,15 +312,6 @@ namespace mumu
             }
             List<MapInfo> list = MapCsv.ParseList(listAsset.text);
             return list.Count > 0 ? MapCsv.ParseMap(list[0], mapAsset.text) : null;
-        }
-
-        /// <summary>
-        /// ほねを増やす
-        /// </summary>
-        /// <param name="_amount"></param>
-        private static void addBones(int _amount)
-        {
-            editSave(_data => _data.bones = (int)Math.Min((long)_data.bones + _amount, int.MaxValue));
         }
 
         /// <summary>

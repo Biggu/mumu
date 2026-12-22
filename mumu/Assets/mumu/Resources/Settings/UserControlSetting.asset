@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   NoDragRange: 2
   DragStartRange: 1
+  DragStepThreshold: 0.6
+  DragLineColor: {r: 1, g: 1, b: 1, a: 0.8}
+  DragLineThickness: 6
   DragAreaScale: 1
   DragAreaMarginCells: 1.2
   RewindConfirmCount: 10
@@ -22,23 +25,16 @@ MonoBehaviour:
   RewindTargetMarkerColor: {r: 0.95, g: 0.35, b: 0.35, a: 1}
   PathColor: {r: 0.43, g: 0.78, b: 0.43, a: 1}
   BlockedColor: {r: 0.96, g: 0.82, b: 0.24, a: 1}
-  RewindColor: {r: 0.94, g: 0.35, b: 0.35, a: 1}
+  RewindColor: {r: 1, g: 0, b: 0, a: 1}
   HintLineColor: {r: 0.55, g: 0.85, b: 1, a: 1}
   InteractableColor: {r: 0.35, g: 0.85, b: 0.35, a: 1}
   NextStepColor: {r: 0.96, g: 0.82, b: 0.24, a: 1}
   NextStepBlockedColor: {r: 0.94, g: 0.35, b: 0.35, a: 1}
   HintMinRevealCells: 10
   HintMinHiddenToUse: 10
-  PugBaseSpeed: 3
-  PugCatchUpSpeed: 3
-  PugMaxSpeed: 6
-  GoalPugBaseSpeed: 6
-  GoalPugCatchUpSpeed: 3
-  GoalPugMaxSpeed: 16
-  TouchPadSize: 250
-  TouchPadMaxDistance: 30
-  TouchPadAlpha: 0.25
-  TouchPadEnabled: 1
-  TouchPadHideNearHead: 120
-  TouchPadKnobSizeRate: 0.5
-  TouchPadKnobAlphaRate: 2
+  PugBaseSpeed: 4
+  PugCatchUpSpeed: 8
+  PugMaxSpeed: 30
+  GoalPugBaseSpeed: 8
+  GoalPugCatchUpSpeed: 20
+  GoalPugMaxSpeed: 30

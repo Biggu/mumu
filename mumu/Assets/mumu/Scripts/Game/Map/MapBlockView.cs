@@ -19,6 +19,8 @@ namespace mumu
         private readonly List<RingDeco> tallDecos = new List<RingDeco>();
         /// <summary>枠の小さいデコ（内側の層・使い回す）</summary>
         private readonly List<RingDeco> smallDecos = new List<RingDeco>();
+        /// <summary>枠のマスに置いたデコ（マスから引く。デコを薄くする時に使う）</summary>
+        private readonly Dictionary<Vector2Int, RingDeco> ringDecoByCell = new Dictionary<Vector2Int, RingDeco>();
         /// <summary>枠の層の数（マップに近い方から 1, 2）</summary>
         private const int RingThickness = 2;
         /// <summary>デコの番号がこの数より小さければ高いデコ（0〜3）。4 以上は小さいデコ</summary>
@@ -52,6 +54,49 @@ namespace mumu
 
         /// <summary>枠のマス（マップの外）</summary>
         public IReadOnlyList<Vector2Int> RingCells => ringCells;
+
+        /// <summary>
+        /// マスのデコを薄くする（盤面の中も枠も対象）
+        /// </summary>
+        /// <param name="_cell"></param>
+        /// <param name="_isFaded"></param>
+        public void SetDecoFaded(Vector2Int _cell, bool _isFaded)
+        {
+            if (ringDecoByCell.TryGetValue(_cell, out RingDeco ringDeco))
+            {
+                ringDeco.SetFaded(_isFaded);
+                return;
+            }
+            if (blocks == null || _cell.x < 0 || _cell.y < 0 || _cell.x >= blocks.GetLength(0) || _cell.y >= blocks.GetLength(1))
+            {
+                return;
+            }
+            Block block = blocks[_cell.x, _cell.y];
+            if (block != null)
+            {
+                block.SetDecoFaded(_isFaded);
+            }
+        }
+
+        /// <summary>
+        /// 進めない時の枠の見た目（枠を薄くし、デコを隠す）
+        /// </summary>
+        /// <param name="_isStuck"></param>
+        public void ApplyRingStuckLook(bool _isStuck)
+        {
+            foreach (RingBlock b in ring)
+            {
+                b.SetDimmed(_isStuck);
+            }
+            foreach (RingDeco d in tallDecos)
+            {
+                d.SetHiddenByStuck(_isStuck);
+            }
+            foreach (RingDeco d in smallDecos)
+            {
+                d.SetHiddenByStuck(_isStuck);
+            }
+        }
 
         /// <summary>
         /// マスのブロック
@@ -187,6 +232,7 @@ namespace mumu
 
             int tallUsed = 0;
             int smallUsed = 0;
+            ringDecoByCell.Clear();
             for (int i = 0; i < cells.Count; i++)
             {
                 if (i >= ring.Count || cells[i].Pick < 0)
@@ -203,6 +249,7 @@ namespace mumu
                 setupRingRect((RectTransform)d.transform, cells[i]);
                 d.transform.SetAsLastSibling();
                 d.Show(_sprites.GetDeco(cells[i].Pick), _mapData.themeId, cells[i].Pick);
+                ringDecoByCell[new Vector2Int(cells[i].X, cells[i].Y)] = d;
             }
 
             for (int i = cells.Count; i < ring.Count; i++)

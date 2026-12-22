@@ -102,9 +102,7 @@ namespace mumu
         /// <param name="_alpha"></param>
         private void setAlpha(float _alpha)
         {
-            Color color = image.color;
-            color.a = _alpha;
-            image.color = color;
+            image.color = CommonUtility.WithAlpha(image.color, _alpha);
             image.enabled = _alpha > 0f;
         }
     }

@@ -3,11 +3,10 @@ using UnityEngine;
 namespace mumu
 {
     /// <summary>
-    /// セーフエリア内に基準解像度の領域を中央配置（Portrait）
+    /// 幅を基準に拡大し、セーフエリアいっぱいに広げる（Portrait）
     /// </summary>
     public class SafeAreaManager : MonoBehaviour
     {
-        private const float BaseHeight = 1280f;
         private const float BaseWidth = 720f;
 
         /// <summary>対象（Canvas 自身の RectTransform は Canvas に制御されるため子を指定）</summary>
@@ -85,27 +84,16 @@ namespace mumu
             anchorMax.x /= Screen.width;
             anchorMax.y /= Screen.height;
 
+            // 幅を基準 720 に合わせて拡大し、高さはセーフエリアの高さに合わせる（拡大後の大きさがセーフエリアと一致する）
+            float scale = safeArea.width / BaseWidth / lastScaleFactor;
+            float spanWidth = safeArea.width / lastScaleFactor;
+            float spanHeight = safeArea.height / lastScaleFactor;
+
             safeAreaTransform.anchorMin = anchorMin;
             safeAreaTransform.anchorMax = anchorMax;
             safeAreaTransform.pivot = new Vector2(0.5f, 0.5f);
-
-            // ピクセル → Canvas 単位
-            float scale = Mathf.Min(
-                safeArea.width / BaseWidth,
-                safeArea.height / BaseHeight
-            ) / lastScaleFactor;
-
-            safeAreaTransform.SetSizeWithCurrentAnchors(
-                RectTransform.Axis.Horizontal,
-                BaseWidth * scale
-            );
-
-            safeAreaTransform.SetSizeWithCurrentAnchors(
-                RectTransform.Axis.Vertical,
-                BaseHeight * scale
-            );
-
-            // アンカーがセーフエリアなので 0 で中央
+            safeAreaTransform.localScale = Vector3.one * scale;
+            safeAreaTransform.sizeDelta = new Vector2(BaseWidth - spanWidth, spanHeight / scale - spanHeight);
             safeAreaTransform.anchoredPosition = Vector2.zero;
         }
     }

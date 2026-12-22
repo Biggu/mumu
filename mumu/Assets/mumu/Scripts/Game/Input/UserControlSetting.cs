@@ -108,23 +108,5 @@ namespace mumu
         [Tooltip("最高速度（マス/秒）")]
         [Min(0.1f)]
         public float GoalPugMaxSpeed = 16f;
-        [Header("タッチパッド（通常のドラッグを始めた場所に出る丸）")]
-        [Tooltip("丸の大きさ（ピクセル）")]
-        public float TouchPadSize = 60f;
-        [Tooltip("つまみが、押した場所（輪の中心）から動ける最大の距離（ピクセル）。輪の半径と同じにする")]
-        public float TouchPadMaxDistance = 30f;
-        [Tooltip("丸の透明度（0 = 見えない、1 = はっきり）")]
-        [Range(0f, 1f)]
-        public float TouchPadAlpha = 0.25f;
-        [Tooltip("タッチパッドを出すか（オフにすると何も出ない）")]
-        public bool TouchPadEnabled = true;
-        [Tooltip("触った場所が先端のブロックからこの距離（ピクセル）以内なら丸を出さない")]
-        public float TouchPadHideNearHead = 120f;
-        [Tooltip("つまみの大きさ（輪の大きさに対する割合）")]
-        [Min(0f)]
-        public float TouchPadKnobSizeRate = 0.5f;
-        [Tooltip("つまみの濃さ（輪の透明度に対する倍率。1 を超えたら 1 まで）")]
-        [Min(0f)]
-        public float TouchPadKnobAlphaRate = 2f;
     }
 }

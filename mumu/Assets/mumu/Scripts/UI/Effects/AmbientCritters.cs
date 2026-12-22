@@ -44,8 +44,7 @@ namespace mumu
             go.transform.SetParent(_parent, false);
             go.transform.SetSiblingIndex(Mathf.Clamp(_siblingIndex, 0, _parent.childCount - 1));
             var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
+            UiFactory.SetStretchFill(rect);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
 
             var critters = go.AddComponent<AmbientCritters>();
@@ -106,12 +105,9 @@ namespace mumu
                     break;
             }
 
-            var go = new GameObject(critter.ToString(), typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(transform, false);
-            Image image = go.GetComponent<Image>();
-            UiImageUtility.SetKeepAspect(image, false);
+            Image image = UiFactory.CreateImage(critter.ToString(), transform, null, Size);
+            GameObject go = image.gameObject;
             RectTransform critterRect = image.rectTransform;
-            critterRect.sizeDelta = new Vector2(Size, Size);
             // 絵は右向き（ちょうちょ・キャンディは向きなし）
             critterRect.localScale = new Vector3(isLeftToRight ? 1f : -1f, 1f, 1f);
 

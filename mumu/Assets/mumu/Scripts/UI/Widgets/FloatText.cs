@@ -82,8 +82,7 @@ namespace mumu
                 }
                 float t = time / Duration;
                 rect.anchoredPosition = start + new Vector2(0f, RiseDistance * t);
-                color.a = 1f - t;
-                _text.color = color;
+                _text.color = CommonUtility.WithAlpha(color, 1f - t);
                 if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
                 {
                     break;

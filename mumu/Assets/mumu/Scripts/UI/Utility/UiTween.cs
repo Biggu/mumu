@@ -52,33 +52,6 @@ namespace mumu
         }
 
         /// <summary>
-        /// その場で跳ねる
-        /// </summary>
-        /// <param name="_target"></param>
-        /// <param name="_baseY"></param>
-        /// <param name="_height"></param>
-        /// <param name="_duration"></param>
-        /// <param name="_token"></param>
-        public static async UniTask HopY(RectTransform _target, float _baseY, float _height, float _duration, CancellationToken _token)
-        {
-            float time = 0f;
-            while (time < _duration && _target != null)
-            {
-                setY(_target, _baseY + Mathf.Sin(time / _duration * Mathf.PI) * _height);
-                if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
-                {
-                    break;
-                }
-                time += Time.unscaledDeltaTime;
-            }
-
-            if (_target != null)
-            {
-                setY(_target, _baseY);
-            }
-        }
-
-        /// <summary>
         /// 横に揺らす（Y は Animator が書き込むため触らない）
         /// </summary>
         /// <param name="_target"></param>
@@ -203,16 +176,5 @@ namespace mumu
             _target.anchoredPosition = position;
         }
 
-        /// <summary>
-        /// anchoredPosition.y を設定
-        /// </summary>
-        /// <param name="_target"></param>
-        /// <param name="_y"></param>
-        private static void setY(RectTransform _target, float _y)
-        {
-            Vector2 position = _target.anchoredPosition;
-            position.y = _y;
-            _target.anchoredPosition = position;
-        }
     }
 }

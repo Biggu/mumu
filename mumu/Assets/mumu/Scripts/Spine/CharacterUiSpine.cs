@@ -85,6 +85,9 @@ public class CharacterUiSpine : MonoBehaviour
         return spine;
     }
 
+    /// <summary>
+    /// 自分の RectTransform を取っておく
+    /// </summary>
     private void Awake()
     {
         rt = (RectTransform)transform;
@@ -106,16 +109,6 @@ public class CharacterUiSpine : MonoBehaviour
         manager.Show();
         manager.MixDuration = mixDuration;
         buildIdleVariants();
-        refreshIdle();
-    }
-
-    /// <summary>
-    /// 待機の動きを自動で流すか（自動の時、歩き終わりにも待機へ戻る）
-    /// </summary>
-    /// <param name="_isAuto"></param>
-    public void SetAutoIdle(bool _isAuto)
-    {
-        autoIdle = _isAuto;
         refreshIdle();
     }
 
@@ -153,11 +146,6 @@ public class CharacterUiSpine : MonoBehaviour
         moveLoop(destroyCancellationToken).Forget();
     }
 
-    public void ClearMoves()
-    {
-        waypoints.Clear();
-    }
-
     /// <summary>
     /// マネージャーを作る（Awake より前に Setup されても作れるように）
     /// </summary>
@@ -182,6 +170,10 @@ public class CharacterUiSpine : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 目標へ進み続ける（止まったら待機に戻す）
+    /// </summary>
+    /// <param name="_ct"></param>
     private async UniTaskVoid moveLoop(CancellationToken _ct)
     {
         while (!_ct.IsCancellationRequested)
@@ -197,6 +189,9 @@ public class CharacterUiSpine : MonoBehaviour
         refreshIdle();
     }
 
+    /// <summary>
+    /// 1 フレームぶん進める（歩き・走り・減速を合わせる）
+    /// </summary>
     private void step()
     {
         var dt = Time.deltaTime;
@@ -236,6 +231,10 @@ public class CharacterUiSpine : MonoBehaviour
         playMotion(running ? runKeys[facing] : walkKeys[facing]);
     }
 
+    /// <summary>
+    /// 目標が無くなった後、惰性で止める
+    /// </summary>
+    /// <param name="_dt"></param>
     private void coast(float _dt)
     {
         var cruise = running ? speed * runMultiplier : speed;
@@ -245,6 +244,9 @@ public class CharacterUiSpine : MonoBehaviour
         playMotion(running ? runKeys[facing] : walkKeys[facing]);
     }
 
+    /// <summary>
+    /// 着いた目標を外す（最後の目標に着いたら到着を通知）
+    /// </summary>
     private void dropReachedWaypoints()
     {
         while (waypoints.Count > 0)
@@ -262,6 +264,9 @@ public class CharacterUiSpine : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 残りの経路の長さ
+    /// </summary>
     private float remainingDistance()
     {
         var total = 0f;
@@ -274,12 +279,18 @@ public class CharacterUiSpine : MonoBehaviour
         return total;
     }
 
+    /// <summary>
+    /// 待機の動きを始める
+    /// </summary>
     private void startIdle()
     {
         idleCts = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
         idleLoop(idleCts.Token).Forget();
     }
 
+    /// <summary>
+    /// 待機の動きを止める
+    /// </summary>
     private void stopIdle()
     {
         if (idleCts == null) return;
@@ -288,6 +299,10 @@ public class CharacterUiSpine : MonoBehaviour
         idleCts = null;
     }
 
+    /// <summary>
+    /// 待機の動きを続ける（時々、別の待機の動きを挟む）
+    /// </summary>
+    /// <param name="_ct"></param>
     private async UniTaskVoid idleLoop(CancellationToken _ct)
     {
         manager.PlaybackRate = 1f;
@@ -303,11 +318,18 @@ public class CharacterUiSpine : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// {id} を番号に置き換える
+    /// </summary>
+    /// <param name="_pattern"></param>
     private string resolveId(string _pattern)
     {
         return _pattern.Replace("{id}", id.ToString("D6"));
     }
 
+    /// <summary>
+    /// 待機の別の動きを、このキャラが持つものだけに絞る
+    /// </summary>
     private void buildIdleVariants()
     {
         idleVariants.Clear();
@@ -317,12 +339,20 @@ public class CharacterUiSpine : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 移動の向きを、左・右・背面・正面のいずれかにする
+    /// </summary>
+    /// <param name="_delta"></param>
     private static string directionOf(Vector2 _delta)
     {
         if (Mathf.Abs(_delta.x) >= Mathf.Abs(_delta.y)) return _delta.x < 0 ? CommonDefine.Motion.Left : CommonDefine.Motion.Right;
         return _delta.y > 0 ? CommonDefine.Motion.Rear : CommonDefine.Motion.Front;
     }
 
+    /// <summary>
+    /// 違う動きの時だけ再生する
+    /// </summary>
+    /// <param name="_motion"></param>
     private void playMotion(string _motion)
     {
         if (_motion == currentMotion) return;

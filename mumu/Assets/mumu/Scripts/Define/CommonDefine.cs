@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace mumu
 {
     /// <summary>
@@ -17,8 +19,6 @@ namespace mumu
         public const float ClearZoomWidth = 150f;
         /// <summary>クリア時に寄る時間（秒）</summary>
         public const float ClearZoomDuration = 0.8f;
-        /// <summary>クリア時、走るパグへ寄せる時間（秒）</summary>
-        public const float ClearPanDuration = 0.5f;
         /// <summary>クリア時の寄る位置（Goal の上面の中心から男の子の体の中心まで）</summary>
         public const float ClearZoomOffsetY = 18f;
         /// <summary>クリア演出の後、次のステージへ進むまでの時間（秒）</summary>
@@ -43,6 +43,10 @@ namespace mumu
         public const float BigStarSize = 96f;
         /// <summary>このティア以上のパグが仲間になった時は、ファンファーレ</summary>
         public const int RareJoinTier = 4;
+        /// <summary>文字の濃い茶色（ステージ番号・回数の文字）</summary>
+        public static readonly Color TextBrown = new Color(0.29f, 0.17f, 0.06f);
+        /// <summary>金色（今いる場所・選んでいる項目）</summary>
+        public static readonly Color GoldColor = new Color(1f, 0.85f, 0.35f);
 
         /// <summary>
         /// パグの Spine の動きの名前（character_motion.json の動き名）

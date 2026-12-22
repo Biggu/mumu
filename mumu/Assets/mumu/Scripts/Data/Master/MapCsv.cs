@@ -55,11 +55,6 @@ namespace mumu
         public static readonly Encoding FileEncoding = new UTF8Encoding(false);
 
         /// <summary>
-        /// マップ一覧のパス（Resources から、拡張子なし）
-        /// </summary>
-        public static string GetListResourcePath() => listResourcePath;
-
-        /// <summary>
         /// マップのパス（Resources から、拡張子なし）
         /// </summary>
         /// <param name="_id"></param>
@@ -255,25 +250,6 @@ namespace mumu
                 }
             }
             return builder.ToString();
-        }
-
-        /// <summary>
-        /// MapData から一覧の1行を作る
-        /// </summary>
-        /// <param name="_mapData"></param>
-        public static MapInfo ToInfo(MapData _mapData)
-        {
-            return new MapInfo
-            {
-                Id = _mapData.id,
-                Name = _mapData.mapName,
-                ThemeId = _mapData.themeId,
-                Width = _mapData.width,
-                Height = _mapData.height,
-                Difficulty = _mapData.difficulty,
-                IsBonus = _mapData.isBonus,
-                GoalPercent = Mathf.RoundToInt(_mapData.goalRate * 100f),
-            };
         }
 
         /// <summary>

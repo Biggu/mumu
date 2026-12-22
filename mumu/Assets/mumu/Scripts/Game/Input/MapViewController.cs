@@ -42,14 +42,6 @@ namespace mumu
         public float FitScale => fitScale;
 
         /// <summary>
-        /// 経路の先端位置を viewport ローカル座標で取得する（pivot 基準）
-        /// </summary>
-        public Vector2 GetHeadViewportPosition()
-        {
-            return content.anchoredPosition + map.GetFocusPosition() * Scale;
-        }
-
-        /// <summary>
         /// 指定したスクリーン位置を、マップのローカル座標へ変換
         /// </summary>
         /// <param name="_screenPosition"></param>
@@ -104,47 +96,12 @@ namespace mumu
                 }
                 time += Time.unscaledDeltaTime;
 
-                // ease out
-                float t = 1f - Mathf.Pow(1f - Mathf.Clamp01(time / _duration), 3f);
+                float t = CommonUtility.EaseOutCubic(Mathf.Clamp01(time / _duration));
                 setScale(Mathf.Lerp(startScale, scale, t));
                 content.anchoredPosition = Vector2.Lerp(startPosition, targetPosition, t);
             }
             setScale(scale);
             content.anchoredPosition = targetPosition;
-        }
-
-        /// <summary>
-        /// 指定の位置へ _visibleWidth の倍率まで寄せ、そのあと _isDone になるまで追いかける（_isSkip で途中で止める）
-        /// </summary>
-        /// <param name="_getPosition"></param>
-        /// <param name="_isDone"></param>
-        /// <param name="_isSkip"></param>
-        /// <param name="_visibleWidth"></param>
-        /// <param name="_panDuration"></param>
-        /// <param name="_token"></param>
-        public async UniTask FollowAsync(Func<Vector2> _getPosition, Func<bool> _isDone, Func<bool> _isSkip, float _visibleWidth, float _panDuration, CancellationToken _token)
-        {
-            Vector2 startPosition = content.anchoredPosition;
-            float startScale = content.localScale.x;
-            float scale = viewport.rect.width / Mathf.Max(1f, _visibleWidth);
-            float time = 0f;
-
-            // 寄せは必ず _panDuration まで行い、そのあと到着するまで追いかける（時間制限なし）
-            while (!_isSkip() && (time < _panDuration || !_isDone()))
-            {
-                if (await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
-                {
-                    return;
-                }
-                time += Time.unscaledDeltaTime;
-
-                // ease out で寄せてから、位置に合わせて追いかける（pan が終わると t = 1 で目標ちょうど）
-                float t = 1f - Mathf.Pow(1f - Mathf.Clamp01(time / _panDuration), 3f);
-                float currentScale = Mathf.Lerp(startScale, scale, t);
-                setScale(currentScale);
-                Vector2 targetPosition = -_getPosition() * currentScale;
-                content.anchoredPosition = Vector2.Lerp(startPosition, targetPosition, t);
-            }
         }
 
         /// <summary>

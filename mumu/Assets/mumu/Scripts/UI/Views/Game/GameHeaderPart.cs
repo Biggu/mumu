@@ -262,7 +262,7 @@ namespace mumu
             GameObject go = PartsLoaderManager.Instance.Create(ePart.BigStar, middle.transform.parent);
             Image bigStar = go.GetComponent<Image>();
             bigStar.sprite = RainbowStar.Still;
-            CommonUtility.GetOrAddComponent<SpriteFrameAnimation>(go).Play(RainbowStar.Frames, RainbowStar.TwinkleFps);
+            go.GetOrAddComponent<SpriteFrameAnimation>().Play(RainbowStar.Frames, RainbowStar.TwinkleFps);
             bigStar.rectTransform.sizeDelta = new Vector2(CommonDefine.BigStarSize, CommonDefine.BigStarSize);
             bigStar.rectTransform.anchoredPosition = ((RectTransform)middle.transform).anchoredPosition;
             CommonUtility.PlaySe(eSe.Sparkle);

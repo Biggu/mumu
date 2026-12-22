@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Random = UnityEngine.Random;
 
 namespace mumu
 {
@@ -9,9 +8,6 @@ namespace mumu
     /// </summary>
     public class GardenPugRoute
     {
-        /// <summary>となりの草へ歩く最大マス数</summary>
-        private const int maxWalkSteps = 4;
-
         private readonly Queue<Vector2Int> cells = new Queue<Vector2Int>();
 
         /// <summary>これから歩くマスがあるか</summary>
@@ -34,40 +30,6 @@ namespace mumu
         public void Clear()
         {
             cells.Clear();
-        }
-
-        /// <summary>
-        /// となりの草へ数マス歩く道を決める（行けなければ false）
-        /// </summary>
-        /// <param name="_from"></param>
-        /// <param name="_map"></param>
-        public bool PlanWalk(Vector2Int _from, GardenMap _map)
-        {
-            cells.Clear();
-            Vector2Int current = _from;
-            Vector2Int previous = _from;
-            int steps = Random.Range(1, maxWalkSteps + 1);
-            var candidates = new List<Vector2Int>(4);
-            for (int i = 0; i < steps; i++)
-            {
-                candidates.Clear();
-                foreach (Vector2Int d in GridUtility.Directions4)
-                {
-                    Vector2Int next = current + d;
-                    if (_map.IsWalkable(next) && next != previous)
-                    {
-                        candidates.Add(next);
-                    }
-                }
-                if (candidates.Count == 0)
-                {
-                    break;
-                }
-                previous = current;
-                current = candidates[Random.Range(0, candidates.Count)];
-                cells.Enqueue(current);
-            }
-            return cells.Count > 0;
         }
 
         /// <summary>

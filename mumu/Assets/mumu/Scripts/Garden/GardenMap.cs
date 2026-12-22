@@ -64,7 +64,7 @@ namespace mumu
                     rect.anchoredPosition = getBlockPosition(x, y) + MapLayout.RectOffset(CellSize);
                     block.SetOrder(x, y, width, height);
                     block.Setup(type, noSubTypes, Sprites);
-                    block.SetGardenGround();
+                    block.ApplyVisual();
                     blocks.Add(block);
                     blockArray[x, y] = block;
 

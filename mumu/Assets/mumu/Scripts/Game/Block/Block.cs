@@ -16,13 +16,9 @@ namespace mumu
     {
         /// <summary>体の子オブジェクト名</summary>
         public const string BodyName = "body";
-        /// <summary>壊れた橋の色（くすませる）</summary>
-        private static readonly Color crumbledColor = new Color(0.55f, 0.5f, 0.5f);
+        /// <summary>ドラッグ・長押しで道を出している間の色（画像に掛ける。無ければ null）</summary>
+        private Color? previewTint = null;
 
-        /// <summary>チェックポイントの★が跳ねた時の大きさと時間</summary>
-        private const float MessageDuration = 1.2f;
-        private const float MessagePunchAmount = 0.3f;
-        private const float MessagePunchDuration = 0.2f;
 
         /// <summary>ブロック画像</summary>
         [SerializeField]
@@ -33,13 +29,18 @@ namespace mumu
         /// <summary>ブロックの上のデコ画像（通れないブロックの岩・木など）</summary>
         [SerializeField]
         private Image deco;
+        /// <summary>デコの薄さ用（初めて使う時に付けて、使い回す）</summary>
+        private CanvasGroup decoGroup = null;
+        /// <summary>ブロック全体の薄さ用（初めて使う時に付けて、使い回す）</summary>
+        private CanvasGroup blockGroup = null;
         /// <summary>このブロックに出すデコ（0〜7）。-1 はデコなし（平らな土台だけ）</summary>
         private int decoChoice = -1;
+        /// <summary>デコを表示してよいか（ルールで隠す時は false）</summary>
+        private bool isDecoVisibleRule = true;
+        /// <summary>進めない時にデコを隠しているか</summary>
+        private bool isDecoHiddenByStuck = false;
         /// <summary>デコの大きさと位置を決めるテーマ（DecoSetting）</summary>
         private int decoThemeId = DecoSetting.DefaultThemeId;
-        /// <summary>ラベル</summary>
-        [SerializeField]
-        private TextMeshProUGUI text;
         /// <summary>次に進めるブロックの上面の光る枠</summary>
         [SerializeField]
         private Image highlight;
@@ -74,15 +75,7 @@ namespace mumu
         private int pathStep = -1;
         /// <summary>経路に初めて乗った時刻（拾う・跳ねる演出用）</summary>
         private float passedTime = float.NegativeInfinity;
-        /// <summary>おにわの地面（通れるブロックを最初から草にする）</summary>
-        private bool isGardenGround = false;
         private bool isCrumbled = false;
-        /// <summary>一時表示中のテキスト</summary>
-        private string message = null;
-        /// <summary>デバッグ表示のテキスト（null で通常表示）</summary>
-        private string debugLabel = null;
-        /// <summary>一時表示テキストの停止用</summary>
-        private CancellationTokenSource messageCts = null;
 
         private BlockPathView pathView = null;
         private BlockGimmickView gimmickView = null;
@@ -122,7 +115,6 @@ namespace mumu
             // 入力は MapViewController で座標判定するためレイキャスト不要
             image.raycastTarget = false;
             image.color = getBaseColor();
-            text.raycastTarget = false;
             applyDeco();
 
             highlight.raycastTarget = false;
@@ -132,7 +124,7 @@ namespace mumu
             cellPathImage.gameObject.SetActive(false);
             gimmickView.Build(blockSubTypes, visualRoot, lineRoot, SortIndex);
 
-            applyVisual();
+            ApplyVisual();
         }
 
         /// <summary>
@@ -160,7 +152,7 @@ namespace mumu
 
             bool isPassed = pathStep < 0 && _step >= 0;
             pathStep = _step;
-            applyVisual();
+            ApplyVisual();
             if (isPassed)
             {
                 passedTime = Time.unscaledTime;
@@ -220,7 +212,7 @@ namespace mumu
             }
 
             BlockPathFace.Apply(cellPathImage, _themeId, _cell, _isMember);
-            cellPathImage.color = MapLayoutSetting.Current.ObstructPathColor;
+            cellPathImage.color = BlockColorSetting.Current.ObstructPathColor;
             cellPathImage.transform.SetSiblingIndex(image.transform.GetSiblingIndex() + 1);
         }
 
@@ -295,22 +287,13 @@ namespace mumu
         }
 
         /// <summary>
-        /// おにわの地面にする（通れるブロックを通過済みの見た目に）
-        /// </summary>
-        public void SetGardenGround()
-        {
-            isGardenGround = true;
-            applyVisual();
-        }
-
-        /// <summary>
         /// チェックポイント（★）を設定（初めて付いた時に作る）
         /// </summary>
         /// <param name="_number"></param>
         /// <param name="_pugId"></param>
         public void SetCheckpoint(int _number, int _pugId)
         {
-            applyVisual();
+            ApplyVisual();
 
             if (_number > 0 && !checkpointStar.IsCreated)
             {
@@ -325,15 +308,6 @@ namespace mumu
         public void PlayShake()
         {
             shake.Play(body);
-        }
-
-        /// <summary>
-        /// テキストを一時表示
-        /// </summary>
-        /// <param name="_message"></param>
-        public void ShowMessage(string _message)
-        {
-            showMessageAsync(_message, TokenUtility.Restart(ref messageCts, destroyCancellationToken)).Forget();
         }
 
         /// <summary>
@@ -383,17 +357,16 @@ namespace mumu
         }
 
         /// <summary>
-        /// デバッグ用の文字を表示（null で戻す）
+        /// デコを薄くする（ドラッグ・長押しの目標の近く）。外すと元に戻す
         /// </summary>
-        /// <param name="_label"></param>
-        public void SetDebugLabel(string _label)
+        /// <param name="_isFaded"></param>
+        public void SetDecoFaded(bool _isFaded)
         {
-            if (debugLabel == _label)
+            if (decoGroup == null)
             {
-                return;
+                decoGroup = deco.gameObject.GetOrAddComponent<CanvasGroup>();
             }
-            debugLabel = _label;
-            applyVisual();
+            decoGroup.alpha = _isFaded ? BlockColorSetting.Current.StuckDimAlpha : 1f;
         }
 
         /// <summary>
@@ -402,7 +375,37 @@ namespace mumu
         /// <param name="_isVisible"></param>
         public void SetDecoVisible(bool _isVisible)
         {
-            deco.gameObject.SetActive(_isVisible && decoChoice >= 0);
+            isDecoVisibleRule = _isVisible;
+            applyDecoActive();
+        }
+
+        /// <summary>
+        /// 進めない時の見た目（道以外は薄くしてデコを隠し、道の上は赤くする）
+        /// </summary>
+        /// <param name="_isStuck"></param>
+        /// <param name="_isWalked"></param>
+        public void SetStuckLook(bool _isStuck, bool _isWalked)
+        {
+            if (blockGroup == null)
+            {
+                blockGroup = gameObject.GetOrAddComponent<CanvasGroup>();
+            }
+            blockGroup.alpha = _isStuck && !_isWalked ? BlockColorSetting.Current.StuckDimAlpha : 1f;
+            isDecoHiddenByStuck = _isStuck;
+            applyDecoActive();
+            pathView.SetStuckRed(_isStuck && _isWalked);
+            if (_isWalked)
+            {
+                cellPathImage.color = _isStuck ? BlockColorSetting.Current.StuckPathColor : Color.white;
+            }
+        }
+
+        /// <summary>
+        /// デコの表示（ルールで隠す時と、進めない時に隠す時の両方を見る）
+        /// </summary>
+        private void applyDecoActive()
+        {
+            deco.gameObject.SetActive(isDecoVisibleRule && !isDecoHiddenByStuck && decoChoice >= 0);
         }
 
         /// <summary>
@@ -429,7 +432,6 @@ namespace mumu
         /// </summary>
         private void cancelAnimations()
         {
-            TokenUtility.Cancel(ref messageCts);
             pathView?.Cancel();
             gimmickView?.Cancel();
             checkpointStar?.Cancel();
@@ -459,9 +461,9 @@ namespace mumu
         }
 
         /// <summary>
-        /// 画像とラベルを反映
+        /// 画像を反映
         /// </summary>
-        private void applyVisual()
+        public void ApplyVisual()
         {
             if (blockType == eBlockType.Empty)
             {
@@ -472,15 +474,30 @@ namespace mumu
             gameObject.SetActive(true);
             image.sprite = getSprite();
             image.color = getBaseColor();
-            text.text = message ?? debugLabel ?? getLabel();
         }
 
         /// <summary>
-        /// 通れないブロックは暗く、壊れた橋はくすませる
+        /// ブロックの種類の色（壊れた橋はくすませる）。道を出している間は、その色を掛ける
         /// </summary>
         private Color getBaseColor()
         {
-            return isCrumbled ? crumbledColor : Color.white;
+            BlockColorSetting colors = BlockColorSetting.Current;
+            Color tint = isCrumbled ? colors.CrumbledTint : colors.GetTint(blockType);
+            if (GimmickUtility.GetExclusive(blockSubTypes) != eBlockSubType.None)
+            {
+                tint *= colors.GimmickBlockTint;
+            }
+            return previewTint.HasValue ? tint * previewTint.Value : tint;
+        }
+
+        /// <summary>
+        /// ドラッグ・長押しで道を出したマスの色（null で元に戻す）
+        /// </summary>
+        /// <param name="_color"></param>
+        public void SetPreviewTint(Color? _color)
+        {
+            previewTint = _color;
+            image.color = getBaseColor();
         }
 
         /// <summary>
@@ -490,7 +507,7 @@ namespace mumu
         {
             int decoIndex = decoChoice;
             deco.raycastTarget = false;
-            deco.gameObject.SetActive(decoIndex >= 0);
+            applyDecoActive();
             if (decoIndex < 0)
             {
                 return;
@@ -534,39 +551,6 @@ namespace mumu
                 default:
                     return sprites.Untouched;
             }
-        }
-
-        /// <summary>
-        /// 表示するラベル
-        /// </summary>
-        private string getLabel()
-        {
-            // TODO: Start・チェックポイントのアイコン追加後に差し替え
-            if (blockType == eBlockType.Start)
-            {
-                return "S";
-            }
-            return "";
-        }
-
-        /// <summary>
-        /// テキストを一定時間表示
-        /// </summary>
-        /// <param name="_message"></param>
-        /// <param name="_token"></param>
-        private async UniTaskVoid showMessageAsync(string _message, CancellationToken _token)
-        {
-            message = _message;
-            applyVisual();
-            CommonUtility.Punch(text.transform, MessagePunchAmount, MessagePunchDuration, _token);
-
-            if (await UniTask.Delay(TimeSpan.FromSeconds(MessageDuration), cancellationToken: _token).SuppressCancellationThrow())
-            {
-                return;
-            }
-
-            message = null;
-            applyVisual();
         }
     }
 }

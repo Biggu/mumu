@@ -102,7 +102,7 @@ namespace mumu
                 if (hasIcon)
                 {
                     iconImage.sprite = _frames[0];
-                    CommonUtility.GetOrAddComponent<SpriteFrameAnimation>(iconImage.gameObject).Play(_frames, IconFps);
+                    iconImage.gameObject.GetOrAddComponent<SpriteFrameAnimation>().Play(_frames, IconFps);
                 }
             }
 

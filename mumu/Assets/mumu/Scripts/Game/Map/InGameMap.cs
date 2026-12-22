@@ -31,7 +31,9 @@ namespace mumu
         private readonly MapMarkers markers = new MapMarkers();
         private readonly MoveSound moveSound = new MoveSound();
         private readonly MapClearSequence clearSequence = new MapClearSequence();
+#if UNITY_EDITOR
         private readonly MapDebugTools debugTools = new MapDebugTools();
+#endif
 
         /// <summary>前回の反映時のこわれた橋の順番（新しく壊れたら知らせる）</summary>
         private int lastLockedIndex = -1;
@@ -68,8 +70,6 @@ namespace mumu
         private Action<Vector2Int> onRewindConfirmAction = null;
         /// <summary>確認を済ませた巻き戻しを実行中か</summary>
         private bool isRewindConfirmed = false;
-        /// <summary>タイトルの見本の道か（先端の枠と線を出さない）</summary>
-        private bool isDemoView = false;
         /// <summary>長押しで選んだ目標のマス</summary>
         private Vector2Int longTarget = Vector2Int.zero;
         /// <summary>長押しの目標までの、進める道（ハイライト中）</summary>
@@ -80,10 +80,14 @@ namespace mumu
         private readonly List<Vector2Int> longBlocked = new List<Vector2Int>();
         /// <summary>長押しで線を出したマス（消す時に普通の表示へ戻す）</summary>
         private readonly List<Vector2Int> previewTouched = new List<Vector2Int>();
+        /// <summary>今出している道がドラッグの道か（false なら長押しの道）</summary>
+        private bool isDragPreview = false;
         /// <summary>線を出す道（先端 → 進める道 → 進めない道）。毎回作り直さず使い回す</summary>
         private readonly List<Vector2Int> previewChain = new List<Vector2Int>();
         /// <summary>効果音を鳴らした最後の目標（同じ目標では鳴らさない）</summary>
         private Vector2Int previewSeTarget = GridUtility.NoCell;
+        /// <summary>今デコを薄くしているマス（ドラッグ・長押しの目標の近く）</summary>
+        private readonly HashSet<Vector2Int> decoFadedCells = new HashSet<Vector2Int>();
         /// <summary>長押しの道が手前で止まった理由（離した時に案内を出す）</summary>
         private LongRoute.eStopReason longStopReason = LongRoute.eStopReason.None;
 
@@ -223,29 +227,6 @@ namespace mumu
         }
 
         /// <summary>
-        /// 経路の一部を表示（タイトル画面の見本用）
-        /// </summary>
-        /// <param name="_rate"></param>
-        public void ShowDemoPath(float _rate)
-        {
-            Vector2Int[] waypoints = mapData.GetWaypointPositions(out _);
-            int count = Mathf.FloorToInt(waypoints.Length * Mathf.Clamp01(_rate));
-            for (int i = 0; i < count; i++)
-            {
-                path.MoveTo(waypoints[i]);
-            }
-            markers.SetArrowEnabled(false);
-            isDemoView = true;
-            refreshPath();
-            // 見本では先端のマスの線を出さない
-            Block head = getBlock(path.Head);
-            if (head != null)
-            {
-                head.SetLine(false, Vector2Int.zero, Vector2Int.zero);
-            }
-        }
-
-        /// <summary>
         /// タイトル画面の見本：歩くパグは隠し、ランダムな子を盤面のマスに置く（レア度 1〜_maxRarity の子だけ）
         /// </summary>
         /// <param name="_count"></param>
@@ -342,15 +323,6 @@ namespace mumu
 #endif
 
         /// <summary>
-        /// 各マスに経路の番号を表示（デバッグ用）
-        /// </summary>
-        /// <param name="_isVisible"></param>
-        public void SetWaypointPreview(bool _isVisible)
-        {
-            debugTools.SetWaypointLabels(mapData, blockView, _isVisible);
-        }
-
-        /// <summary>
         /// 押した場所の種類（経路上なら巻き戻し、次に進めるマスなら進めてドラッグ開始）
         /// </summary>
         /// <param name="_screenPosition"></param>
@@ -371,21 +343,6 @@ namespace mumu
         /// 指を離してから経路をもどしたか（もどらずクリアのミッション）
         /// </summary>
         public bool HasRewound => hasRewound;
-
-        /// <summary>
-        /// 画面上の位置が盤面の上か（空きマス・盤面の外は false）
-        /// </summary>
-        /// <param name="_screenPosition"></param>
-        /// <param name="_camera"></param>
-        public bool IsOnMap(Vector2 _screenPosition, Camera _camera)
-        {
-            if (!picker.ToLocal(_screenPosition, _camera, out Vector2 local))
-            {
-                return false;
-            }
-            Vector2Int estimate = picker.EstimateCell(local);
-            return mapData.IsInside(estimate.x, estimate.y) && mapData.GetBlockType(estimate.x, estimate.y) != eBlockType.Empty;
-        }
 
         /// <summary>
         /// 画面上の位置にあるマス（見えているブロックの上面）
@@ -573,9 +530,10 @@ namespace mumu
         /// 長押しの目標を変えて、道をハイライトする（目標より前は進む道、後ろは戻る道を赤く）
         /// </summary>
         /// <param name="_target"></param>
-        public void PreviewLongTarget(Vector2Int _target, Vector2Int? _through)
+        public void PreviewLongTarget(Vector2Int _target, Vector2Int? _through, bool _isDrag = false)
         {
             clearPreview();
+            isDragPreview = _isDrag;
             buildLongTarget(_target, _through);
             playPreviewSe(_target);
         }
@@ -665,6 +623,8 @@ namespace mumu
                 return;
             }
             block.SetPreviewLine(_color, _toPrevious, _toNext);
+            BlockColorSetting setting = BlockColorSetting.Current;
+            block.SetPreviewTint(isDragPreview ? setting.DragTint : setting.LongPressTint);
             previewTouched.Add(_cell);
         }
 
@@ -679,6 +639,7 @@ namespace mumu
                 if (block != null)
                 {
                     block.ClearPreviewLine();
+                    block.SetPreviewTint(null);
                 }
                 blockView.ApplyCell(cell, path, mapData, hint);
             }
@@ -697,6 +658,47 @@ namespace mumu
         {
             clearPreview();
             previewSeTarget = GridUtility.NoCell;
+            SetDecoFadeCenter(null);
+        }
+
+        /// <summary>
+        /// 目標の近くのデコを薄くする（半径内のマス。外れたマスは元に戻す）
+        /// </summary>
+        /// <param name="_center"></param>
+        public void SetDecoFadeCenter(Vector2Int? _center)
+        {
+            var next = new HashSet<Vector2Int>();
+            if (_center.HasValue)
+            {
+                float radius = BlockColorSetting.Current.DecoFadeRadius;
+                int reach = Mathf.CeilToInt(radius);
+                for (int dy = -reach; dy <= reach; dy++)
+                {
+                    for (int dx = -reach; dx <= reach; dx++)
+                    {
+                        if (dx * dx + dy * dy <= radius * radius)
+                        {
+                            next.Add(new Vector2Int(_center.Value.x + dx, _center.Value.y + dy));
+                        }
+                    }
+                }
+            }
+            foreach (Vector2Int cell in decoFadedCells)
+            {
+                if (!next.Contains(cell))
+                {
+                    blockView.SetDecoFaded(cell, false);
+                }
+            }
+            foreach (Vector2Int cell in next)
+            {
+                if (!decoFadedCells.Contains(cell))
+                {
+                    blockView.SetDecoFaded(cell, true);
+                }
+            }
+            decoFadedCells.Clear();
+            decoFadedCells.UnionWith(next);
         }
 
         /// <summary>
@@ -909,6 +911,7 @@ namespace mumu
         public void PreviewRoute(List<Vector2Int> _cells)
         {
             clearPreview();
+            isDragPreview = true;
             if (_cells.Count == 0)
             {
                 return;
@@ -919,6 +922,20 @@ namespace mumu
             longBlocked.AddRange(_cells.GetRange(longForward.Count, _cells.Count - longForward.Count));
             applyForwardLines();
             playPreviewSe(target);
+        }
+
+        /// <summary>
+        /// 描いた道が手前で止まるか（ギミックなどで、先のマスへは進めないか）
+        /// </summary>
+        /// <param name="_cells"></param>
+        public bool IsRouteBlocked(List<Vector2Int> _cells)
+        {
+            if (_cells.Count == 0)
+            {
+                return false;
+            }
+            List<Vector2Int> forward = LongRoute.TrimRoute(mapData, path, _cells, _cells[_cells.Count - 1], out _, out _);
+            return forward.Count < _cells.Count;
         }
 
         /// <summary>
@@ -948,17 +965,6 @@ namespace mumu
         }
 
         /// <summary>
-        /// 経路の先端の上面の中心の画面上の位置（ピクセル）
-        /// </summary>
-        /// <param name="_camera"></param>
-        public Vector2 GetHeadScreenPosition(Camera _camera)
-        {
-            var parent = (RectTransform)mapRoot.transform.parent;
-            Vector3 world = parent.TransformPoint(GetHeadPosition());
-            return RectTransformUtility.WorldToScreenPoint(_camera, world);
-        }
-
-        /// <summary>
         /// マスの上面の中心（mapRoot の親の座標系。文字を出す場所に使う）
         /// </summary>
         /// <param name="_cell"></param>
@@ -982,14 +988,6 @@ namespace mumu
         public void StartGoalWalk()
         {
             markers.PlayerPug.UseGoalSpeed();
-        }
-
-        /// <summary>
-        /// 走るパグの位置（GetGoalPosition と同じ座標系）
-        /// </summary>
-        public Vector2 GetPlayerPugPosition()
-        {
-            return markers.PlayerPug.Position;
         }
 
         /// <summary>
@@ -1114,7 +1112,7 @@ namespace mumu
         {
             // 初めて橋が壊れた時だけ知らせる
             int lockedIndex = path.LockedIndex;
-            if (lockedIndex > lastLockedIndex && !isCrumbleNotified && markers.IsArrowEnabled)
+            if (lockedIndex > lastLockedIndex && !isCrumbleNotified)
             {
                 isCrumbleNotified = true;
                 onMessageAction?.Invoke(MumuText.TOAST_CRUMBLE());
@@ -1197,12 +1195,6 @@ namespace mumu
                 }
             }
 
-            // 見本（タイトル）では、先端の次のマスの枠を出さない
-            if (isDemoView)
-            {
-                nextColors.Clear();
-            }
-
             for (int x = 0; x < mapData.width; x++)
             {
                 for (int y = 0; y < mapData.height; y++)
@@ -1240,6 +1232,21 @@ namespace mumu
                 // 巻き戻した後もまだ進めない：案内を出し直す
                 onStuckChangedAction?.Invoke(true);
             }
+
+            // 進めない時は、道以外のブロックと枠を薄くしてデコを隠し、道を赤くする
+            for (int x = 0; x < mapData.width; x++)
+            {
+                for (int y = 0; y < mapData.height; y++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    Block block = getBlock(cell);
+                    if (block != null)
+                    {
+                        block.SetStuckLook(stuck, path.IndexOf(cell) >= 0);
+                    }
+                }
+            }
+            blockView.ApplyRingStuckLook(stuck);
         }
 
         /// <summary>

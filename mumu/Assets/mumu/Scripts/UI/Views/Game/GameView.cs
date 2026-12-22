@@ -23,9 +23,6 @@ namespace mumu
         /// <summary>ヘッダー（ゲージ・★・王冠・ほね・札・メニュー）</summary>
         [SerializeField]
         private GameHeaderPart header = null;
-        /// <summary>画面左下の操作の輪</summary>
-        [SerializeField]
-        private TouchPad touchPad = null;
         /// <summary>左上のヒントボタン</summary>
         [SerializeField]
         private MumuButton hintButton = null;
@@ -359,7 +356,7 @@ namespace mumu
             }
             int remaining = map.Path.RequiredMoveCount - map.Path.MoveCount - map.PreviewMoveCount;
             bool isShown = !map.Path.IsCleared && remaining > 0;
-            CommonUtility.SetActiveIfChanged(remainingText.gameObject, isShown);
+            remainingText.gameObject.SetActiveIfChanged(isShown);
             if (!isShown || remaining == shownRemaining)
             {
                 return;
@@ -382,6 +379,20 @@ namespace mumu
         }
 
         /// <summary>
+        /// 走るパグが着くまで待つ（画面を押したら待ちを飛ばす）
+        /// </summary>
+        private async UniTask waitPlayerArriveAsync()
+        {
+            while (!map.IsPlayerArrived() && !isClearSkipRequested)
+            {
+                if (await UniTask.Yield(PlayerLoopTiming.Update, destroyCancellationToken).SuppressCancellationThrow())
+                {
+                    return;
+                }
+            }
+        }
+
+        /// <summary>
         /// クリア演出
         /// </summary>
         private async UniTaskVoid playClearAsync()
@@ -391,9 +402,9 @@ namespace mumu
             inputController.SetInputEnabled(false);
             header.HideMenuButton();
 
-            // 走るパグへ寄せて追いかけ、着いたら Goal へ寄る（パグは Goal 用の速さで走る）
+            // 走るパグは Goal 用の速さで走る。着くまでカメラは動かさず、着いたら Goal へ寄る
             map.StartGoalWalk();
-            await viewController.FollowAsync(map.GetPlayerPugPosition, map.IsPlayerArrived, () => isClearSkipRequested, CommonDefine.ClearZoomWidth, CommonDefine.ClearPanDuration, destroyCancellationToken);
+            await waitPlayerArriveAsync();
             UniTask zoom = viewController.ZoomToAsync(map.GetGoalPosition() + new Vector2(0f, CommonDefine.ClearZoomOffsetY), CommonDefine.ClearZoomWidth, CommonDefine.ClearZoomDuration, destroyCancellationToken);
             await UniTask.WhenAll(zoom, map.PlayClearAsync(destroyCancellationToken));
 

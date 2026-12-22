@@ -14,8 +14,6 @@ namespace mumu
         private const float PawSize = 14f;
         /// <summary>足あとを左右にずらす量（交互に並べる）</summary>
         private const float PawSideOffset = 4f;
-        private const float HighlightPulseSpeed = 1.5f;
-        private const float HighlightMinAlpha = 0.45f;
 
         private static Sprite pawSprite = null;
 
@@ -45,6 +43,8 @@ namespace mumu
         private static Color hintLineColor => UserControlSetting.Current.HintLineColor;
         /// <summary>道の普通の色（PathColor）</summary>
         private readonly Color normalLineColor = Color.white;
+        /// <summary>進めない時の赤い道か</summary>
+        private bool isStuckRed = false;
 
         /// <summary>
         /// 道の画像・足あと・枠を受け取る
@@ -97,7 +97,7 @@ namespace mumu
                 return;
             }
 
-            pathImage.color = normalLineColor;
+            pathImage.color = lineColor();
             showPath(_toPrevious, _toNext);
             setPaw(_toPrevious, _toNext, _hasPaw, _pathStep);
         }
@@ -162,9 +162,25 @@ namespace mumu
         /// <param name="_alpha"></param>
         private void setPathAlpha(float _alpha)
         {
-            Color color = hintLineColor;
-            color.a = _alpha;
-            pathImage.color = color;
+            pathImage.color = CommonUtility.WithAlpha(hintLineColor, _alpha);
+        }
+
+        /// <summary>
+        /// 進めない時の道の色（赤。外すと普通の色に戻す）
+        /// </summary>
+        /// <param name="_isRed"></param>
+        public void SetStuckRed(bool _isRed)
+        {
+            isStuckRed = _isRed;
+            pathImage.color = lineColor();
+        }
+
+        /// <summary>
+        /// 道の今の色（進めない時は戻す色）
+        /// </summary>
+        private Color lineColor()
+        {
+            return isStuckRed ? BlockColorSetting.Current.StuckPathColor : normalLineColor;
         }
 
         /// <summary>
@@ -337,7 +353,7 @@ namespace mumu
             while (!await UniTask.Yield(PlayerLoopTiming.Update, _token).SuppressCancellationThrow())
             {
                 // 全ブロックで位相をそろえる
-                TweenAlpha.SetAlpha(highlight, TweenAlpha.PingPong(Time.unscaledTime, HighlightPulseSpeed, HighlightMinAlpha));
+                CommonUtility.SetGraphicAlpha(highlight, TweenAlpha.PingPong(Time.unscaledTime, BlockColorSetting.Current.HighlightPulseSpeed, BlockColorSetting.Current.HighlightMinAlpha));
             }
         }
     }

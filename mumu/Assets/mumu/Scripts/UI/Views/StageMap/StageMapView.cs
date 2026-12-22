@@ -19,7 +19,6 @@ namespace mumu
         /// <summary>ボーナスのお知らせを出しているか（二重に開かない）</summary>
         private bool isBonusAlertOpen = false;
         private const float NodeSize = 96f;
-        private const float NodeFontSize = 40f;
         /// <summary>マップの星の大きさ（Inspector で変えられる）</summary>
         [SerializeField]
         private float smallStarSize = 26f;
@@ -54,9 +53,8 @@ namespace mumu
         private const float PageButtonMargin = 60f;
 
         private static readonly Color ClearedColor = new Color(0.55f, 0.85f, 0.55f);
-        private static readonly Color CurrentColor = new Color(1f, 0.85f, 0.35f);
+        private static readonly Color CurrentColor = CommonDefine.GoldColor;
         private static readonly Color LockedColor = new Color(0.75f, 0.75f, 0.75f);
-        private static readonly Color NodeTextColor = new Color(0.29f, 0.17f, 0.06f);
         private static readonly Color PawReachedColor = new Color(1f, 1f, 1f, 0.95f);
         private static readonly Color PawLockedColor = new Color(1f, 1f, 1f, 0.35f);
 
@@ -187,8 +185,7 @@ namespace mumu
             var page = new GameObject("page", typeof(RectTransform));
             page.transform.SetParent(nodeRoot, false);
             pageRoot = (RectTransform)page.transform;
-            pageRoot.anchorMin = Vector2.zero;
-            pageRoot.anchorMax = Vector2.one;
+            UiFactory.SetStretchFill(pageRoot);
             pageRoot.offsetMin = pageRoot.offsetMax = Vector2.zero;
 
             Rect area = nodeRoot.rect;
@@ -288,14 +285,10 @@ namespace mumu
                 addNodeButton(node, () => onClickClearedBonusAsync().Forget());
             }
 
-            // ボーナスステージは番号の代わりにほねの絵
+            // ボーナスステージはほねの絵（番号は出さない）
             if (isBonus)
             {
                 createBonusIcon(node.transform);
-            }
-            else
-            {
-                createText(node.transform, number.ToString(), NodeFontSize);
             }
 
             // まだ開いていないステージには鍵の印（Prefab から出す）
@@ -480,7 +473,7 @@ namespace mumu
             float height = nodeRoot.rect.height;
             for (float time = 0f; time < PageSlideDuration; time += Time.unscaledDeltaTime)
             {
-                float t = 1f - Mathf.Pow(1f - time / PageSlideDuration, 3f);
+                float t = CommonUtility.EaseOutCubic(time / PageSlideDuration);
                 pageRoot.anchoredPosition = new Vector2(0f, -height * (1f - t));
                 if (await UniTask.Yield(PlayerLoopTiming.Update, destroyCancellationToken).SuppressCancellationThrow())
                 {
@@ -509,28 +502,6 @@ namespace mumu
             {
                 image.sprite = frames[0];
             }
-        }
-
-        /// <summary>
-        /// 文字を作る（親いっぱい）
-        /// </summary>
-        /// <param name="_parent"></param>
-        /// <param name="_text"></param>
-        /// <param name="_size"></param>
-        private static void createText(Transform _parent, string _text, float _size)
-        {
-            var go = new GameObject("label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            go.transform.SetParent(_parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var text = go.GetComponent<TextMeshProUGUI>();
-            text.text = _text;
-            text.fontSize = _size;
-            text.color = NodeTextColor;
-            text.alignment = TextAlignmentOptions.Center;
-            text.raycastTarget = false;
         }
 
         /// <summary>

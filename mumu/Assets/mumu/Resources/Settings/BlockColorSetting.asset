@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e2a9c4f1b7d4a8e9f3c2b1a0d9e8f7c, type: 3}
+  m_Name: BlockColorSetting
+  m_EditorClassIdentifier: 
+  WalkableTint: {r: 1, g: 1, b: 1, a: 1}
+  ObstructTint: {r: 0.30980393, g: 0.30980393, b: 0.30980393, a: 1}
+  ObstructPathColor: {r: 0.31132078, g: 0.31132078, b: 0.31132078, a: 1}
+  RingTint: {r: 0.7372549, g: 0.7372549, b: 0.7372549, a: 0.89411765}
+  WaterTint: {r: 1, g: 1, b: 1, a: 1}
+  BridgeTint: {r: 1, g: 1, b: 1, a: 1}
+  StartGoalTint: {r: 0.2720369, g: 1, b: 0, a: 1}
+  CrumbledTint: {r: 0.55, g: 0.5, b: 0.5, a: 1}
+  GimmickRedColor: {r: 1, g: 0.42, b: 0.42, a: 1}
+  GimmickBlueColor: {r: 0.4, g: 0.62, b: 1, a: 1}
+  GimmickYellowColor: {r: 1, g: 0.85, b: 0.25, a: 1}
+  GimmickBlockTint: {r: 1, g: 0.1650162, b: 0, a: 1}
+  StuckPathColor: {r: 1, g: 0.17321485, b: 0, a: 1}
+  StuckDimAlpha: 0.325
+  DragTint: {r: 0.30980393, g: 0.30980393, b: 0.30980393, a: 1}
+  LongPressTint: {r: 0.30980393, g: 0.30980393, b: 0.30980393, a: 1}
+  HighlightPulseSpeed: 1
+  HighlightMinAlpha: 0.214
+  DecoFadeRadius: 0

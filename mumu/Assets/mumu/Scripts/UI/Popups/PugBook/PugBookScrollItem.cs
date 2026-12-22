@@ -133,6 +133,9 @@ public class PugBookScrollItem : MonoBehaviour
         onPlateClickAction?.Invoke(character.Id);
     }
 
+    /// <summary>
+    /// 星の画像を集める
+    /// </summary>
     private Image[] findStars()
     {
         var found = new List<Image>();
